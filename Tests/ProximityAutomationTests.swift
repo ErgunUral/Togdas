@@ -2,6 +2,8 @@ import XCTest
 @testable import ToqdasCore
 
 final class ProximityAutomationTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 10_000)
+
     func testAutoOffDeadlineOnlyAcceptsValidMinuteRangeAndExpiresAtBoundary() {
         let start = Date(timeIntervalSince1970: 1_000)
         let deadline = ProximityAutoOffPolicy.deadline(startedAt: start, durationMinutes: 5)!
@@ -13,11 +15,14 @@ final class ProximityAutomationTests: XCTestCase {
         XCTAssertNil(ProximityAutoOffPolicy.deadline(startedAt: start, durationMinutes: 1_441))
     }
 
+    /// Kalibrasyon örnekleri -75/-95: orta -85. ±7 marj eşikleri -78/-92
+    /// yapar; ±3 marj 6 dB'lik dar bir ölü bant bırakıyordu (2026-11-19
+    /// saha kaydı: -76 yaklaşma, 5 sn sonra -84 uzaklaşma).
     func testCalibrationRequiresStrongNearFarSeparationAndAddsHysteresis() {
         let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
         XCTAssertTrue(calibration.isValid)
-        XCTAssertEqual(calibration.nearThreshold, -82)
-        XCTAssertEqual(calibration.farThreshold, -88)
+        XCTAssertEqual(calibration.nearThreshold, -78)
+        XCTAssertEqual(calibration.farThreshold, -92)
 
         let tooClose = ProximityCalibration(nearSample: -88, farSample: -99)
         XCTAssertFalse(tooClose.isValid)
@@ -29,52 +34,82 @@ final class ProximityAutomationTests: XCTestCase {
         let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
         var gate = ProximityGate(calibration: calibration)
 
-        XCTAssertNil(gate.update(rssi: -80))
-        XCTAssertEqual(gate.update(rssi: -80), .approached)
+        XCTAssertNil(gate.update(rssi: -76, now: t0))
+        XCTAssertEqual(gate.update(rssi: -76, now: t0 + 2), .approached)
         XCTAssertEqual(gate.presence, .near)
 
-        XCTAssertNil(gate.update(rssi: -85)) // Hysteresis band
+        XCTAssertNil(gate.update(rssi: -85, now: t0 + 4)) // Hysteresis band
         XCTAssertEqual(gate.presence, .near)
-        XCTAssertNil(gate.update(rssi: -85))
+        XCTAssertNil(gate.update(rssi: -85, now: t0 + 6))
 
-        XCTAssertNil(gate.update(rssi: -90))
-        XCTAssertEqual(gate.update(rssi: -90), .departed)
+        // Dört örnek + 8 sn dolmadan uzaklaşma kararı yok.
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 8))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 10))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 12))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 14)) // 4 örnek, 6 sn
+        XCTAssertEqual(gate.update(rssi: -94, now: t0 + 17), .departed)
         XCTAssertEqual(gate.presence, .far)
+    }
+
+    /// Tek bir zayıf örnek (ör. kapı önünde -94 dBm) uzaklaşma üretmez;
+    /// örnek serisi nötr bir ölçümle kesilirse sayaç ve süre sıfırlanır.
+    func testDepartureResetsWhenSamplesLeaveFarBand() {
+        let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
+        var gate = ProximityGate(calibration: calibration)
+        _ = gate.update(rssi: -76, now: t0)
+        _ = gate.update(rssi: -76, now: t0 + 2)
+
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 4))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 6))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 8))
+        XCTAssertNil(gate.update(rssi: -85, now: t0 + 10)) // Nötr: sıfırla
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 12))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 14))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 16))
+        XCTAssertNil(gate.update(rssi: -94, now: t0 + 18)) // 4 örnek, 6 sn
+        XCTAssertEqual(gate.update(rssi: -94, now: t0 + 21), .departed)
     }
 
     func testInitialFarStateDoesNotTriggerLockAndInvalidCalibrationNeverTransitions() {
         var gate = ProximityGate(calibration: ProximityCalibration(nearSample: -75, farSample: -95))
-        XCTAssertNil(gate.update(rssi: -95))
-        XCTAssertNil(gate.update(rssi: -95))
+        XCTAssertNil(gate.update(rssi: -95, now: t0))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 3))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 6))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 9))
         XCTAssertEqual(gate.presence, .far)
 
         var invalidGate = ProximityGate(calibration: ProximityCalibration(nearSample: -88, farSample: -99))
-        XCTAssertNil(invalidGate.update(rssi: -50))
+        XCTAssertNil(invalidGate.update(rssi: -50, now: t0))
         XCTAssertEqual(invalidGate.presence, .unknown)
     }
 
     func testNewBleSessionRequiresFarBaselineBeforeNewApproachCanUnlock() {
         let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
         var gate = ProximityGate(calibration: calibration)
-        XCTAssertNil(gate.update(rssi: -80))
-        XCTAssertEqual(gate.update(rssi: -80), .approached)
+        XCTAssertNil(gate.update(rssi: -76, now: t0))
+        XCTAssertEqual(gate.update(rssi: -76, now: t0 + 2), .approached)
 
         gate.requireFreshCycle()
         XCTAssertTrue(gate.isAwaitingFarBaseline)
-        XCTAssertNil(gate.update(rssi: -80))
-        XCTAssertNil(gate.update(rssi: -80))
+        XCTAssertNil(gate.update(rssi: -76, now: t0 + 4))
+        XCTAssertNil(gate.update(rssi: -76, now: t0 + 6))
         XCTAssertEqual(gate.presence, .unknown)
 
         // The first fresh far readings only establish a new baseline.
-        XCTAssertNil(gate.update(rssi: -95))
-        XCTAssertNil(gate.update(rssi: -95))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 8))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 11))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 14))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 17))
         XCTAssertFalse(gate.isAwaitingFarBaseline)
         XCTAssertEqual(gate.presence, .far)
 
-        XCTAssertNil(gate.update(rssi: -80))
-        XCTAssertEqual(gate.update(rssi: -80), .approached)
-        XCTAssertNil(gate.update(rssi: -95))
-        XCTAssertEqual(gate.update(rssi: -95), .departed)
+        XCTAssertNil(gate.update(rssi: -76, now: t0 + 19))
+        XCTAssertEqual(gate.update(rssi: -76, now: t0 + 21), .approached)
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 23))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 25))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 27))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 29)) // 4 örnek, 6 sn
+        XCTAssertEqual(gate.update(rssi: -95, now: t0 + 32), .departed)
     }
 
     func testStaleOrFutureGATTRSSIIsRejectedUsingProfileCadence() {
@@ -95,13 +130,15 @@ final class ProximityAutomationTests: XCTestCase {
 
     /// Cihaz kanıtı (2026-11-16): kapı önünde tek örnek −77 dBm'e düştüğünde
     /// "uzaklaşma" üretilip dakikalar içinde 5 kilitleme akışı başladı.
-    /// Uzaklaşma kararı artık iki ardışık örnek ister; yaklaşma hızlı kalır.
+    /// Uzaklaşma kararı artık dört ardışık örnek + süre ister; yaklaşma hızlı kalır.
     func testDepartureRequiresStableSamplesEvenOnAggressiveProfile() {
         let calibration = ProximityCalibration(nearSample: -65, farSample: -85)
         var gate = ProximityGate(calibration: calibration, profile: .aggressive)
-        XCTAssertEqual(gate.update(rssi: -45), .approached) // yaklaşma: tek örnek yeter
-        XCTAssertNil(gate.update(rssi: -88)) // tek uzak örnek: karar yok
-        XCTAssertEqual(gate.update(rssi: -88), .departed)
+        XCTAssertEqual(gate.update(rssi: -45, now: t0), .approached) // yaklaşma: tek örnek yeter
+        XCTAssertNil(gate.update(rssi: -88, now: t0 + 2)) // tek uzak örnek: karar yok
+        XCTAssertNil(gate.update(rssi: -88, now: t0 + 4))
+        XCTAssertNil(gate.update(rssi: -88, now: t0 + 6))
+        XCTAssertEqual(gate.update(rssi: -88, now: t0 + 8), .departed)
     }
 
     func testProfilesExposeDifferentLatencyAndFilteringPolicies() {
@@ -109,23 +146,52 @@ final class ProximityAutomationTests: XCTestCase {
         XCTAssertEqual(ProximityProfile.fast.requiredSamples, 1)
         XCTAssertEqual(ProximityProfile.aggressive.requiredSamples, 1)
         for profile in ProximityProfile.allCases {
-            XCTAssertEqual(profile.departureRequiredSamples, 2)
+            XCTAssertEqual(profile.departureRequiredSamples, 4)
         }
         XCTAssertEqual(ProximityProfile.fast.pollInterval, 1)
         XCTAssertEqual(ProximityProfile.balanced.pollInterval, 2)
+        XCTAssertEqual(ProximityProfile.balanced.departureDwell, 8)
 
         let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
         var fast = ProximityGate(calibration: calibration, profile: .fast)
-        XCTAssertEqual(fast.update(rssi: -80), .approached)
+        XCTAssertEqual(fast.update(rssi: -80, now: t0), .approached)
 
         var predictive = ProximityGate(calibration: calibration, profile: .predictive)
-        XCTAssertNil(predictive.update(rssi: -90))
-        XCTAssertNil(predictive.update(rssi: -85))
-        XCTAssertEqual(predictive.update(rssi: -81), .approached)
+        XCTAssertNil(predictive.update(rssi: -90, now: t0))
+        XCTAssertNil(predictive.update(rssi: -85, now: t0 + 2))
+        XCTAssertNil(predictive.update(rssi: -76, now: t0 + 4))
+        XCTAssertEqual(predictive.update(rssi: -76, now: t0 + 6), .approached)
 
         var kalman = ProximityGate(calibration: calibration, profile: .kalman)
-        XCTAssertNil(kalman.update(rssi: -90))
-        XCTAssertNil(kalman.update(rssi: -75))
-        XCTAssertEqual(kalman.update(rssi: -75), .approached)
+        XCTAssertNil(kalman.update(rssi: -90, now: t0))
+        XCTAssertNil(kalman.update(rssi: -75, now: t0 + 2))
+        XCTAssertNil(kalman.update(rssi: -75, now: t0 + 4))
+        XCTAssertNil(kalman.update(rssi: -75, now: t0 + 6))
+        XCTAssertEqual(kalman.update(rssi: -75, now: t0 + 8), .approached)
+    }
+
+    func testAutoUnlockReverifyPolicyOnlyRetriesOnceWhenStillNearAndLocked() {
+        XCTAssertFalse(AutoUnlockReverifyPolicy.shouldReverify(
+            elapsed: 31, isLocked: true, isNear: true, attempts: 0
+        ))
+        XCTAssertFalse(AutoUnlockReverifyPolicy.shouldReverify(
+            elapsed: 32, isLocked: false, isNear: true, attempts: 0
+        ))
+        XCTAssertFalse(AutoUnlockReverifyPolicy.shouldReverify(
+            elapsed: 32, isLocked: true, isNear: false, attempts: 0
+        ))
+        XCTAssertTrue(AutoUnlockReverifyPolicy.shouldReverify(
+            elapsed: 32, isLocked: true, isNear: true, attempts: 0
+        ))
+        XCTAssertFalse(AutoUnlockReverifyPolicy.shouldReverify(
+            elapsed: 40, isLocked: true, isNear: true, attempts: 1
+        ))
+    }
+
+    func testAutoUnlockGraceSuppressesDepartureLockForNinetySeconds() {
+        XCTAssertTrue(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: nil))
+        XCTAssertFalse(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 5))
+        XCTAssertFalse(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 89))
+        XCTAssertTrue(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 90))
     }
 }

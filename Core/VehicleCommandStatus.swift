@@ -64,7 +64,8 @@ enum VehicleCommandStatusStore {
     /// group suite'i kullanır ve VIN/token gibi hassas veriyi asla yazmaz.
     static func save(
         _ status: VehicleCommandStatus,
-        defaults: UserDefaults = UserDefaults(suiteName: VehicleCommandStatus.appGroup) ?? .standard
+        defaults: UserDefaults = UserDefaults(suiteName: VehicleCommandStatus.appGroup) ?? .standard,
+        center: NotificationCenter = .default
     ) {
         guard let data = try? JSONEncoder().encode(status) else { return }
         // Aynı içerik yeniden yazılırsa yüzeyler boşuna yenilenmesin; ayrıca
@@ -73,7 +74,7 @@ enum VehicleCommandStatusStore {
         defaults.set(data, forKey: VehicleCommandStatus.storageKey)
         // `object: defaults`: testlerde paralel koşan başka suite'lerin
         // yazımları bu gözlemciye sızmasın (kaynak: flaky sayaç testi).
-        NotificationCenter.default.post(name: .vehicleCommandStatusDidChange, object: defaults)
+        center.post(name: .vehicleCommandStatusDidChange, object: defaults)
     }
 
     /// Widget tarafı okuma noktası; kayıt yok/bozuk ise nil döner ve
@@ -93,7 +94,8 @@ enum VehicleCommandStatusStore {
         _ verified: Bool,
         ifLabelMatches predicate: (String) -> Bool,
         note: String? = nil,
-        defaults: UserDefaults = UserDefaults(suiteName: VehicleCommandStatus.appGroup) ?? .standard
+        defaults: UserDefaults = UserDefaults(suiteName: VehicleCommandStatus.appGroup) ?? .standard,
+        center: NotificationCenter = .default
     ) {
         guard let current = load(defaults: defaults), predicate(current.actionLabel) else { return }
         // İlk kesin sonuç korunur; yalnız nota (zaten hedef durumdaydı) ek
@@ -107,7 +109,8 @@ enum VehicleCommandStatusStore {
                 verified: verified,
                 note: note
             ),
-            defaults: defaults
+            defaults: defaults,
+            center: center
         )
     }
 }

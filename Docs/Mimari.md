@@ -661,6 +661,15 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   kalır); otomatik kilitlemeler arası 60 sn pencere (geofence dahil);
   doğrulama penceresi 35 sn (bir tam imzalı durum dönemi); bildirim
   metni kapı/bagaj açık bağlamını söyler.
+- **Yakınlık eşiği ve otomatik açma (2026-11-19, 654 test):** Cihaz
+  kaydı: 22:00:35'te −76 dBm yaklaşma açma gönderdi (ack); 5 sn sonra
+  −84 dBm uzaklaşma sayıldı. Araç kapı açılmadığı için ~30 sn sonra
+  kendini kilitledi; kullanıcı kapıda kilitli kaldı. Düzeltmeler:
+  eşik marjı ±3 → ±7 (16 dB kalibrasyonda 6 dB yerine 14 dB ölü bant);
+  uzaklaşma 4 ardışık örnek + 8 sn (hızlı/agresif 6 sn); otomatik
+  açmadan 32 sn sonra telefon hâlâ yakın ve araç kilitliyse **tek**
+  yeniden açma; açmadan sonra 90 sn kilitleme grace'i (kapı açılırsa
+  grace biter); guard reddi nedeniyle loglanır.
 - **Bildirim penceresi (2026-11-16, 554 test):** zayıf sinyal döngüsünde
   otomatik komut başarısızlığı dakikalar içinde 5 bildirim üretmişti
   (cihaz kanıtı: 22:26–22:28). `NoticeThrottle`: aynı araç × eylem ×

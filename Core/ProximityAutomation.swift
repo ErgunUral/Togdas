@@ -13,6 +13,37 @@ enum ProximityAutoOffPolicy {
     }
 }
 
+/// Otomatik açmanın ardından aracın kendi kendine kilitlemesine karşı
+/// **tek** doğrulama denemesi. Saha kanıtı (2026-11-19): araç, kapı
+/// açılmazsa ~30 sn sonra kendini kilitliyor; telefon hâlâ yakınken yapılan
+/// tekrar açma kullanıcıyı kapıda bırakmıyor.
+enum AutoUnlockReverifyPolicy {
+    /// Araç kendi kilidini ~30 sn'de tamamlıyor; tekrar deneme ondan sonra.
+    static let delay: TimeInterval = 32
+    /// Açmadan sonra bu süre içinde uzaklaşma algılansa bile otomatik
+    /// kilitleme yapılmaz (araç zaten kendi kilitler).
+    static let lockGrace: TimeInterval = 90
+    static let maxAttempts = 1
+
+    static func shouldReverify(
+        elapsed: TimeInterval,
+        isLocked: Bool?,
+        isNear: Bool,
+        attempts: Int
+    ) -> Bool {
+        guard attempts < maxAttempts else { return false }
+        guard elapsed >= delay else { return false }
+        return isLocked == true && isNear
+    }
+
+    /// Otomatik açmadan hemen sonraki uzaklaşma, kullanıcı henüz kapıya
+    /// varmadan kilitleme üretmesin.
+    static func allowsAutoLock(elapsedSinceAutoUnlock: TimeInterval?) -> Bool {
+        guard let elapsedSinceAutoUnlock else { return true }
+        return elapsedSinceAutoUnlock >= lockGrace
+    }
+}
+
 enum ProximityProfile: String, CaseIterable, Identifiable, Hashable {
     case balanced, fast, aggressive, predictive, kalman
 
@@ -48,15 +79,28 @@ enum ProximityProfile: String, CaseIterable, Identifiable, Hashable {
     /// Uzaklaşma (kilitleme) kararı için gereken ardışık örnek sayısı.
     /// Kapı önünde RSSI ±10 dBm zıplarken tek örnek "uzaklaşma" üretti ve
     /// otomasyon dakikalar içinde 5 kez kilitleme akışı başlattı (cihaz
-    /// kanıtı 2026-11-16). Yaklaşma hızlı kalsın; uzaklaşma kararında
-    /// ikinci örnek titremeyi süzer (≈1 sn ek gecikme).
-    var departureRequiredSamples: Int { 2 }
+    /// kanıtı 2026-11-16). Yaklaşma hızlı kalsın; uzaklaşma kararında dört
+    /// ardışık örnek + `departureDwell` süresi titremeyi süzer.
+    var departureRequiredSamples: Int { 4 }
 
+    /// Uzaklaşma örneklerinin kesintisiz sürmesi gereken süre. Saha kaydı
+    /// (2026-11-19): -76 dBm yaklaşma, 5 sn sonra -84 dBm uzaklaşma sayılıp
+    /// açma boşa gitti; araç 30 sn sonra kendi kilitledi.
+    var departureDwell: TimeInterval {
+        switch self {
+        case .fast, .aggressive: return 6
+        case .balanced, .predictive, .kalman: return 8
+        }
+    }
+
+    /// Eşik marjı. Kalibrasyon örnekleri arasındaki bandı mümkün olduğunca
+    /// korur: ±3 marj 16 dB'lik ölçümü 6 dB'lik ölü banda indiriyordu.
+    /// Geniş bant, RSSI gürültüsünde yaklaşma/uzaklaşma flap'ini engeller.
     var thresholdMargin: Int {
         switch self {
-        case .balanced, .predictive, .kalman: return 3
-        case .fast: return 2
-        case .aggressive: return 1
+        case .balanced, .predictive, .kalman: return 7
+        case .fast: return 4
+        case .aggressive: return 2
         }
     }
 
@@ -88,11 +132,11 @@ struct ProximityCalibration: Equatable {
     }
 
     var nearThreshold: Int? {
-        thresholdMargin(3, near: true)
+        thresholdMargin(ProximityProfile.balanced.thresholdMargin, near: true)
     }
 
     var farThreshold: Int? {
-        thresholdMargin(3, near: false)
+        thresholdMargin(ProximityProfile.balanced.thresholdMargin, near: false)
     }
 
     func nearThreshold(margin: Int) -> Int? {
@@ -122,6 +166,7 @@ struct ProximityGate: Equatable {
     private(set) var presence: Presence = .unknown
     private var nearCount = 0
     private var farCount = 0
+    private var farSince: Date?
     private var previousRSSI: Int?
     private var kalmanEstimate: Double?
     private var kalmanVariance = 8.0
@@ -134,7 +179,7 @@ struct ProximityGate: Equatable {
         self.profile = profile
     }
 
-    mutating func update(rssi: Int) -> Transition? {
+    mutating func update(rssi: Int, now: Date = Date()) -> Transition? {
         guard calibration.isValid,
               let nearThreshold = calibration.nearThreshold(margin: profile.thresholdMargin),
               let farThreshold = calibration.farThreshold(margin: profile.thresholdMargin) else { return nil }
@@ -143,6 +188,7 @@ struct ProximityGate: Equatable {
 
         if sample >= nearThreshold {
             farCount = 0
+            farSince = nil
             guard !requiresFarBeforeApproach else {
                 nearCount = 0
                 return nil
@@ -156,7 +202,11 @@ struct ProximityGate: Equatable {
         if sample <= farThreshold {
             farCount += 1
             nearCount = 0
-            guard farCount >= profile.departureRequiredSamples, presence != .far else { return nil }
+            if farSince == nil { farSince = now }
+            guard farCount >= profile.departureRequiredSamples,
+                  let farSince,
+                  now.timeIntervalSince(farSince) >= profile.departureDwell else { return nil }
+            guard presence != .far else { return nil }
             let previous = presence
             presence = .far
             if requiresFarBeforeApproach {
@@ -170,6 +220,7 @@ struct ProximityGate: Equatable {
 
         nearCount = 0
         farCount = 0
+        farSince = nil
         return nil
     }
 
@@ -200,6 +251,7 @@ struct ProximityGate: Equatable {
         presence = .unknown
         nearCount = 0
         farCount = 0
+        farSince = nil
         previousRSSI = nil
         kalmanEstimate = nil
         kalmanVariance = 8.0

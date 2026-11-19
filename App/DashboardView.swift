@@ -181,6 +181,10 @@ struct DashboardView: View {
     @State private var proximityAutoOffStatus = ""
     @State private var proximityAutoOffTask: Task<Void, Never>?
     @State private var pendingAutoLockTask: Task<Void, Never>?
+    /// Otomatik açma sonrası aracın kendi kendine kilitlemesine karşı tek
+    /// doğrulama denemesi (32 sn) ve 90 sn kilitleme grace'i.
+    @State private var autoUnlockReverifyTask: Task<Void, Never>?
+    @State private var lastAutoUnlockAt: Date?
     @State private var awaitingProximityLockConfirmation = false
     /// Otomatik yakınlık komutunun sonucu beklenirken türü ve zamanı;
     /// yalnız 60 sn içindeki sonuç bildirime dönüşür (manuel komutlar hariç).
@@ -569,6 +573,10 @@ struct DashboardView: View {
         }
         .onChange(of: commandsReady) { ready in
             if ready { finishReadyNotice(success: true) }
+        }
+        .onChange(of: ble.telemetry?.openDoorCount) { count in
+            // Kapı açıldıysa açma grace'i biter; uzaklaşınca normal kilitleme çalışır.
+            if (count ?? 0) > 0 { lastAutoUnlockAt = nil }
         }
         .onChange(of: model.link.phase) { phase in
             switch phase {
@@ -2169,6 +2177,7 @@ struct DashboardView: View {
         proximityFarSample = nil
         proximityCalibrationSavedAt = nil
         proximityGate = nil
+        cancelAutoUnlockReverify(clearGrace: true)
         proximitySettings.clearCalibration(vin: vehicle.vin)
         proximityStatus = "Ölçümler sıfırlandı. Yeniden yakın ve uzak ölçüm alın."
         if proximityEnabled { setProximityEnabled(false) }
@@ -2220,6 +2229,7 @@ struct DashboardView: View {
         if !enabled {
             proximityEnabled = false
             proximityGate = nil
+            cancelAutoUnlockReverify(clearGrace: true)
             ble.setProximityRSSIPollInterval(nil)
             proximityAutoOffTask?.cancel()
             proximityAutoOffTask = nil
@@ -2239,6 +2249,7 @@ struct DashboardView: View {
         }
         proximityEnabled = true
         preferences.setProximityEnabled(true, for: vehicle.vin)
+        cancelAutoUnlockReverify(clearGrace: true)
         proximityGate = ProximityGate(calibration: calibration, profile: proximityProfile)
         proximityGuard = ProximityCycleGuard()
         proximityLatencyMeter = ProximityLatencyMeter()
@@ -2405,9 +2416,11 @@ struct DashboardView: View {
                         AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
                         pendingAutomaticCommandKind = .unlock
                         pendingAutomaticCommandAt = Date()
+                        lastAutoUnlockAt = Date()
                         recordWidgetCommand("Otomatik kilit açma (yakınlık)")
                         proximityStatus = "Yakınlık algılandı; imzalı kilit açma isteği başlatıldı."
                         ble.recordDiagnostic("Yakınlık otomasyonu kilit açma biletiyle istek başlattı")
+                        scheduleAutoUnlockReverify()
                     } else {
                         proximityGuard.noteAmbiguity(now: Date())
                         postProximityCommandNotice(kind: .unlock, failure: .notStarted)
@@ -2416,7 +2429,7 @@ struct DashboardView: View {
                     }
                 case .deny(let reason):
                     proximityStatus = reason
-                    ble.recordDiagnostic("Yakınlık açma guard'ı: komut gönderilmedi")
+                    ble.recordDiagnostic("Yakınlık açma guard'ı: komut gönderilmedi · \(reason)")
                 }
             } else {
                 proximityStatus = "Yakınlık algılandı; kapılar zaten açık."
@@ -2431,6 +2444,13 @@ struct DashboardView: View {
                 return
             }
             if !isLocked {
+                if !AutoUnlockReverifyPolicy.allowsAutoLock(
+                    elapsedSinceAutoUnlock: lastAutoUnlockAt.map { Date().timeIntervalSince($0) }
+                ) {
+                    proximityStatus = "Açmadan sonra 90 sn içinde uzaklaşma; otomatik kilitleme atlandı."
+                    ble.recordDiagnostic("proximity_lock_skipped · auto unlock grace (90 sn)")
+                    return
+                }
                 if let recent = AutomaticCommandLedger.shared.recent(action: "lock", vin: vehicle.vin,
                                                                     within: 60) {
                     let age = Int(Date().timeIntervalSince(recent.at))
@@ -2472,6 +2492,55 @@ struct DashboardView: View {
     }
 
     // MARK: - Uzaklaşınca kilitleme bileti
+
+    /// Otomatik açmanın ardından araç kendi kendine kilitlenirse, telefon
+    /// hâlâ yakınken **tek** kez yeniden açar. Telemetri/RSSI taze değilse
+    /// körlemesine komut gönderilmez.
+    @MainActor
+    private func scheduleAutoUnlockReverify() {
+        autoUnlockReverifyTask?.cancel()
+        autoUnlockReverifyTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(AutoUnlockReverifyPolicy.delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            autoUnlockReverifyTask = nil
+            guard AutoUnlockReverifyPolicy.shouldReverify(
+                elapsed: AutoUnlockReverifyPolicy.delay,
+                isLocked: ble.telemetry?.isLocked,
+                isNear: proximityGate?.presence == .near,
+                attempts: 0
+            ) else { return }
+            guard ble.state.isReady,
+                  let telemetry = ble.telemetry,
+                  Date().timeIntervalSince(telemetry.receivedAt) < BLECommandPolicy.telemetryFreshness,
+                  let sampledAt = ble.rssiUpdatedAt,
+                  Date().timeIntervalSince(sampledAt) <= max(3, proximityProfile.pollInterval * 2) else {
+                ble.recordDiagnostic("auto_unlock_reverify_skipped · telemetri/RSSI taze değil")
+                return
+            }
+            guard AutomaticCommandLedger.shared.recent(
+                action: "lock", vin: vehicle.vin, within: 60, excluding: .proximity
+            ) == nil else {
+                ble.recordDiagnostic("auto_unlock_reverify_skipped · kullanıcı/geofence kilidi yeni")
+                return
+            }
+            guard ble.unlock() else {
+                ble.recordDiagnostic("auto_unlock_reverify_failed · \(ble.lastEvent)")
+                return
+            }
+            lastAutoUnlockAt = Date()
+            pendingAutomaticCommandKind = .unlock
+            pendingAutomaticCommandAt = Date()
+            recordWidgetCommand("Otomatik kilit açma (yeniden)")
+            ble.recordDiagnostic("auto_unlock_reverify · araç kendi kilitledi; telefon hâlâ yakın, tekrar açıldı")
+        }
+    }
+
+    @MainActor
+    private func cancelAutoUnlockReverify(clearGrace: Bool = false) {
+        autoUnlockReverifyTask?.cancel()
+        autoUnlockReverifyTask = nil
+        if clearGrace { lastAutoUnlockAt = nil }
+    }
 
     @MainActor
     private func armDeferredLockTicket() {
@@ -2641,6 +2710,7 @@ struct DashboardView: View {
               gate.presence != .unknown || !proximityRSSISamples.isEmpty else { return }
         gate.requireFreshCycle()
         proximityGate = gate
+        cancelAutoUnlockReverify(clearGrace: true)
         if resetGuard {
             proximityGuard = ProximityCycleGuard()
             proximityLatencyMeter = ProximityLatencyMeter()
@@ -2674,9 +2744,15 @@ struct DashboardView: View {
     private func send(_ command: DashboardCommand) {
         switch command {
         case .lock:
+            autoUnlockReverifyTask?.cancel()
+            autoUnlockReverifyTask = nil
+            lastAutoUnlockAt = nil
             guard ble.lock() else { return }
             noteManualCommand(action: "lock", label: "Kilitleme")
         case .unlock:
+            autoUnlockReverifyTask?.cancel()
+            autoUnlockReverifyTask = nil
+            lastAutoUnlockAt = nil
             guard ble.unlock() else { return }
             noteManualCommand(action: "unlock", label: "Kilit açma")
         case .trunkOpen:

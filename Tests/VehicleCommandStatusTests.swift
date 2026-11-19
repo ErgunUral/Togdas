@@ -10,27 +10,28 @@ final class VehicleCommandStatusTests: XCTestCase {
 
     func testSaveNotifiesSurfacesOncePerActualChange() {
         let defaults = storeDefaults
+        let center = NotificationCenter()
         var count = 0
-        let observer = NotificationCenter.default.addObserver(
-            forName: .vehicleCommandStatusDidChange, object: defaults, queue: nil
+        let observer = center.addObserver(
+            forName: .vehicleCommandStatusDidChange, object: nil, queue: nil
         ) { _ in count += 1 }
-        defer { NotificationCenter.default.removeObserver(observer) }
+        defer { center.removeObserver(observer) }
 
         let status = VehicleCommandStatus(
             actionLabel: "Kilitleme", sentAt: Date(timeIntervalSince1970: 1_800_000_000), verified: nil
         )
-        VehicleCommandStatusStore.save(status, defaults: defaults)
+        VehicleCommandStatusStore.save(status, defaults: defaults, center: center)
         XCTAssertEqual(count, 1)
 
         // Aynı içerik: yayın yok (widget/saat boşuna yenilenmez).
-        VehicleCommandStatusStore.save(status, defaults: defaults)
+        VehicleCommandStatusStore.save(status, defaults: defaults, center: center)
         XCTAssertEqual(count, 1)
 
-        VehicleCommandStatusStore.markVerified(false, ifLabelMatches: { _ in true }, defaults: defaults)
+        VehicleCommandStatusStore.markVerified(false, ifLabelMatches: { _ in true }, defaults: defaults, center: center)
         XCTAssertEqual(count, 2)
 
         // `verified` zaten dolu: markVerified yazmaz, yayın da yok.
-        VehicleCommandStatusStore.markVerified(true, ifLabelMatches: { _ in true }, defaults: defaults)
+        VehicleCommandStatusStore.markVerified(true, ifLabelMatches: { _ in true }, defaults: defaults, center: center)
         XCTAssertEqual(count, 2)
     }
 
