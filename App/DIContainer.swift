@@ -80,5 +80,3 @@ final class MockBLEService: BLEService {
     func clearDiagnosticEvents() {}
     func setProximityRSSIPollInterval(_ interval: TimeInterval?) {}
 }
-EOF
-echo "created"
