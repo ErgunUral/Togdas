@@ -67,10 +67,12 @@ enum VehicleCommandStatusStore {
         defaults: UserDefaults = UserDefaults(suiteName: VehicleCommandStatus.appGroup) ?? .standard,
         center: NotificationCenter = .default
     ) {
-        guard let data = try? JSONEncoder().encode(status) else { return }
         // Aynı içerik yeniden yazılırsa yüzeyler boşuna yenilenmesin; ayrıca
         // markVerified'ın "zaten dolu" durumu bildirim üretmez.
-        if defaults.data(forKey: VehicleCommandStatus.storageKey) == data { return }
+        // JSONEncoder anahtar sırası deterministik olmadığından (bkz. flaky
+        // sayaç testi) ham bayt yerine çözülmüş değer karşılaştırılır.
+        if let current = load(defaults: defaults), current == status { return }
+        guard let data = try? JSONEncoder().encode(status) else { return }
         defaults.set(data, forKey: VehicleCommandStatus.storageKey)
         // `object: defaults`: testlerde paralel koşan başka suite'lerin
         // yazımları bu gözlemciye sızmasın (kaynak: flaky sayaç testi).
