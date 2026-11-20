@@ -79,25 +79,25 @@ public enum VoiceFailure: Equatable, Sendable {
     }
 }
 
-public protocol VoiceAudioCapturing: AnyObject {
+public protocol VoiceAudioCapturing: AnyObject, Sendable {
     func start() async throws
     func stop() async throws -> VoiceRecording
     func cancel() async
 }
 
-public protocol VoiceTranscribing: AnyObject {
+public protocol VoiceTranscribing: AnyObject, Sendable {
     func transcribe(_ recording: VoiceRecording) async throws -> VoiceTranscript
 }
 
-public protocol VoiceCommandExecuting: AnyObject {
+public protocol VoiceCommandExecuting: AnyObject, Sendable {
     func execute(_ command: VoiceCommand) async -> VoiceExecutionResult
 }
 
-public protocol VoiceAuthenticating: AnyObject {
+public protocol VoiceAuthenticating: AnyObject, Sendable {
     func authenticate(reason: String) async -> Bool
 }
 
-public protocol VoiceSpeaking: AnyObject {
+public protocol VoiceSpeaking: AnyObject, Sendable {
     func speak(_ text: String) async
 }
 

@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class VoiceSessionTests: XCTestCase {
-    private final class FakeCapture: VoiceAudioCapturing {
+    private final class FakeCapture: VoiceAudioCapturing, @unchecked Sendable {
         var startError: Error?
         var recording = VoiceRecording(duration: 1, peak: 0.1)
         var startCount = 0
@@ -23,7 +23,7 @@ final class VoiceSessionTests: XCTestCase {
         }
     }
 
-    private final class FakeTranscriber: VoiceTranscribing {
+    private final class FakeTranscriber: VoiceTranscribing, @unchecked Sendable {
         var transcript = VoiceTranscript(text: "Şarjım ne kadar?", confidence: 0.9)
         var error: Error?
         var calls = 0
@@ -35,7 +35,7 @@ final class VoiceSessionTests: XCTestCase {
         }
     }
 
-    private final class FakeExecutor: VoiceCommandExecuting {
+    private final class FakeExecutor: VoiceCommandExecuting, @unchecked Sendable {
         var result: VoiceExecutionResult = .success("Tamam.")
         var commands: [VoiceCommand] = []
 
@@ -45,7 +45,7 @@ final class VoiceSessionTests: XCTestCase {
         }
     }
 
-    private final class FakeAuthenticator: VoiceAuthenticating {
+    private final class FakeAuthenticator: VoiceAuthenticating, @unchecked Sendable {
         var result = true
         var calls = 0
 
@@ -55,7 +55,7 @@ final class VoiceSessionTests: XCTestCase {
         }
     }
 
-    private final class FakeSpeaker: VoiceSpeaking {
+    private final class FakeSpeaker: VoiceSpeaking, @unchecked Sendable {
         var spoken: [String] = []
 
         func speak(_ text: String) async {
