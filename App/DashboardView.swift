@@ -181,6 +181,10 @@ struct DashboardView: View {
     @State private var proximityAutoOffStatus = ""
     @State private var proximityAutoOffTask: Task<Void, Never>?
     @State private var pendingAutoLockTask: Task<Void, Never>?
+    /// Son manuel komuttan sonra düğmelerin devre dışı kalacağı an.
+    /// Telemetri 25+ sn gecikebildiği için komut spam'ini engeller.
+    @State private var commandCooldownUntil: Date?
+    @State private var commandCooldownTask: Task<Void, Never>?
     /// Otomatik açma sonrası aracın kendi kendine kilitlemesine karşı tek
     /// doğrulama denemesi (32 sn) ve 90 sn kilitleme grace'i.
     @State private var autoUnlockReverifyTask: Task<Void, Never>?
@@ -803,7 +807,9 @@ struct DashboardView: View {
     private var commandsReady: Bool {
         guard ble.state.isReady, let telemetry = ble.telemetry else { return false }
         let age = Date().timeIntervalSince(telemetry.receivedAt)
-        return age >= 0 && age < BLECommandPolicy.telemetryFreshness
+        guard age >= 0 && age < BLECommandPolicy.telemetryFreshness else { return false }
+        if let until = commandCooldownUntil, Date() < until { return false }
+        return true
     }
 
     private var auxiliaryValueText: String {
@@ -2230,6 +2236,9 @@ struct DashboardView: View {
             proximityEnabled = false
             proximityGate = nil
             cancelAutoUnlockReverify(clearGrace: true)
+            commandCooldownTask?.cancel()
+            commandCooldownTask = nil
+            commandCooldownUntil = nil
             ble.setProximityRSSIPollInterval(nil)
             proximityAutoOffTask?.cancel()
             proximityAutoOffTask = nil
@@ -2543,6 +2552,18 @@ struct DashboardView: View {
     }
 
     @MainActor
+    private func startCommandCooldown() {
+        commandCooldownTask?.cancel()
+        commandCooldownUntil = Date().addingTimeInterval(10)
+        commandCooldownTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            guard !Task.isCancelled else { return }
+            commandCooldownUntil = nil
+            commandCooldownTask = nil
+        }
+    }
+
+    @MainActor
     private func armDeferredLockTicket() {
         guard ble.state.isReady else {
             showCommands = true
@@ -2749,12 +2770,14 @@ struct DashboardView: View {
             lastAutoUnlockAt = nil
             guard ble.lock() else { return }
             noteManualCommand(action: "lock", label: "Kilitleme")
+            startCommandCooldown()
         case .unlock:
             autoUnlockReverifyTask?.cancel()
             autoUnlockReverifyTask = nil
             lastAutoUnlockAt = nil
             guard ble.unlock() else { return }
             noteManualCommand(action: "unlock", label: "Kilit açma")
+            startCommandCooldown()
         case .trunkOpen:
             guard ble.trunkOpen() else { return }
             recordWidgetCommand("Bagaj açma")
@@ -3358,6 +3381,11 @@ struct DashboardView: View {
                     .disabled(readyNoticeRequested)
                     .accessibilityHint("Bağlantı ve güncel araç durumu hazır olduğunda yerel bildirim gönderilir; uygulama kapalıysa bildirim gelmez.")
                 }
+            } else if let rssi = ble.rssi, rssi >= -70 {
+                Text("Araç, telefon yakındayken kendi kendine kilit açar. Kilitli tutmak için telefonu uzaklaştırın.")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             }
         }
