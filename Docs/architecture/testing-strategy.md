@@ -1,268 +1,186 @@
 # Toqdas iOS — Testing Strategy
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Proje:** ToqdasIOS  
+**Tarih:** 22.11.2026  
+**Hedef:** Güvenlik kritik BLE/yakınlık/komut akışlarını regresyona karşı korumak; App katmanını test edilebilir hale getirmek.
 
 ---
 
-## 1. Test piramidi
+## 1. Mevcut durum
 
-```
-         ┌───────────┐
-         │  E2E/UI   │  14 XCUITest (smoke)
-         ├───────────┤
-         │ Integration│  0 (hedef: 20+)
-         ├───────────┤
-         │  Unit     │  654 (Core SPM)
-         └───────────┘
-```
+| Katman | Çerçeve | Mevcut | Durum |
+|---|---|---:|---|
+| Core birim test | XCTest (SPM) | 654 test / 83 dosya | Güçlü |
+| App birim test | Swift Testing (Xcode target) | `ToqdasTests` iskeleti mevcut | Başlangıç |
+| UI smoke | XCUITest | 14 test / 11 dosya | Sınırlı |
+| Entegrasyon | XCTest + mock | Ad-hoc | Yetersiz |
+| E2E/cihaz | Manuel + E2EHarness | Kısmi | Saha bağımlı |
 
-### Hedef oran
-- Birim test: %70 (Core policy/store/model)
-- Entegrasyon: %20 (BLE handshake, API mock)
-- UI/E2E: %10 (smoke, kritik akışlar)
-
----
-
-## 2. Test türleri
-
-### 2.1 Birim test (Unit)
-
-**Çerçeve:** XCTest (SPM) + Swift Testing (Xcode 16+)
-**Hedef:** Core modülü (654 test mevcut)
-
-**Kapsam:**
-- Policy'ler: `BleReconnectPolicy`, `BLECommandPolicy`, `VoiceCommandPolicy`, `ProximityCycleGuard`, `ProximityGate`
-- Store'lar: `VehicleCommandStatusStore`, `ChargingSessionStore`, `BLECommandHistoryStore`
-- Modeller: `ProximityCalibration`, `LockAckNarration`, `TurkishFormat`
-- Use case'ler: (hedef) `LoginUseCase`, `LockVehicleUseCase`
-
-**Kalıp:**
-```swift
-func testPolicyRejectsStaleTelemetry() {
-    let telemetry = BleTelemetry(receivedAt: Date().addingTimeInterval(-20))
-    let rejection = BLECommandPolicy.rejection(code: 1, linkReady: true, telemetry: telemetry)
-    XCTAssertEqual(rejection, .telemetryStale)
-}
-```
-
-**Kurallar:**
-- Her test tek bir davranış test eder.
-- `now: Date` parametresi ile deterministik.
-- Mock/stub kullan (gerçek ağ/DB yok).
-- Test adı davranışını açıklar: `testLockRejectsWhenTelemetryStale`.
-
-### 2.2 Entegrasyon test (Integration)
-
-**Çerçeve:** XCTest + URLProtocol mock
-**Hedef:** API client, BLE handshake (simülasyon)
-
-**Kapsam:**
-- `ToggAPI` endpoint'leri (mock HTTP response)
-- `BleConnection` handshake (mock peripheral)
-- `GarageModel` refresh akışı
-- Cloud snapshot sync
-
-**Kalıp:**
-```swift
-final class ToggAPITests: XCTestCase {
-    func testVehiclesParsesResponse() async throws {
-        let mock = MockURLProtocol(response: vehiclesJSON)
-        let api = ToggAPI(session: URLSession(configuration: .ephemeral, delegate: mock))
-        let vehicles = try await api.vehicles()
-        XCTAssertEqual(vehicles.count, 2)
-    }
-}
-```
-
-### 2.3 UI test (XCUITest)
-
-**Çerçeve:** XCUITest
-**Hedef:** Kritik kullanıcı akışları
-
-**Kapsam:**
-- Login flow
-- Dashboard komutları (kilit, cam)
-- Proximity kalibrasyonu
-- Voice sheet
-- Error banner
-
-**Kalıp:**
-```swift
-func testLockButtonDisablesWhenNotReady() {
-    let app = XCUIApplication()
-    app.launch()
-    // commandsReady false iken düğme pasif
-    XCTAssertFalse(app.buttons["Kilitle"].isEnabled)
-}
-```
-
-### 2.4 Smoke / Regression
-
-**Çerçeve:** XCUITest + E2EHarness (debug)
-**Hedef:** Build sonrası temel akışlar
-
-**Kapsam:**
-- Uygulama açılıyor
-- Login ekranı görünüyor
-- Dashboard yükleniyor (test fixture ile)
-
----
-
-## 3. Test izolasyonu
-
-### UserDefaults
-```swift
-private var testDefaults: UserDefaults {
-    UserDefaults(suiteName: "test.\(UUID().uuidString)")!
-}
-```
-
-### NotificationCenter
-```swift
-let center = NotificationCenter()
-// observer ve post aynı center
-```
-
-### Date
-```swift
-func calculate(now: Date = Date()) -> Int
-// test: calculate(now: fixedDate)
-```
-
-### BLE / Network
-```swift
-// Protocol tabanlı mock
-struct MockBLEService: BLEService { ... }
-struct MockAPIClient: APIClient { ... }
-```
-
----
-
-## 4. Mock / Stub / Spy
-
-### Mock (stub + spy)
-```swift
-final class MockBLEService: BLEService {
-    var lockCalled = false
-    var lockResult = true
-
-    func lock() -> Bool {
-        lockCalled = true
-        return lockResult
-    }
-}
-```
-
-### Fake (basit implementasyon)
-```swift
-struct FakeUserRepository: UserRepository {
-    func fetch(id: String) async throws -> User {
-        User(id: id, name: "Fake")
-    }
-}
-```
-
-### Spy (çağrı kaydı)
-```swift
-final class SpyAnalytics: AnalyticsService {
-    private(set) var events: [String] = []
-    func track(_ event: String) { events.append(event) }
-}
-```
-
----
-
-## 5. Test veri üretimi
-
-### Factory pattern
-```swift
-enum TestData {
-    static func user(id: String = "1", name: String = "Test") -> User {
-        User(id: id, name: name)
-    }
-    static func telemetry(locked: Bool? = nil, receivedAt: Date = Date()) -> BleTelemetry {
-        BleTelemetry(isLocked: locked, receivedAt: receivedAt, ...)
-    }
-}
-```
-
-### Fixture dosyaları
-- `Tests/Fixtures/` dizininde JSON response dosyaları.
-- `Bundle(for:).url(forResource:withExtension:)` ile yükle.
-
----
-
-## 6. Negative / Edge case testleri
-
-Her policy/store için:
-- `nil` giriş
-- Boş string
-- Boundary değerler (0, -1, max)
-- Eski telemetri (15 sn+)
-- Geçersiz kalibrasyon (ayrım < 14 dB)
-- Bağlantı kopması sırasında komut
-- Çift komut (dedup)
-- Tekrar eden aynı içerik (idempotency)
-
----
-
-## 7. Test hedefleri (Xcode)
-
-### Mevcut
-| Target | Framework | Test sayısı | Kapsam |
-|---|---|---|---|
-| ToqdasCoreTests | XCTest (SPM) | 654 | Core policy/store/model |
-| ToqdasUITests | XCUITest | 14 | Smoke/flow |
-
-### Hedef (Faz 3 sonrası)
-| Target | Framework | Test sayısı (hedef) | Kapsam |
-|---|---|---|---|
-| ToqdasCoreTests | XCTest (SPM) | 700+ | Core |
-| ToqdasAppTests | XCTest (Xcode) | 30+ | ViewModel, UseCase |
-| ToqdasUITests | XCUITest | 20+ | Smoke, kritik akışlar |
-
----
-
-## 8. CI/CD entegrasyonu
-
+**Komutlar:**
 ```bash
-# Birim test (CI)
 swift test --no-parallel
-
-# UI test (simülatör)
-xcodebuild test -project Toqdas.xcodeproj -scheme Toqdas \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
-  -derivedDataPath build \
-  -only-testing:ToqdasUITests
-
-# Coverage
-xcodebuild test ... -enableCodeCoverage YES
-xcrun xccov view --report build/Logs/Test/*.xcresult
+xcodebuild -project Toqdas.xcodeproj -scheme Toqdas -configuration Debug \
+  -destination 'platform=iOS Simulator,id=<SIM_ID>' -derivedDataPath build-sim build
 ```
 
 ---
 
-## 9. Test yazma kuralları
+## 2. Test piramidi hedefi
 
-1. **Tek davranış:** Her test tek bir şeyi test eder.
-2. **Açıklayıcı ad:** `testLockRejectsWhenTelemetryStale` (ne, ne zaman, ne beklenir).
-3. **Arrange-Act-Assert:** Üç bölüm açıkça ayrı.
-4. **Mock kullan:** Gerçek ağ/DB/BLE yok.
-5. **Deterministik:** Sabit tarih, sabit veri, rastgele değer yok.
-6. **Hızlı:** Her test < 1 sn.
-7. **İzole:** Paylaşılan state yok, her test bağımsız.
-8. **Temizlik:** `defer` ile observer kaldır, temp dosya sil.
+```mermaid
+flowchart TB
+    E2E["E2E / Device Smoke\n(az, kritik)"]
+    UI["UI / XCUITest\n(kritik akışlar)"]
+    INT["Integration\n(API mock, BLE handshake, store+policy)"]
+    UNIT["Unit\n(policy, store, model, viewmodel)"]
+
+    UNIT --> INT --> UI --> E2E
+```
+
+| Tür | Hedef oran | Odak |
+|---|---:|---|
+| Unit | %65 | Policy, store, model, ViewModel, format/parse |
+| Integration | %20 | ToggAPI mock, BLE akış simülasyonu, persistence |
+| UI | %10 | Login, dashboard komut, proximity sheet, error state |
+| E2E/device | %5 | Gerçek araç/BLE doğrulaması (manuel/yarı otomatik) |
 
 ---
 
-## 10. Kontrol listesi (her PR için)
+## 3. Test kapsamı
 
-- [ ] Yeni kod için test yazıldı
-- [ ] Mevcut testler yeşil (`swift test`)
-- [ ] UI testleri yeşil (etkilenen akışlar)
-- [ ] Coverage düşmedi
-- [ ] Edge case'ler test edildi
-- [ ] Mock/stub kullanılıyor (gerçek servis yok)
-EOF
-echo "written"
+### 3.1 Birim test (Core) — korunacak
+
+**Öncelikli alanlar:**
+- `BLECommandPolicy` — READY/taze telemetri/lock-state kapısı.
+- `ProximityGate`, `ProximityCycleGuard`, `AutoUnlockReverifyPolicy` — flap, dwell, reverify, grace.
+- `LockAckNarration`, `VehicleCommandStatus` — ACK≠fiziksel sonuç sözlüğü.
+- `VoiceCommandPolicy/Parser` — niyet ayrımı, onay gerektiren komutlar.
+- Store'lar — `VehicleCommandStatusStore` dedup, `ChargingSessionStore`, `CloudSnapshotStore`.
+
+**Kural:** Bug fix önce failing test ile yazılır (mümkünse).
+
+### 3.2 Birim test (App) — büyütülecek
+
+Hedef ilk 30 test:
+
+| Alan | Test fikri | Öncelik |
+|---|---|---|
+| DashboardViewModel | komut butonu hazır/pasif durumu | P0 |
+| ProximityViewModel | cooldown, reverify, deferred lock geçişleri | P0 |
+| ClimateViewModel | setpoint/active state dönüşümü | P1 |
+| GarageModel/Auth | signedIn/session refresh hata akışı | P1 |
+| Watch/Widget mapping | snapshot/command status mapleme | P1 |
+| Error mapping | `UserFacingError` sunumu | P2 |
+
+### 3.3 Entegrasyon test
+
+| Alan | Yaklaşım |
+|---|---|
+| ToggAPI | `URLProtocol` stub veya mock `ToggAPIClient` ile endpoint parse/hata |
+| BLE | `BLEService` mock + policy/store gerçek; gerçek CoreBluetooth yerine sahte transport |
+| Persistence | Test-local UserDefaults suite, geçici dosya, Keychain mock |
+| WatchLink | Mesaj encode/decode ve command/result mapping (platform bağımlılığını izole et) |
+
+### 3.4 UI / smoke
+
+Kritik XCUITest akışları:
+- Login ekranı görünür, hata banner gösterimi.
+- Dashboard komut butonları `commandsReady=false` iken pasif.
+- Kilit komutu sonrası "doğrulama bekleniyor/doğrulanamadı" metni (fixture).
+- Proximity sheet açılır, profil/kalibrasyon alanları görünür.
+- Voice sheet aç/kapat, onay gerektiren komut metni.
+
+### 3.5 Cihaz/saha (manuel)
+
+Otomasyonla doğrulanamayanlar "doğrulanamadı" olarak raporlanır:
+- Gerçek araçta proximity yaklaş/uzaklaş.
+- Kapı açıkken otomatik kilit engeli.
+- Reverify ve grace logları.
+- Cam konumu doğrulaması.
+
+---
+
+## 4. Test izolasyonu kuralları
+
+| Kaynak | İzolasyon |
+|---|---|
+| UserDefaults | `UserDefaults(suiteName: "test.\(UUID().uuidString)")!` |
+| NotificationCenter | Test-local `NotificationCenter()` enjekte et |
+| Date/Zaman | `now: Date = Date()` parametresi; sabit tarih kullan |
+| UUID | Gerekirse deterministic factory |
+| Ağ | Mock `ToggAPIClient` / `URLProtocol` |
+| BLE | `MockBLEService` / sahte transport; CoreBluetooth'a doğrudan bağımlanma |
+| Keychain | Test-double veya protocol wrapper |
+
+**Flaky önleme:** `sleep` yok; deterministik bekleme. Async testlerde timeout ve explicit expectation kullan.
+
+---
+
+## 5. Mock / Fake rehberi
+
+```mermaid
+classDiagram
+    class BLEService {
+      <<protocol>>
+      +state
+      +telemetry
+      +lock() Bool
+      +unlock() Bool
+    }
+    class MockBLEService {
+      +state
+      +telemetry
+      +lockResult Bool
+      +lockCallCount Int
+    }
+    class ToggAPIClient {
+      <<protocol>>
+      +vehicles() [Vehicle]
+      +details(for) String
+    }
+    class MockAPIClient {
+      +vehiclesResult
+      +calls [String]
+    }
+    BLEService <|.. MockBLEService
+    ToggAPIClient <|.. MockAPIClient
+```
+
+**Tercih:** Karmaşık davranışta fake, çağrı doğrulamada spy, basit sabit yanıtta stub.
+
+---
+
+## 6. CI / kalite kapısı
+
+| Aşama | Komut | Zorunlu |
+|---|---|---|
+| Core test | `swift test --no-parallel` | Evet |
+| App build | `xcodebuild ... build` | Evet |
+| UI smoke | XCUITest kritik set | PR/önemli değişiklikte |
+| Swift 6 probe | `SWIFT_VERSION=6.0` geçici build | Faz 6'da |
+
+**Raporlama:** Başarısız test sayısı, flaky şüphesi, doğrulanamayan saha adımları açık yazılır.
+
+---
+
+## 7. Güvenlik kritik test matrisi
+
+| Akış | Beklenen | Test türü |
+|---|---|---|
+| Komut kapısı | READY + taze telemetri yoksa komut reddedilir | Unit |
+| ACK | ACK gelince "başarılı" yazılmaz; telemetri doğrular | Unit/UI |
+| Proximity unlock | Tek bilet, cooldown, reverify | Unit |
+| Proximity lock | Kapı açıkken engel, dwell, grace | Unit |
+| Watch komutu | Kuyruksuz, süresi dolmuş istek çalışmaz | Integration/Unit |
+| Widget | Komut göndermez, sadece görüntüler | UI/Unit |
+| Key material | WatchConnectivity payload'ında token/özel anahtar yok | Unit/review |
+
+---
+
+## 8. Boşluklar ve sonraki adımlar
+
+1. `ToqdasTests` (App) içine ViewModel/policy-UI mapping testleri ekle.
+2. ToggAPI endpoint parsing için mock tabanlı entegrasyon testleri yaz.
+3. BleConnection bölünmesi öncesi mevcut davranışı karakterize eden testler ekle.
+4. UI smoke setini "komut hazır değil" ve "doğrulama bekleniyor" durumlarıyla genişlet.
+5. Flaky testleri quarantine yerine kök nedenle düzelt (mevcut `VehicleCommandStatusTests` örneği).

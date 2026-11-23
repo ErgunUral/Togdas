@@ -1,272 +1,212 @@
 # Toqdas iOS — Architecture Overview
 
-**Proje:** ToqdasIOS
-**Platform:** iOS 16+, Swift 5, SwiftUI
-**Tarih:** 21.11.2026
-**Durum:** Mevcut mimari analizi (kaynak kod değiştirilmedi)
+**Proje:** ToqdasIOS (`/Users/ergunural/AndroidStudioProjects/ToqdasIOS`)  
+**Platform:** iOS 16+ (uygulama), macOS 13+ (Core SPM testleri)  
+**Dil/SDK:** Swift 5.0 (Xcode target), `swift-tools-version: 5.9` (Package.swift)  
+**Tarih:** 22.11.2026  
+**Kapsam:** Tüm repo (App, Core, Shared, Widget, Watch, Tests, UITests, E2E) — kaynak kod değiştirilmedi, yalnızca mimari dokümantasyon üretildi.
 
 ---
 
-## 1. Genel bakış
+## 1. Yönetici özeti
 
-Toqdas, Togg araçlarının telemetri, BLE dijital anahtar, yakınlık otomasyonu, şarj ve sürüş istatistiklerini yöneten native iOS uygulamasıdır. Watch (watchOS) ve Widget (WidgetKit) eklentileriyle birlikte çalışır.
+Toqdas, Togg araçları için native iOS uygulamasıdır: BLE dijital anahtar, araç komutları (kilit/bagaj/cam), telemetri, yakınlık otomasyonu, şarj/bütçe, sürüş istatistikleri, servis/bakım, sesli komut, anahtar paylaşımı/keşfi ve Watch/Widget yüzeylerini içerir.
 
-### Teknoloji yığını
+**Mevcut mimari:** Modüler monolit. `Core/` SPM paketi (`ToqdasCore`) iş kurallarını, BLE/protokol/policy/store katmanlarını taşır; `App/` SwiftUI sunumu, koordinasyon ve bazı veri/iş mantığını hâlâ barındırır. `Shared/` iOS+watchOS ortak köprüsü; `Widget/` ve `Watch/` ince tüketicilerdir.
 
-| Katman | Teknoloji |
-|---|---|
-| UI | SwiftUI (iOS 16+) |
-| State | `@State`, `@StateObject`, `@ObservedObject`, `@EnvironmentObject`, `@AppStorage` |
-| Concurrency | async/await, `Task`, `@MainActor`, Combine (kısmi) |
-| Networking | `URLSession`, gRPC (manual HTTP/2), REST (JSON) |
-| BLE | `CoreBluetooth` (`CBCentralManager`, `CBPeripheral`) |
-| Persistence | `UserDefaults` (app group + suite), Keychain (`SecKey`) |
-| Modülerlik | Swift Package Manager (Core), Xcode targets (App/Widget/Watch) |
-| Test | XCTest (654 birim test), XCUITest (14 test) |
-
-### Deployment target
-- iOS 16.0 minimum
-- Swift 5.0 (tools 5.9)
-- Xcode 15+
+**Olgunluk sinyalleri:**
+- 654 birim test (Core, SPM) ve 14 XCUITest mevcut.
+- Policy deseni yaygın (`*Policy`, `*Gate`, `*Guard`) — karar mantığı büyük ölçüde saf değer tiplerinde.
+- BLEService protokolü ve DIContainer iskeleti var; tam DI geçişi tamamlanmadı.
+- DashboardView 4101 satırdan 246 satıra bölündü (10 extension); ViewModel çıkarımı henüz tamamlanmadı.
 
 ---
 
-## 2. Mevcut mimari yaklaşımı
+## 2. Teknoloji yığını ve yapılandırma
 
-### Pattern: Modüler monolit + katmanlı
-
-```
-┌─────────────────────────────────────────────┐
-│  App Layer (SwiftUI Views + ViewModels)     │
-│  DashboardView, CommandView, LoginView, ...  │
-├─────────────────────────────────────────────┤
-│  Core Layer (SPM: ToqdasCore)               │
-│  BleConnection, ToggAPI, Policies, Stores   │
-├─────────────────────────────────────────────┤
-│  Shared (WatchLink, BluetoothDiscovery)      │
-├─────────────────────────────────────────────┤
-│  Platform (Widget, Watch, Shared)           │
-└─────────────────────────────────────────────┘
-```
-
-### Katman sorumlulukları
-
-| Katman | Dizin | Sorumluluk | Test |
-|---|---|---|---|
-| **Presentation** | `App/*.swift` (37 dosya) | SwiftUI views, view state, kullanıcı etkileşimi | XCUITest (kısmi) |
-| **Domain/Business** | `Core/*Policy.swift`, `Core/*Store.swift` | Karar mantığı, politikalar, state machine'ler | Birim test (654) |
-| **Data** | `App/ToggAPI.swift`, `Core/BleConnection.swift` | API client, BLE transport, DTO parse | Kısmi |
-| **Core/Infrastructure** | `Core/*.swift` (87 dosya) | Networking, security, logging, error handling | Birim test |
-| **App Entry** | `App/ToqdasApp.swift` | WindowGroup, GarageModel, DI container | — |
+| Alan | Mevcut durum | Kaynak/kanıt |
+|---|---|---|
+| UI | SwiftUI | `App/*.swift` |
+| Minimum iOS | 16.0 | `Package.swift` platforms `.iOS(.v16)` |
+| Swift tools | 5.9 | `Package.swift` |
+| Xcode Swift version | 5.0 (target ayarı) | `Toqdas.xcodeproj/project.pbxproj` |
+| Concurrency | async/await, Task, @MainActor, Combine (kısmi) | `@MainActor` ~69, `ObservableObject` ~11 |
+| BLE | CoreBluetooth | `Core/BleConnection.swift` |
+| Ağ | URLSession, REST/gRPC (manuel HTTP/2) | `Core/Networking/ToggAPI.swift` (1034 satır) |
+| Güvenlik | Keychain/SecKey, P-256 | `Core/Key*.swift`, `BleConnection` |
+| Persistence | UserDefaults (app group/suite), Keychain | `Core/*Store.swift`, `StorageKeys` |
+| Watch köprüsü | WatchConnectivity | `Shared/WatchLink.swift` |
+| Widget | WidgetKit | `Widget/ToqdasWidget.swift` |
+| Test | XCTest (SPM), XCUITest | `Tests/` 83 dosya, 654 test; `UITests/` |
 
 ---
 
-## 3. Modül yapısı
+## 3. Mevcut mimari yaklaşım
 
-### Xcode targets
-
-| Target | Platform | Amaç | Dosya sayısı |
-|---|---|---|---|
-| Toqdas | iOS 16+ | Ana uygulama | 37 (App/) |
-| ToqdasCore | iOS 16+ / macOS 13+ | Testli çekirdek (SPM) | 87 (Core/) |
-| ToqdasWidget | iOS 16+ | Home screen widget | 1 (Widget/) |
-| ToqdasWatch | watchOS | Saat uygulaması | 1 (Watch/) |
-| ToqdasWatchWidget | watchOS | Saat complication | 1 (Watch/Widget/) |
-| ToqdasUITests | iOS 16+ | UI smoke testler | 11 (UITests/) |
-| Shared | iOS/watchOS | Paylaşılan kod | 3 (Shared/) |
-
-### SPM paketi (Package.swift)
-```swift
-platforms: [.macOS(.v13), .iOS(.v16)]
-products: [.library(name: "ToqdasCore", targets: ["ToqdasCore"])]
-targets: [
-    .target(name: "ToqdasCore", path: "Core"),
-    .testTarget(name: "ToqdasCoreTests", dependencies: ["ToqdasCore"], path: "Tests")
-]
-```
-
----
-
-## 4. Veri akışı
-
-### Cloud → App
-```
-ToggAPI (REST/gRPC) → GarageModel → DashboardView (SwiftUI)
-                                    ↓
-                              CloudSnapshotStore (cache)
-```
-
-### BLE → App
-```
-BleConnection (CoreBluetooth) → BleTelemetry → DashboardView
-                                    ↓
-                              BleConnection.state (READY/telemetry)
-                                    ↓
-                              BLECommandPolicy (gate) → command send
-```
-
-### App → Widget/Watch
-```
-VehicleCommandStatusStore.save() → NotificationCenter → WidgetKit reload
-WatchSnapshot → WatchLink (WCSession) → Watch app
-```
-
-### Yakınlık otomasyonu
-```
-RSSI (GATT) → ProximityGate → ProximityCycleGuard → ble.lock/unlock()
-                                    ↓
-                              AutomaticCommandLedger (dedup)
-                                    ↓
-                              VehicleCommandStatusStore → widget/saat
-```
-
----
-
-## 5. Mevcut mimari değerlendirmesi
-
-### Güçlü yönler
-
-| Alan | Kanıt |
-|---|---|
-| Policy deseni | `BleReconnectPolicy`, `BLECommandPolicy`, `VoiceCommandPolicy`, `ProximityCycleGuard` — saf değer tipleri, UI ince tüketici |
-| Core izolasyonu | SPM ile Core bağımsız test edilebilir (654 test) |
-| Test edilebilirlik | Policy'ler `now: Date` parametresi ile deterministik |
-| Güvenlik | Keychain (P-256), sertifika akışı, `@MainActor` izolasyonu |
-| Hata yönetimi | `UserFacingError`, `BleFailure`, `BleIssue` tipli hatalar |
-| Tanı | `BLEDiagnosticReport`, `BlePhaseLog`, `BleSessionQuality` |
-
-### Teknik borçlar (önem derecesine göre)
-
-#### Yüksek
-
-| # | Sorun | Kanıt | Etki |
-|---|---|---|---|
-| 1 | **DashboardView god-file** (3.997 satır) | `App/DashboardView.swift` | Bakım, test edilemezlik |
-| 2 | **App katmanı 0 birim test** | `Tests/` yalnızca Core | Regresyon riski |
-| 3 | **Global mutable state** | `GarageModel` 40+ `@Published`, `BleConnection` singleton benzeri | Test edilemezlik |
-| 4 | **BleConnection çok büyük** (1.740 satır) | `Core/BleConnection.swift` | Tek sorumluluk ihlali |
-
-#### Orta
-
-| # | Sorun | Kanıt | Etki |
-|---|---|---|---|
-| 5 | **ToggAPI monolitik** (1.034 satır) | `App/ToggAPI.swift` | 20+ endpoint tek sınıfta |
-| 6 | **Combine + async/await karışımı** | `ToqdasApp.swift` (Cancellable), `Core/` (async) | Karmaşıklık |
-| 7 | **UserDefaults key literalleri** | 20 `UserDefaults.standard` çağrısı | Yazım hatası riski |
-| 8 | **Bildirim 4 ayrı desen** | DashboardView, ChargingBudgetNotifier, MaintenanceNotifier, ProximityDetectionMonitor | Tutarlılık |
-
-#### Düşük
-
-| # | Sorun | Kanıt | Etki |
-|---|---|---|---|
-| 9 | **Localization boş** | `Localizable.xcstrings` 69 bayt (boş) | Gereksiz dosya |
-| 10 | **137 `print()` çağrısı** | Debug logları | Release gürültüsü |
-| 11 | **BleStatusWatchdog** | Artık bağlı (BleLinkCoordinator:44) | Eski bulgu kapandı |
-| 12 | **Doküman tazeliği** | `Proje-Degerlendirme-2026-11.md` 26.6k satır (güncel 30.2k) | Güncel değil |
-
----
-
-## 6. Bağımlılık analizi
-
-### Modül bağımlılık grafiği
+### 3.1 Katman haritası
 
 ```mermaid
-graph TD
-    App[App Layer<br/>DashboardView, CommandView, LoginView] --> Core[Core Layer<br/>SPM: ToqdasCore]
-    App --> Shared[Shared<br/>WatchLink, BluetoothDiscovery]
-    Widget[Widget] --> Shared
-    Watch[Watch] --> Shared
-    Core --> Foundation[Foundation]
-    Core --> CoreBluetooth[CoreBluetooth]
-    Core --> Security[Security/Keychain]
-    App --> ToggAPI[ToggAPI<br/>REST/gRPC]
-    App --> BleConnection[BleConnection<br/>BLE Transport]
+flowchart TB
+    subgraph Presentation["Presentation (SwiftUI)"]
+        DV[DashboardView + 10 extensions]
+        CV[CommandView]
+        LV[LoginView / Account / Service / Drive / ...]
+        VM[ViewModel'ler: ProximityViewModel iskeleti, VoiceAssistant]
+    end
 
-    style Core fill:#e1f5fe
-    style App fill:#fff3e0
-    style Shared fill:#e8f5e9
+    subgraph AppCoord["App Coordination"]
+        TA[ToqdasApp.swift / GarageModel]
+        BLC[BleLinkCoordinator]
+        LC[LoginCoordinator]
+        DI[DIContainer (iskelet)]
+    end
+
+    subgraph DomainCore["Domain / Policy / Store (Core SPM)"]
+        POL[Policies: BLECommandPolicy, ProximityGate, VoiceCommandPolicy...]
+        STORE[Stores: VehicleCommandStatusStore, CloudSnapshotStore...]
+        MODEL[Models: BleTelemetry, Vehicle, WatchSnapshot...]
+    end
+
+    subgraph DataInfra["Data / Infrastructure"]
+        API[ToggAPI (Core/Networking, 1034 satır)]
+        BLE[BleConnection (1740 satır, God class)]
+        KEY[Key/Cert: PhoneKeyStore, KeyDiscovery...]
+    end
+
+    subgraph Platform["Platform Surfaces"]
+        SH[Shared: WatchLink, VehicleWidgetSnapshot]
+        W[Widget]
+        WT[Watch]
+    end
+
+    DV --> TA
+    CV --> TA
+    LV --> TA
+    TA --> BLC
+    TA --> API
+    TA --> BLE
+    TA --> DI
+    BLC --> BLE
+    BLC --> API
+    DV --> POL
+    DV --> STORE
+    BLE --> POL
+    BLE --> MODEL
+    API --> MODEL
+    TA --> SH
+    SH --> W
+    SH --> WT
 ```
 
-### Bağımlılık sorunları
+### 3.2 Değerlendirme
 
-1. **App → Core tek yönlü** (doğru yön, korunmalı).
-2. **ToggAPI App katmanında** — Core'a taşınmalı (test edilebilirlik).
-3. **BleConnection Core'da** ama `@MainActor` bağımlılığı var (UI thread).
-4. **Shared modülü** hem iOS hem watchOS hedefliyor; platform koşullu derleme (`#if os(watchOS)`) kullanılıyor.
-5. **Widget salt okunur** — Core bağımlılığı yok, `VehicleWidgetSnapshot` ile veri alıyor.
+| Boyut | Durum | Not |
+|---|---|---|
+| Ayrım | Kısmi | Core policy/store iyi ayrılmış; App hâlâ iş mantığı taşıyor |
+| Test edilebilirlik | Orta | Core 654 test; App ViewModel/birim testi az |
+| Bağımlılık yönü | Kısmen doğru | Core App'a bağımlı değil; App doğrudan Core concrete tiplerine bağlı |
+| Değişim maliyeti | Orta-Yüksek | BleConnection ve GarageModel/ToqdasApp değişiklikleri geniş etki yaratır |
+| Swift 6 hazırlığı | Kısmi | `SWIFT_VERSION=5.0`, `strict-concurrency` hedefi; VoiceSession Sendable hazırlığı yapıldı; tam 6.0 geçişi bekliyor |
 
 ---
 
-## 7. Önerilen hedef mimari
+## 4. Modül sınırları (mevcut)
 
-### Katmanlı + Feature-Based Modular
+| Modül | Yol | Dosya | Sorumluluk | Bağımlılık |
+|---|---:|---:|---|---|
+| App | `App/` | ~54 swift | UI, koordinasyon, bazı iş akışları | Core, Shared, SwiftUI, Combine, CoreBluetooth |
+| Core | `Core/` | ~87 swift | BLE, policy, store, model, key, voice, networking | Foundation, CoreBluetooth, Security |
+| Shared | `Shared/` | 3 swift | WatchConnectivity, widget snapshot, BLE discovery | Foundation, WatchConnectivity, WidgetKit |
+| Widget | `Widget/` | 1 swift | Ana ekran widget (salt okunur) | Shared, WidgetKit |
+| Watch | `Watch/` | 2 swift | Saat uygulaması/complication | Shared, WatchKit |
+| Tests | `Tests/` | 83 swift | Core birim testleri | ToqdasCore |
+| UITests | `UITests/` | 11 swift | UI smoke/akış testleri | App |
 
-```
-ToqdasIOS/
-├── App/                    # Application entry, DI container, navigation
-│   ├── ToqdasApp.swift
-│   ├── GarageModel.swift   # (extracted from ToqdasApp)
-│   └── Navigation/
-├── Features/               # Feature modülleri
-│   ├── Auth/
-│   │   ├── LoginView.swift
-│   │   └── LoginViewModel.swift
-│   ├── Dashboard/
-│   │   ├── DashboardView.swift (< 500 satır)
-│   │   ├── DashboardViewModel.swift
-│   │   └── Components/
-│   ├── Vehicle/
-│   ├── Proximity/
-│   ├── Charging/
-│   ├── Climate/
-│   ├── Voice/
-│   ├── KeySharing/
-│   └── Diagnostics/
-├── Core/                   # SPM (testli çekirdek)
-│   ├── BLE/
-│   ├── API/
-│   ├── Models/
-│   ├── Policies/
-│   ├── Stores/
-│   └── Utilities/
-├── DesignSystem/
-├── Shared/
-├── Widget/
-└── Watch/
-```
-
-### Geçiş stratejisi
-
-- **Aşamalı:** Tümünü yeniden yazmak yerine, mevcut kodu koruyarak katmanları ayır.
-- **Protocol-first:** Önce protocol'leri tanımla, sonra implementasyonları taşı.
-- **Test koruması:** Her taşıma adımında mevcut testler yeşil kalmalı.
+*Dosya sayıları `find` ile App/Core/Shared/Watch/Widget üzerinde alınmıştır; build dizinleri hariçtir.*
 
 ---
 
-## 8. Swift 6 uyumluluğu
+## 5. Kritik veri akışları
 
-- Proje Swift 5.0 ile derleniyor (tools 5.9).
-- Swift 6 strict concurrency: `@Sendable`, `Sendable` conformance, actor izolasyonu.
-- Mevcut kodda `@unchecked Sendable` (2 yer) ve `nonisolated` kullanım var.
-- **Öneri:** Swift 6'ya geçiş aşamalı yapılmalı; önce `-strict-concurrency=complete` ile derleme, sonra düzeltme.
+### 5.1 Cloud telemetri
+```mermaid
+sequenceDiagram
+    participant UI as DashboardView
+    participant GM as GarageModel
+    participant API as ToggAPI (Core/Networking)
+    participant CS as CloudSnapshotStore
+
+    UI->>GM: refresh / görünüm lifecycle
+    GM->>API: vehicles/details/telemetry
+    API-->>GM: DTO/model
+    GM->>CS: cache snapshot
+    GM-->>UI: @Published state
+```
+
+### 5.2 BLE komut
+```mermaid
+sequenceDiagram
+    participant UI as Dashboard/CommandView
+    participant POL as BLECommandPolicy
+    participant BLE as BleConnection
+    participant CAR as Vehicle (BLE)
+
+    UI->>POL: rejection(code, linkReady, telemetry, now)
+    alt Reddedildi
+        POL-->>UI: rejection reason (UI gösterir)
+    else İzin verildi
+        UI->>BLE: lock/unlock/trunk/windows
+        BLE->>CAR: GATT command frame
+        CAR-->>BLE: ACK/telemetry update
+        BLE-->>UI: receipt/telemetry (doğrulama telemetriye bağlı)
+    end
+```
+
+### 5.3 Yakınlık otomasyonu
+```mermaid
+flowchart LR
+    RSSI[RSSI örnekleri] --> Gate[ProximityGate]
+    Gate --> Guard[ProximityCycleGuard / debounce]
+    Guard --> Policy[BLECommandPolicy + cooldown/reverify]
+    Policy --> BLE[BleConnection lock/unlock]
+    BLE --> Receipt[Command receipt / telemetry]
+    Receipt --> Store[VehicleCommandStatusStore]
+    Store --> Widget[Widget/Watch güncellemesi]
+```
 
 ---
 
-## 9. Özet
+## 6. Güçlü yönler
 
-| Metrik | Değer |
-|---|---|
-| Toplam Swift dosyası | 136 |
-| Toplam satır | 30.161 |
-| Core (SPM) | 87 dosya / 12.610 satır |
-| App | 37 dosya / 15.641 satır |
-| Birim test | 654 |
-| UI test | 14 |
-| En büyük dosya | DashboardView.swift (3.997 satır) |
-| Teknik borç (yüksek) | 4 madde |
-| Teknik borç (orta) | 4 madde |
-| Teknik borç (düşük) | 4 madde |
+- **Policy-first kararlar:** `BLECommandPolicy`, `ProximityGate`, `ProximityCycleGuard`, `VoiceCommandPolicy` gibi kurallar saf/test edilebilir.
+- **Test çekirdeği:** 654 birim test Core davranışını koruyor.
+- **Bölünme başlamış:** DashboardView 246 satıra indi; ToggAPI Core/Networking'e taşındı; BLEService protokolü/DIContainer iskeleti var.
+- **Platform ayrımı:** Widget salt okunur; komutlar Watch/Widget üzerinden doğrudan BLE'ye gitmez.
 
-**Sonraki adımlar:** `migration-plan.md`'de aşamalı geçiş planı detaylandırılmıştır.
-EOF
-echo "written"
+---
+
+## 7. Kritik teknik borç
+
+| Öncelik | Borç | Kanıt | Etki |
+|---|---|---|---|
+| P0 | `BleConnection` God class | 1740 satır, GATT+auth+command+telemetry+diagnostic | Yüksek değişim riski, test maliyeti |
+| P0 | `GarageModel` monolitik koordinatör | `ToqdasApp.swift` içinde, çok sayıda bağımlılık | Sık merge çatışması, düşük izolasyon |
+| P1 | App katmanı birim test açığı | `ToqdasTests` target var ama kapsam sınırlı | Regresyon riski |
+| P1 | DashboardView ViewModel ayrımı eksik | `ProximityViewModel` iskelet; ana akış hâlâ View extension'larda | Davranış regresyonu riski |
+| P1 | Swift 6 tam uyum eksik | SWIFT_VERSION 5.0; tam 6.0'da Sendable hataları bekleniyor | Gelecek Xcode/SDK geçiş maliyeti |
+| P2 | ToggAPI tek dosya | 1034 satır, çok endpoint | Bakım ve mocklama zorluğu |
+| P2 | Doküman/gerçeklik sürüklenmesi | Eski mimari dokümanlarda stale metrikler vardı | Yanlış karar riski |
+
+---
+
+## 8. Hedef mimari yönelimi
+
+Hedef, "big-bang rewrite" değil, **aşamalı modülerleştirme**dir:
+
+1. **Protocol-first sınırlar:** `BLEService`, `ToggAPIClient` benzeri arayüzlerle App→Core bağımlılığını soyutla.
+2. **Feature ViewModel'leri:** Dashboard/Proximity/Climate/Voice akışlarını ViewModel'e taşı; View'lar render + intent iletsin.
+3. **BleConnection bölünmesi:** Transport/Auth/Command/Telemetry/Diagnostic sorumluluklarına ayrıştır; mevcut public davranışı koru.
+4. **GarageModel ayrıştırma:** Auth/VehicleSelection/Sync/Command orchestration alanlarına böl; DIContainer üzerinden enjekte et.
+5. **Swift 6 geçişi:** Önce `@unchecked Sendable`/izolasyon envanteri, sonra modül modül tam uyum.
+
+Detaylar: `module-dependencies.md`, `architecture-decisions.md`, `migration-plan.md`, `testing-strategy.md`, `project-structure.md`.

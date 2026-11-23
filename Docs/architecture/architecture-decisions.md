@@ -1,297 +1,115 @@
 # Toqdas iOS — Architecture Decisions (ADR)
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Proje:** ToqdasIOS  
+**Tarih:** 22.11.2026  
+**Biçim:** Hafif ADR (Durum, Bağlam, Karar, Gerekçe, Sonuç, İzleme)
 
 ---
 
-## ADR-001: Native Swift/SwiftUI (cross-platform değil)
+## ADR-001: Native Swift/SwiftUI
 
-**Durum:** Kabul edildi
-**Tarih:** Proje başlangıcı
-
-### Bağlam
-Mobil uygulama geliştirme için React Native, Flutter veya native seçenekleri değerlendirildi.
-
-### Karar
-Native Swift/SwiftUI (iOS) + Kotlin (Android) seçildi.
-
-### Gerekçe
-- BLE dijital anahtar (CoreBluetooth) native API gerektirir.
-- Widget (WidgetKit), Watch (watchOS), Siri Shortcuts native entegrasyon.
-- Yakınlık otomasyonu (RSSI, background BLE) platforma özgü.
-- Performans ve güvenlik (Keychain, SecKey) native seviyede.
-- Cross-platform framework'ler BLE/Widget/Watch desteği sınırlı.
-
-### Sonuç
-İki ayrı native kod tabanı (iOS Swift, Android Kotlin). Paylaşılan mantık (policy'ler) manuel parite ile korunur.
+**Durum:** Kabul edildi (devam)  
+**Bağlam:** BLE dijital anahtar, Watch/Widget, Siri, Keychain/SecKey, yakınlık otomasyonu platforma özgü.  
+**Karar:** iOS için native Swift/SwiftUI; Android ayrı native Kotlin.  
+**Gerekçe:** CoreBluetooth, WidgetKit, WatchConnectivity, AppIntents, background davranışları native'de güvenilir.  
+**Sonuç:** İki kod tabanı; policy/parite manuel senkron.  
+**İzleme:** Paylaşılan policy davranışlarını testlerle sabitle; parite dokümanını güncel tut.
 
 ---
 
-## ADR-002: Core modülü SPM ile izole
+## ADR-002: Core SPM modülü (`ToqdasCore`)
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-12
-
-### Bağlam
-Birim testlerin CI'da çalışabilmesi ve UI'dan bağımsız geliştirme için Core modülü ayrıştırılmalı.
-
-### Karar
-`Core/` dizini Swift Package (ToqdasCore) olarak tanımlandı. `App/` Core'u import eder.
-
-### Gerekçe
-- `swift test` ile CLI'da birim test çalıştırılabilir.
-- UI değişiklikleri Core testlerini etkilemez.
-- Dependency yönü doğru: App → Core (tek yönlü).
-
-### Sonuç
-Core 87 dosya, 654 test. App katmanı Core'a bağımlı, Core App'a bağımlı değil.
+**Durum:** Kabul edildi (devam)  
+**Bağlam:** UI'dan bağımsız iş kuralı/BLE/protokol testleri CI'da hızlı koşmalı.  
+**Karar:** `Core/` SPM target; `Tests/` SPM test target.  
+**Gerekçe:** `swift test` hızlı geri bildirim; bağımlılık yönü App→Core.  
+**Sonuç:** 654 birim test. Core App'a bağımlı değil.  
+**İzleme:** App'a özgü tipler Core'a sızmamalı; yeni policy'ler Core'da testle eklenmeli.
 
 ---
 
-## ADR-003: Policy deseni (saf değer tipleri)
+## ADR-003: Policy / Guard / Gate deseni
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-12
-
-### Bağlam
-İş kuralları (komut kapısı, yeniden bağlanma, sesli komut, yakınlık) UI'dan bağımsız test edilebilir olmalı.
-
-### Karar
-Karar mantığı `enum`/`struct` olarak saf değer tiplerinde (`BleReconnectPolicy`, `BLECommandPolicy`, `VoiceCommandPolicy`, `ProximityCycleGuard` vb.).
-
-### Gerekçe
-- Deterministik: `now: Date` parametresi ile test edilebilir.
-- UI ince tüketici: view yalnızca policy sonucunu gösterir.
-- Yeniden kullanılabilir: Watch/Widget aynı policy'leri kullanabilir.
-
-### Sonuç
-10+ policy struct/enum. Toplam 100+ birim test yalnızca policy'ler için.
+**Durum:** Kabul edildi (devam)  
+**Bağlam:** Komut kapısı, yakınlık, reconnect, voice gibi kararlar güvenlik kritik.  
+**Karar:** Kararları saf değer tiplerinde (`struct/enum`) tut; `now: Date` enjekte et.  
+**Gerekçe:** Deterministik test, düşük yan etki, UI bağımsızlığı.  
+**Sonuç:** `BLECommandPolicy`, `ProximityGate`, `ProximityCycleGuard`, `LockAckNarration` vb.  
+**İzleme:** Yeni iş kuralı View içine gömülmeyecek; önce policy + test.
 
 ---
 
-## ADR-004: Komut kapısı (READY + taze telemetri)
+## ADR-004: Komut kapısı — READY + taze imzalı telemetri
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-14
-
-### Bağlam
-Araç komutları (kilit, bagaj, cam) fiziksel etki üretir; yanlış zamanda gönderilmesi güvenlik riski.
-
-### Karar
-Her komut `BLECommandPolicy.rejection()` kapısından geçer:
-- Link READY olmalı.
-- İmzalı telemetri mevcut olmalı.
-- Telemetri 15 sn içinde taze olmalı.
-- Kilit komutu için kilit durumu bilinmeli (`isLocked != nil`).
-
-### Gerekçe
-- Eski telemetri ile komut gönderilmez (güvenlik).
-- ACK ≠ fiziksel sonuç; yalnız telemetri doğrular.
-
-### Sonuç
-`commandsReady` computed property UI'da düğmeleri pasif yapar. Komut spam'i 10 sn cooldown ile engellenir.
+**Durum:** Kabul edildi (kritik invariant)  
+**Bağlam:** Araç komutları fiziksel etki üretir; stale/bağlantısız durumda yanlış güven riski var.  
+**Karar:** Komutlar `BLECommandPolicy` kapısından geçer: link READY, imzalı telemetri mevcut, telemetri 15 sn taze, kilit için `isLocked != nil`.  
+**Gerekçe:** ACK fiziksel sonucu kanıtlamaz; telemetri doğrulama kaynağıdır.  
+**Sonuç:** UI "hazır" yalnız bu koşullarda; komut sonrası cooldown/verify akışları.  
+**İzleme:** Kapı bypass eden yeni komut yolu eklenmeyecek; UI testleri pasif buton durumunu koruyacak.
 
 ---
 
-## ADR-005: Yakınlık otomasyonu (tek bilet + 30 sn guard)
+## ADR-005: Yakınlık otomasyonu güvenlik modeli
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-16
-
-### Bağlam
-iOS'ta RSSI tabanlı otomatik kilit/açma; yanlış tetikleme riski yüksek.
-
-### Karar
-- Yaklaşma: tek bilet (bir yaklaşımda yalnız bir açma).
-- Uzaklaşma: 4 ardışık örnek + 8 sn (balanced) dwell.
-- 30 sn belirsizlik guard'ı: geçersiz ölçüm bileti iptal eder.
-- Yeni açma için teyitli uzaklaşma + yeni yaklaşma gerekli.
-
-### Gerekçe
-- Android .57 paritesi (resmi uygulama davranış).
-- RSSI gürültüsü (±10 dBm) ile flap engelleme.
-- Güvenlik: otomatik kilitleme yalnız kapılar kapalıyken.
-
-### Sonuç
-`ProximityCycleGuard`, `ProximityGate` (8 test). Eşik marjı ±7 (14 dB ölü bant).
+**Durum:** Kabul edildi (devam)  
+**Bağlam:** RSSI gürültülü; yanlış otomatik kilit/açma güvenlik ve kullanıcı güveni riski.  
+**Karar:** Eşik marjı ±7 dB; uzaklaşmada ardışık örnek + dwell (profil bazlı); tek bilet yaklaşım; 30 sn belirsizlik guard; reverify/cooldown; açma sonrası kapı açılırsa grace sonlanır.  
+**Gerekçe:** Android .57 paritesi, flap engelleme, yanlış unlock tekrarını azaltma.  
+**Sonuç:** `ProximityGate`, `ProximityCycleGuard`, `AutoUnlockReverifyPolicy`, cooldown mantığı.  
+**İzleme:** Saha doğrulaması araç başında yapılmalı; loglarda `auto_unlock_reverify`, `proximity_lock_skipped · auto unlock grace` izlenmeli.
 
 ---
 
 ## ADR-006: ACK ≠ fiziksel sonuç (dürüstlük kuralı)
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-14
-
-### Bağlam
-Araç ACK gönderir ama fiziksel etki üretmeyebilir (kapı açık, servis modu, zayıf sinyal).
-
-### Karar
-- "Başarılı" iddiası yazılmaz.
-- "Doğrulandı" (telemetri ile) / "Doğrulanamadı" (ACK var, telemetri gelmedi) / "Doğrulama yok" (ACK yok).
-- `VehicleCommandStatus.verified: Bool?` (nil = doğrulama yok).
-
-### Gerekçe
-- Kullanıcı güveni: yanlış "başarılı" mesajı güvenlik riski.
-- Telemetri tek doğru kaynak.
-
-### Sonuç
-`LockAckNarration`, `VehicleCommandStatus`, `VehicleCommandStatusStore`. Widget/saat senkronu.
+**Durum:** Kabul edildi (kritik invariant)  
+**Bağlam:** Araç ACK dönebilir ama kapı açık/servis modu/zayıf sinyal nedeniyle fiziksel etki olmayabilir.  
+**Karar:** UI/metinlerde "başarılı" yazılmaz; "Doğrulandı" (telemetri), "Doğrulanamadı" (ACK var, telemetri yok), "Doğrulama yok" (ACK yok) kullanılır.  
+**Gerekçe:** Yanlış başarı mesajı güvenlik riski.  
+**Sonuç:** `LockAckNarration`, `VehicleCommandStatus.verified: Bool?`, Widget/Watch senkronu.  
+**İzleme:** Yeni komut yüzeyleri aynı sözlüğü kullanmalı.
 
 ---
 
-## ADR-007: iOS'ta cepte otomatik komut yok (RSSI timer kısıtı)
+## ADR-007: DashboardView bölünmesi — extension-first, ViewModel-next
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-17
-
-### Bağlam
-iOS arka planda RSSI polling timer'ı askıya alır. Resmi Android uygulaması FGS ile cepte otomatik kilit yapar.
-
-### Karar
-- iOS'ta cepte otomatik kilit/aç yok.
-- Yalnızca geofence (opt-in) ve `bluetooth-central` uyanmaları.
-- Yakınlık otomasyonu yalnız uygulama ön planda + BLE bağlıyken.
-
-### Gerekçe
-- iOS kısıtı (background timer suspension).
-- Android ile parite değil (bilinçli farklılık).
-
-### Sonuç
-`ProximityDetectionMonitor` yalnız izleme yapar (arka planda komut göndermez). `ProximityPowerGate` güç durumu kontrolü.
+**Durum:** Kısmen uygulandı  
+**Bağlam:** `DashboardView.swift` 4101 satırdı; bakım ve merge riski yüksekti.  
+**Karar:** Önce dosyayı sorumluluk extension'larına böl (mevcut davranışı koru), sonra ViewModel çıkar.  
+**Gerekçe:** Büyük davranış değişikliğini tek adımda yapmak regresyon riski yaratır; extension bölmesi derleme güvenli ara adımdır.  
+**Sonuç:** `DashboardView.swift` 246 satır; 10 extension dosyası. `ProximityViewModel` iskeleti var, tam entegrasyon bekliyor.  
+**İzleme:** Bir sonraki adım ProximityViewModel tam entegrasyonu, ardından Climate/Dashboard ViewModel.
 
 ---
 
-## ADR-008: Cam komutu darbe dizisi (8 × 1.2 sn)
+## ADR-008: ToggAPI'nin Core/Networking'e taşınması
 
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-18
-
-### Bağlam
-Araç tek cam komutunu "basılı tut" gibi işler; cam yalnız kısa mesafe hareket eder.
-
-### Karar
-- Tek dokunuşta 8 darbe gönderilir (1.2 sn arayla).
-- Darbeler makbuz üretmez ("Son komut" ilk kullanıcı komutunda kalır).
-- Cam konumu telemetride yok → fiziksel sonuç doğrulanamaz.
-
-### Gerekçe
-- Saha gözlemi: tek dokunuş kısa adım, tekrarlayınca cam tamamen kapanır.
-- Resmi APK: `windowsOpen`=6, `windowsClose`=7 doğrulandı.
-
-### Sonuç
-`BleConnection.pulseWindows()`. `windowPulseTask` ile iptal edilebilir.
+**Durum:** Kısmen uygulandı  
+**Bağlam:** API client App katmanındaydı; test/mocking ve modül sınırı zayıftı.  
+**Karar:** `ToggAPI` ve `SessionStore` `Core/Networking/` altına taşındı; endpoint bölünmesi ve protocol yüzeyi sonraki adım.  
+**Gerekçe:** Networking altyapısı Core'da olmalı; App UI orkestrasyonuna odaklanmalı.  
+**Sonuç:** `Core/Networking/ToggAPI.swift` (1034 satır) mevcut; hâlâ monolitik.  
+**İzleme:** `APIClient` protokolü tam uyum, endpoint grupları, mock tabanlı entegrasyon testleri.
 
 ---
 
-## ADR-009: Yakınlık eşikleri (kalibrasyon tabanlı)
+## ADR-009: Swift 6 geçişi — aşamalı, önce strict 5.9
 
-**Durum:** Kabul edildi (güncellendi 2026-11-21)
-**Tarih:** 2026-11-19
-
-### Bağlam
-RSSI tabanlı yakın/uzak algılama; gürültü (±10 dBm) ile flap riski.
-
-### Karar
-- Kalibrasyon: yakın/uzak ölçüm (min 14 dB fark).
-- Eşik marjı: balanced ±7 (14 dB ölü bant).
-- Uzaklaşma: 4 ardışık örnek + 8 sn dwell.
-- Otomatik açmadan sonra 32 sn'de tekrar açma (araç kendi kilitlerse).
-- 90 sn kilitleme grace (kapı açılırsa biter).
-
-### Gerekçe
-- Saha kanıtı: −76 dBm yaklaşma, 5 sn sonra −84 dBm uzaklaşma → flap.
-- Araç 30 sn'de kendi kilitler (kapı açılmazsa).
-- Telefon yakındayken araç kendi kendine kilit açar (pasif giriş).
-
-### Sonuç
-`ProximityCalibration`, `ProximityGate`, `ProximityCycleGuard`, `AutoUnlockReverifyPolicy`.
+**Durum:** Devam ediyor  
+**Bağlam:** Swift 6 tam modu Sendable/izolasyon hatalarını yüzeye çıkarıyor.  
+**Karar:** Ara aşama: Swift 5.9 + strict concurrency denetimleri; hedef aşama: `SWIFT_VERSION=6.0` / tools 6.x.  
+**Gerekçe:** Bir seferde tüm Sendable hatalarını düzeltmek riskli; davranış koruyarak ilerlemek gerekir.  
+**Sonuç:** VoiceSession Sendable hazırlığı yapıldı; WatchLink/BleConnection/GarageModel/ToggAPI tarafında ek iş bekleniyor.  
+**İzleme:** `@unchecked Sendable` kullanımı gerekçeli ve dar kapsamlı olmalı; kalıcı çözüm actor/izolasyon.
 
 ---
 
-## ADR-010: Swift 6 uyumluluğu (aşamalı)
+## ADR-010: Watch/Widget salt-okunur komut modeli
 
-**Durum:** Planlandı
-**Tarih:** 2026-11-21
-
-### Bağlam
-Proje Swift 5.0 ile derleniyor (tools 5.9). Swift 6 strict concurrency mevcut kodu etkiler.
-
-### Karar
-- Aşamalı geçiş: önce `-strict-concurrency=complete` ile derleme.
-- `@unchecked Sendable` (2 yer) ve `nonisolated` kullanımını düzelt.
-- `Sendable` conformance ekle (gerekli tipler).
-
-### Gerekçe
-- Büyük bang-for-buck: concurrency hataları derleme zamanında yakalanır.
-- Mevcut kodda `@MainActor` izolasyonu zaten kullanılıyor.
-
-### Sonuç
-Planlandı, henüz uygulanmadı.
-
----
-
-## ADR-011: Test stratejisi (Core SPM + XCUITest)
-
-**Durum:** Kabul edildi
-**Tarih:** 2026-11-12
-
-### Bağlam
-Birim testlerin CI'da çalışabilmesi ve UI'dan bağımsız geliştirme.
-
-### Karar
-- Core: SPM test target (654 birim test).
-- App: XCUITest (14 test) — UI smoke.
-- App birim test hedefi: Xcode GUI (henüz yok).
-
-### Gerekçe
-- `swift test` ile CLI'da hızlı test.
-- Policy'ler deterministik (`now: Date` parametresi).
-- Mock/stub ile izole test.
-
-### Sonuç
-Core test coverage iyi; App katmanı test edilemez (0 birim test). Hedef: App birim test target'ı ekleme.
-
----
-
-## ADR-012: Android paritesi (Garajm)
-
-**Durum:** Devam ediyor
-**Tarih:** 2026-11-18
-
-### Bağlam
-Android'de resmi uygulama (1.0.24.57) cepte otomatik kilit+aç (FGS) yapar. iOS'ta bu yok.
-
-### Karar
-- Garajm: F0 (GATT, komutsuz) tamamlandı.
-- F1 (sertifika → challenge → PHONE_PROOF → READY) kodlanacak.
-- F2 (kilit/aç komutları), F3 (yakınlık otomasyonu), F4 (sesli komut).
-- Her faz araç başında doğrulanmadan sonrakine geçilmez.
-
-### Gerekçe
-- Resmi uygulama örneği (decompiled APK) referans.
-- GATT portu (buluttan kilit/aç yok, yalnız `SendClimateControlCommand`).
-
-### Sonuç
-F0 kodu hazır, araç doğrulaması bekliyor. F1–F4 planlandı.
-
----
-
-## Özet tablo
-
-| ADR | Konu | Durum |
-|---|---|---|
-| 001 | Native Swift/SwiftUI | Kabul |
-| 002 | Core SPM izolasyonu | Kabul |
-| 003 | Policy deseni | Kabul |
-| 004 | Komut kapısı | Kabul |
-| 005 | Yakınlık otomasyonu | Kabul |
-| 006 | ACK ≠ fiziksel sonuç | Kabul |
-| 007 | Cepte otomatik komut yok | Kabul |
-| 008 | Cam darbe dizisi | Kabul |
-| 009 | Yakınlık eşikleri | Kabul (güncellendi) |
-| 010 | Swift 6 uyumluluğu | Planlandı |
-| 011 | Test stratejisi | Kabul |
-| 012 | Android paritesi | Devam ediyor |
-EOF
-echo "written"
+**Durum:** Kabul edildi  
+**Bağlam:** Widget extension ve Watch yüzeyi BLE/anahtar materyaline doğrudan erişmemeli.  
+**Karar:** Widget veri gösterir; komut niyeti App/AppIntent/WatchLink üzerinden iPhone akışına gider; token/sertifika/özel anahtar WatchConnectivity payload'ına konmaz.  
+**Gerekçe:** Güvenlik, yetki sınırı, Apple extension kısıtları.  
+**Sonuç:** `VehicleWidgetSnapshot` VIN'siz complication kopyası üretebilir; WatchLink komutları kuyruksuz/idempotent kurallarla taşır.  
+**İzleme:** Yeni widget/watch özelliği veri-only kuralını ihlal etmemeli.

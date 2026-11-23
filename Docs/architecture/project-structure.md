@@ -1,200 +1,172 @@
 # Toqdas iOS — Project Structure
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Proje:** ToqdasIOS  
+**Tarih:** 22.11.2026  
+**Not:** Bu doküman mevcut yapıyı ve hedef yapıyı ayırır. "Mevcut" kaynak koddan gözlemlenmiştir.
 
 ---
 
-## 1. Mevcut yapı
+## 1. Mevcut yapı (özet)
 
-```
+```text
 ToqdasIOS/
-├── Package.swift                    # SPM: ToqdasCore + ToqdasCoreTests
-├── Toqdas.xcodeproj/               # Xcode projesi
-├── App/                            # 37 Swift dosyası (UI + iş mantığı)
-│   ├── ToqdasApp.swift             # @main, GarageModel, WindowGroup
-│   ├── DashboardView.swift         # Ana dashboard (3.997 satır)
-│   ├── Dashboard/                  # 8 alt tip (Faz A)
-│   ├── CommandView.swift           # BLE komutları + tanı
-│   ├── LoginView.swift             # Giriş
-│   ├── LoginCoordinator.swift      # OAuth
-│   ├── ToggAPI.swift               # Backend client (1.034 satır)
-│   ├── BleAuth.swift               # BLE kimlik
-│   ├── BleLinkCoordinator.swift    # BLE yaşam döngüsü
-│   ├── ... (37 dosya)
-├── Core/                           # 87 Swift dosyası (SPM)
-│   ├── BleConnection.swift         # BLE transport (1.740 satır)
-│   ├── BLEProtocol.swift           # Protokol kodları
-│   ├── ToggAPI? (taşınacak)
-│   ├── *Policy.swift               # İş kuralları
-│   ├── *Store.swift                # Kalıcı veri
-│   ├── Proximity*.swift            # Yakınlık (8 dosya)
-│   ├── Voice*.swift                # Ses (6 dosya)
-│   ├── Key*.swift                  # Anahtar (9 dosya)
-│   ├── Watch*.swift                # Saat (6 dosya)
-│   └── ...
-├── Shared/                         # 3 dosya (iOS + watchOS)
-├── Widget/                         # 1 dosya (WidgetKit)
-├── Watch/                          # 2 dosya (watchOS)
-├── Tests/                          # 83 dosya (654 birim test)
-├── UITests/                        # 11 dosya (14 UI test)
-├── Docs/                           # 25+ doküman
-├── specs/                          # Feature plan, screen map, traceability
-├── docs/architecture/              # Mimari dokümanlar (bu dizin)
-├── build/                          # Build çıktıları
-└── playwright/                     # Web test (node_modules)
-```
-
----
-
-## 2. Hedef yapı (Faz 0–6 sonrası)
-
-```
-ToqdasIOS/
-├── Package.swift                   # Multi-target SPM
-├── Toqdas.xcodeproj/
-├── App/                            # Application entry + DI
-│   ├── ToqdasApp.swift
+├── App/                          # SwiftUI UI + koordinasyon
+│   ├── DashboardView.swift       # 246 satır (bölündü)
+│   ├── DashboardView+*.swift     # 10 extension
+│   ├── Dashboard/                # Alt bileşenler
+│   ├── ToqdasApp.swift           # @main + GarageModel
+│   ├── BleLinkCoordinator.swift
 │   ├── DIContainer.swift
+│   ├── ProximityViewModel.swift  # iskelet
+│   └── ...                       # Login, Command, Voice, Service, vb.
+├── Core/                         # SPM ToqdasCore
+│   ├── BleConnection.swift       # 1740 satır
+│   ├── Networking/
+│   │   ├── ToggAPI.swift         # 1034 satır
+│   │   └── SessionStore.swift
+│   ├── Protocols/
+│   │   ├── BLEService.swift
+│   │   └── BLEServiceConformance.swift
+│   ├── *Policy.swift, *Store.swift, *Model/Telemetry*.swift
+│   ├── Voice*.swift
+│   ├── Key*.swift
+│   └── Watch*.swift
+├── Shared/                       # iOS+watchOS köprü
+│   ├── WatchLink.swift
+│   ├── VehicleWidgetSnapshot.swift
+│   └── BluetoothDiscovery.swift
+├── Widget/                       # WidgetKit extension
+├── Watch/                        # watchOS app + widget
+├── Tests/                        # 83 dosya, 654 test (SPM)
+├── UITests/                      # 14 UI test
+├── ToqdasTests/                  # App birim test target iskeleti
+├── Docs/                         # Ürün/dokümantasyon (mevcut)
+├── docs/architecture/            # Mimari dokümanlar (bu klasör)
+├── specs/                        # feature-plan, screen-map, traceability
+├── fastlane/                     # Dağıtım otomasyonu
+├── scripts/                      # Yardımcı scriptler
+└── Toqdas.xcodeproj/
+```
+
+---
+
+## 2. Modül sorumlulukları
+
+| Dizin | Sorumluluk | Kurallar |
+|---|---|---|
+| `App/` | SwiftUI ekranlar, kullanıcı etkileşimi, orkestrasyon | İş kuralı mümkünse policy/use-case'e taşınır; View doğrudan BLE protokolü bilmez |
+| `Core/` | Test edilebilir iş mantığı, BLE, networking, policy, store, model | App'a bağımlı olmaz; Foundation/CoreBluetooth/Security sınırları net tutulur |
+| `Shared/` | iPhone-Watch-Widget ortak veri/köprü | Gizli anahtar/token taşınmaz; snapshot VIN'sizleştirilebilir |
+| `Widget/` | Salt okunur gösterim | Komut göndermez |
+| `Watch/` | Saat yüzeyi | Komutlar WatchLink üzerinden iPhone akışına gider |
+| `Tests/` | Core davranış regresyonu | Deterministik, izole |
+| `UITests/` | Kritik kullanıcı akış smoke | Flaky senaryolar quarantine edilmez, düzeltilir |
+
+---
+
+## 3. Mevcut boyut sinyalleri
+
+| Dosya | Satır | Sinyal |
+|---|---:|---|
+| `Core/BleConnection.swift` | 1740 | P0 bölünme adayı |
+| `Core/Networking/ToggAPI.swift` | 1034 | P1 endpoint bölünmesi |
+| `App/DashboardView.swift` | 246 | Bölünmüş, ViewModel çıkarımı kaldı |
+| `App/DashboardView+Bluetooth.swift` | büyük | BLE UI/handler yoğun; ayrıştırma adayı |
+| `App/ToqdasApp.swift` | büyük | GarageModel monoliti içerir |
+
+---
+
+## 4. Hedef yapı (aşamalı)
+
+```text
+ToqdasIOS/
+├── App/
+│   ├── AppEntry/
+│   │   ├── ToqdasApp.swift
+│   │   └── DIContainer.swift
 │   ├── Navigation/
-│   │   └── AppRouter.swift
-│   └── GarageModel.swift
-├── Features/                       # Feature modülleri
-│   ├── Auth/
-│   │   ├── LoginView.swift
-│   │   ├── LoginViewModel.swift
-│   │   └── LoginCoordinator.swift
-│   ├── Dashboard/
-│   │   ├── DashboardView.swift     # < 500 satır
-│   │   ├── DashboardViewModel.swift
-│   │   └── Components/            # 8+ alt tip
-│   ├── Vehicle/
-│   ├── Proximity/
-│   ├── Charging/
-│   ├── Climate/
-│   ├── Voice/
-│   ├── KeySharing/
-│   ├── Maintenance/
-│   ├── Diagnostics/
-│   └── Settings/
-├── Core/                           # SPM (testli çekirdek)
-│   ├── Models/                     # Veri modelleri
-│   │   ├── Vehicle.swift
-│   │   ├── BleTelemetry.swift
-│   │   └── ...
-│   ├── Networking/                 # API client (ToggAPI taşındı)
-│   │   ├── APIClient.swift         # Protocol
-│   │   ├── ToggAPIClient.swift     # Implementation
-│   │   └── Endpoints/             # Domain bazlı endpoint'ler
-│   ├── BLE/                        # BLE modülü
+│   └── Features/
+│       ├── Dashboard/
+│       │   ├── DashboardView.swift
+│       │   ├── DashboardViewModel.swift
+│       │   ├── ProximityViewModel.swift
+│       │   └── Components/
+│       ├── Auth/
+│       ├── Vehicle/
+│       ├── Charging/
+│       ├── Climate/
+│       ├── Voice/
+│       ├── KeySharing/
+│       └── Settings/
+├── Core/
+│   ├── Networking/
+│   │   ├── APIClient.swift
+│   │   ├── ToggAPIClient.swift
+│   │   └── Endpoints/
+│   ├── BLE/
+│   │   ├── BLEService.swift            # veya Protocols altında
+│   │   ├── BleConnection.swift         # facade
 │   │   ├── BleTransport.swift
 │   │   ├── BleAuthService.swift
-│   │   ├── BleCommandService.swift
-│   │   └── BleConnection.swift     # Facade
-│   ├── Policies/                   # İş kuralları
-│   ├── Stores/                     # Kalıcı veri
-│   ├── Utilities/                  # Formatlama, hata
-│   └── Protocols/                  # DI protokolleri
-├── DesignSystem/                   # Tema, renk, tipografi, bileşenler
-├── Shared/                         # iOS + watchOS ortak
-├── Widget/                         # WidgetKit
-├── Watch/                          # watchOS
-├── Tests/                          # Birim test (Core + App)
-├── UITests/                        # UI smoke test
-├── Docs/                           # Kullanıcı dokümanları
-├── specs/                          # Feature plan, screen map, traceability
-├── docs/architecture/              # Mimari dokümanlar
-└── build/                          # Build çıktıları (gitignored)
+│   │   └── BleCommandService.swift
+│   ├── Policies/
+│   ├── Stores/
+│   ├── Models/
+│   ├── Voice/
+│   ├── Key/
+│   └── Utilities/
+├── Shared/
+├── Widget/
+├── Watch/
+├── Tests/
+├── UITests/
+└── docs/architecture/
 ```
 
+**Geçiş notu:** Bu yapı hedeftir; dosya taşırken Xcode target membership, SPM path ve import'lar güncellenmelidir.
+
 ---
 
-## 3. Dosya adlandırma kuralları
+## 5. Adlandırma ve yerleşim kuralları
 
-| Tür | Pattern | Örnek |
+| Tip | Konum | Ad |
 |---|---|---|
-| View | `*View.swift` | `DashboardView.swift` |
-| ViewModel | `*ViewModel.swift` | `DashboardViewModel.swift` |
-| Model | `*.swift` (PascalCase) | `Vehicle.swift` |
-| Policy | `*Policy.swift` | `BLECommandPolicy.swift` |
-| Store | `*Store.swift` | `VehicleCommandStatusStore.swift` |
-| Service | `*Service.swift` | `EPDKStationService.swift` |
-| Protocol | `*Protocol.swift` veya `*Service.swift` (protocol) | `APIClient.swift` |
-| Test | `*Tests.swift` | `ProximityAutomationTests.swift` |
+| SwiftUI View | `App/Features/<Feature>/` | `*View.swift` |
+| ViewModel | `App/Features/<Feature>/` | `*ViewModel.swift` |
+| Policy | `Core/Policies/` veya mevcut Core kökü (geçişte) | `*Policy.swift` |
+| Store | `Core/Stores/` veya mevcut Core kökü | `*Store.swift` |
+| Protocol | `Core/Protocols/` | `*Service.swift`, `*Client.swift` |
+| Test | `Tests/` | `*Tests.swift` |
 
 ---
 
-## 4. Dizin kuralları
+## 6. Bağımlılık sınırları
 
-- **Feature dizinleri:** `Features/<FeatureName>/` — view, viewmodel, model, test bir arada.
-- **Core alt modülleri:** `Core/<Domain>/` — Models, Networking, BLE, Policies, Stores, Utilities.
-- **Paylaşılan kod:** `Shared/` — iOS + watchOS ortak (koşullu derleme).
-- **Platform spesifik:** `Widget/`, `Watch/` — ayrı target'lar.
-
----
-
-## 5. Import kuralları
-
-| Katman | Import edebilir | Import edemez |
-|---|---|---|
-| Core | Foundation, CoreBluetooth, Security | SwiftUI, UIKit, Combine (mümkünse) |
-| App | Core, Shared, SwiftUI, Combine, UIKit | — |
-| Shared | Foundation | SwiftUI, UIKit |
-| Widget | Shared, WidgetKit | App, Core (doğrudan) |
-| Watch | Shared, WatchKit | App, Core (doğrudan) |
-
----
-
-## 6. Dosya boyutu kuralları
-
-| Tür | Maksimum satır | Aşılırsa |
-|---|---|---|
-| View | 300 | Alt view'lere böl |
-| ViewModel | 200 | Use case'lere böl |
-| Service/Client | 300 | Domain bazlı alt sınıflar |
-| Policy/Store | 150 | Tek sorumluluk prensibi |
-| Test | 300 | Test gruplarına böl |
-
----
-
-## 7. Git yapısı
-
-- **Branch:** `main` (tek branch, trunk-based).
-- **Commit formatı:** Türkçe, kısa, anlamlı (ör. "Kapı açma/kapanma: yakınlık eşiği düzeltmesi").
-- **Build dizinleri:** `build/` (gitignored), tek klasör.
-- **DerivedData:** `~/Library/Developer/Xcode/DerivedData` (sistem).
-
----
-
-## 8. Doküman yapısı
-
-```
-docs/
-├── architecture/           # Mimari dokümanlar (bu dizin)
-│   ├── architecture-overview.md
-│   ├── module-dependencies.md
-│   ├── architecture-decisions.md
-│   ├── migration-plan.md
-│   ├── testing-strategy.md
-│   └── project-structure.md
-├── *.md                    # Kullanıcı dokümanları (Mimari, Surum, Proje-Degerlendirme, ...)
-specs/
-├── feature-plan.md         # Feature listesi
-├── screen-map.md           # Ekran haritası
-└── traceability.md         # İzlenebilirlik matrisi
+```mermaid
+flowchart LR
+    App --> Core
+    App --> Shared
+    Widget --> Shared
+    Watch --> Shared
+    Tests --> Core
+    UITests --> App
+    Core -.X.-> App
+    Widget -.X.-> CoreBLE[CoreBluetooth/BLE command]
 ```
 
+**Yasaklar:**
+- Core, App/View tiplerini import etmez.
+- Widget/Watch, CoreBluetooth ile komut göndermez.
+- View, ToggAPI response parse etmez; model/use-case katmanı yapar.
+
 ---
 
-## 9. Kontrol listesi (yeni dosya eklerken)
+## 7. Doküman yerleşimi
 
-1. [ ] Doğru dizine yerleştirildi (App/Features/, Core/<Domain>/)
-2. [ ] Adlandırma kuralına uygun
-3. [ ] Import kurallarına uygun
-4. [ ] Dosya boyutu sınırı aşılmadı
-5. [ ] Test yazıldı (en az happy path)
-6. [ ] Preview eklendi (View ise)
-7. [ ] Accessibility label eklendi (View ise)
-8. [ ] Dark mode / Dynamic Type test edildi (View ise)
-EOF
-echo "written"
+| Dizin | Amaç |
+|---|---|
+| `docs/architecture/` | Mimari genel bakış, kararlar, bağımlılıklar, geçiş, test, yapı |
+| `Docs/` | Ürün/kullanıcı/geliştirici dokümanları (mevcut repo standardı) |
+| `specs/` | Feature plan, screen map, traceability |
+
+Not: Repoda hem `Docs/` hem `docs/` mevcut; mimari çıktılar kullanıcı isteğiyle `docs/architecture/` altına yazılmıştır. Tekilleştirme ayrı bir temizlik adımıdır.
