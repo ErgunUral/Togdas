@@ -119,6 +119,18 @@
 		92A3B4C5D6E7F8091A2B3C4E /* KeyAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B4C5D6E7F8091A2B3C4D5E /* KeyAudit.swift */; };
 		940D0BCBB340B016F1FFC382 /* WatchSnapshotThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE54B172EFC4782ADC217C1 /* WatchSnapshotThrottle.swift */; };
 		9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */; };
+		ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */; };
+		A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */; };
+		4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */; };
+		ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */; };
+		2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */; };
+		F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */; };
+		76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */; };
+		AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */; };
+		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
+		8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D653CD436674487B901E551 /* DashboardView+Commands.swift */; };
+		0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7612A260246D443E828B3274 /* DashboardView+Proximity.swift */; };
+		76BB05F5B38542329F951D4C /* DashboardView+Proximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */; };
 		94FE6F5C1DDA16FEC6B03FB1 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9628B0944C04A12BD08FD196 /* AppIcon.icon */; };
 		9B8C2D3E4F5A6B7C8D9E0F1A /* KeyValueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7B1C2D3E4F5A6B7C8D9E0F /* KeyValueStore.swift */; };
 		9C0D1E2F3A4B5C6D7E8F9A0B /* AuxiliaryBatteryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E6F0A1728394A5B1C /* AuxiliaryBatteryPolicy.swift */; };
@@ -348,6 +360,18 @@
 		3BD92EE4D94F0DA63FF92D48 /* Core/GeofenceManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/GeofenceManager.swift; sourceTree = "<group>"; };
 		3C4D5E6F708192A3B4C5D6E7 /* PairingRepairState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PairingRepairState.swift; path = Core/PairingRepairState.swift; sourceTree = "<group>"; };
 		3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = App/DashboardView.swift; sourceTree = "<group>"; };
+		00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Computed.swift"; path = "App/DashboardView+Computed.swift"; sourceTree = "<group>"; };
+		ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "ProximityViewModel.swift"; path = "App/ProximityViewModel.swift"; sourceTree = "<group>"; };
+		C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Body.swift"; path = "App/DashboardView+Body.swift"; sourceTree = "<group>"; };
+		26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Menu.swift"; path = "App/DashboardView+Menu.swift"; sourceTree = "<group>"; };
+		AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Bluetooth.swift"; path = "App/DashboardView+Bluetooth.swift"; sourceTree = "<group>"; };
+		4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Data.swift"; path = "App/DashboardView+Data.swift"; sourceTree = "<group>"; };
+		F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Charging.swift"; path = "App/DashboardView+Charging.swift"; sourceTree = "<group>"; };
+		2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Controls.swift"; path = "App/DashboardView+Controls.swift"; sourceTree = "<group>"; };
+		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
+		0D653CD436674487B901E551 /* DashboardView+Commands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Commands.swift"; path = "App/DashboardView+Commands.swift"; sourceTree = "<group>"; };
+		7612A260246D443E828B3274 /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
+		59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
 		411E3E4ABBC6C73898F4546D /* SessionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionStore.swift; path = Core/Networking/SessionStore.swift; sourceTree = "<group>"; };
 		41A2B3C4D5E6F708192A3B4D /* DesignSystem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignSystem.swift; path = App/DesignSystem.swift; sourceTree = "<group>"; };
 		41A2B3C4D5E6F708192A3B4F /* DesignPreviewView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignPreviewView.swift; path = App/DesignPreviewView.swift; sourceTree = "<group>"; };
@@ -608,6 +632,18 @@
 				A2259D07012A3A5E766C38E4 /* CommandView.swift */,
 				87E9AD0C3188E52B427A89BA /* DashboardTheme.swift */,
 				3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */,
+				00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */,
+				ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */,
+				C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */,
+				26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */,
+				AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */,
+				4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */,
+				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
+				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
+				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				0D653CD436674487B901E551 /* DashboardView+Commands.swift */,
+				7612A260246D443E828B3274 /* DashboardView+Proximity.swift */,
+				59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */,
 				0B29D2BCA49ABA1DEE358044 /* DriveExperienceView.swift */,
 				65CA21BA085F722911635017 /* LockConfirmationSound.swift */,
 				4A7B9C0D1E2F33445566778B /* QuickStartView.swift */,
@@ -1154,6 +1190,18 @@
 				204E8BAA0F4896339DCED951 /* CommandView.swift in Sources */,
 				A698B0565F64FB462C00F9EF /* DashboardTheme.swift in Sources */,
 				9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */,
+				ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */,
+				A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */,
+				4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */,
+				ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */,
+				2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */,
+				F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */,
+				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
+				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
+				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */,
+				0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */,
+				76BB05F5B38542329F951D4C /* DashboardView+Proximity.swift in Sources */,
 				A062ABF4EB2E6AF301B46D0C /* DriveExperienceView.swift in Sources */,
 				404ABC4D3DD42DABB1BE60AC /* LockConfirmationSound.swift in Sources */,
 				4A7B9C0D1E2F33445566778A /* QuickStartView.swift in Sources */,

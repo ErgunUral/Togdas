@@ -38,13 +38,22 @@
       </MacroExpansion>
       <Testables>
          <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
+            skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5BFF56DB3468D02B0D2D732E"
                BuildableName = "ToqdasUITests.xctest"
                BlueprintName = "ToqdasUITests"
+               ReferencedContainer = "container:Toqdas.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "83E8280730B100E600531D5C"
+               BuildableName = "ToqdasTests.xctest"
                ReferencedContainer = "container:Toqdas.xcodeproj">
             </BuildableReference>
          </TestableReference>

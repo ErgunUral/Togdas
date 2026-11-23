@@ -50,7 +50,7 @@ public struct VoiceChat {
 
     // Sıra önemli: yetenek/kimlik/saat soruları selamlamadan önce eşleşir,
     // böylece “merhaba neler yapabilirsin” yetenek yanıtı verir.
-    private static let patterns: [(Topic, [String])] = [
+    nonisolated(unsafe) private static let patterns: [(Topic, [String])] = [
         (.capabilities, [
             "neler yapabilirsin", "ne yapabilirsin", "neler yapabiliyorsun",
             "hangi komutlar", "komutlar neler", "bana ne sorabilirim",

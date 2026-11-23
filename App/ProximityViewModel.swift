@@ -76,5 +76,3 @@ final class ProximityViewModel: ObservableObject {
         // TODO: DashboardView+Proximity.swift'ten taşı
     }
 }
-EOF
-echo "created"
