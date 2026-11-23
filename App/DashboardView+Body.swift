@@ -621,6 +621,7 @@ extension DashboardView {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
                 .onAppear {
+                    wireProximityCallbacks()
                     #if DEBUG
                     if ProcessInfo.processInfo.arguments.contains("-scrollChargingCalculator") {
                         showEnergyDetails = true

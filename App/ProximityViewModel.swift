@@ -1,14 +1,26 @@
 import SwiftUI
 import Combine
 
+
 /// Yakınlık otomasyonu state ve mantığı.
-/// DashboardView'dan çıkarılmıştır (Madde 3).
+/// DashboardView'dan çıkarılmıştır (P3-02).
 @MainActor
 final class ProximityViewModel: ObservableObject {
     // MARK: - Dependencies
     let ble: BleConnection
     let vehicle: Vehicle
     let model: GarageModel
+    // Callbacks (DashboardView bağlar)
+    var onRecordWidgetCommand: ((String, Bool?) -> Void)?
+    var onPostProximityCommandNotice: ((ProximityCommandNotice.Kind, ProximityCommandNotice.Failure) -> Void)?
+    var onSetProximityEnabled: ((Bool) -> Bool)?
+    var onSetKeepBLEConnected: ((Bool) -> Void)?
+    var onShowCommands: (() -> Void)?
+    var onStopLink: (() -> Void)?
+    var onStartLinkIfNeeded: (() -> Void)?
+    var onConfigureLink: (() -> Void)?
+    var onAuthenticateBLEIfNeeded: (() -> Void)?
+    var onSetPendingAutomaticCommand: ((ProximityCommandNotice.Kind?, Date?) -> Void)?
 
     // MARK: - State
     @Published var enabled = false
@@ -42,9 +54,10 @@ final class ProximityViewModel: ObservableObject {
     @Published var commandCooldownUntil: Date?
     @Published var commandCooldownTask: Task<Void, Never>?
 
-    // MARK: - Settings (Core)
+    // MARK: - Settings
     let proximitySettings = ProximitySettings(store: UserDefaults.standard)
     let climateSettings = ClimateSettings(store: UserDefaults.standard)
+    let deferredLockSettings = DeferredLockSettings(store: UserDefaults.standard)
 
     // MARK: - Init
     init(ble: BleConnection, vehicle: Vehicle, model: GarageModel) {
@@ -59,9 +72,7 @@ final class ProximityViewModel: ObservableObject {
         return ProximityCalibration(nearSample: near, farSample: far)
     }
 
-    var isCalibrationValid: Bool {
-        calibration?.isValid ?? false
-    }
+    var isCalibrationValid: Bool { calibration?.isValid ?? false }
 
     var commandsReady: Bool {
         guard ble.state.isReady, let telemetry = ble.telemetry else { return false }
@@ -71,8 +82,302 @@ final class ProximityViewModel: ObservableObject {
         return true
     }
 
-    // MARK: - Methods (placeholder — taşınacak)
-    func processRSSI(_ rssi: Int) {
-        // TODO: DashboardView+Proximity.swift'ten taşı
+    // MARK: - Auto-off
+
+    @discardableResult
+    func expireProximityAutoOffIfNeeded() -> Bool {
+        guard enabled, autoOffEnabled,
+              let deadline = autoOffDeadline,
+              ProximityAutoOffPolicy.isExpired(deadline, now: Date()) else { return false }
+
+        ble.recordDiagnostic("Yakınlık süresi doldu; otomasyon pasife alındı, komut gönderilmedi")
+        autoOffDeadline = nil
+        proximitySettings.setAutoOffDeadline(nil, vin: vehicle.vin)
+        autoOffTask?.cancel(); autoOffTask = nil
+        pendingAutoLockTask?.cancel(); pendingAutoLockTask = nil
+        awaitingLockConfirmation = false
+        _ = onSetProximityEnabled?(false)
+        onSetKeepBLEConnected?(false)
+        onStopLink?()
+        autoOffStatus = "Süre doldu; otomasyon kapatıldı. Araca komut gönderilmedi."
+        status = autoOffStatus
+        return true
+    }
+
+    // MARK: - RSSI processing
+
+    func processProximityRSSI(_ rssi: Int) {
+        if expireProximityAutoOffIfNeeded() { return }
+        guard enabled, ble.state.isReady, var gate = gate else { return }
+        guard let sampledAt = ble.rssiUpdatedAt,
+              ProximityRSSIPolicy.isFresh(sampledAt: sampledAt, now: Date(), profile: profile) else {
+            requireFreshProximityCycle(reason: "GATT RSSI ölçümü eski/geçersiz", resetGuard: false)
+            guard_.noteAmbiguity(now: Date())
+            status = "GATT RSSI ölçümü güncel değil; açma bileti iptal, 30 sn guard."
+            ble.recordDiagnostic("gatt_rssi_stale · proximity geçişi ve komut iptal edildi, guard devrede")
+            return
+        }
+        let transition = gate.update(rssi: rssi)
+        self.gate = gate
+        latencyMeter.noteSample()
+        guard let transition else { return }
+        ble.recordDiagnostic(transition == .approached
+                             ? "Yakınlık eşiği doğrulandı (\(rssi) dBm)"
+                             : "Uzaklaşma eşiği doğrulandı (\(rssi) dBm)")
+
+        guard let state = ble.telemetry,
+              Date().timeIntervalSince(state.receivedAt) < 15,
+              let isLocked = state.isLocked else {
+            status = "Araç kilit durumu güncel değil; otomatik komut gönderilmedi."
+            ble.recordDiagnostic("Yakınlık eylemi atlandı: araç kilit telemetrisi güncel değil")
+            return
+        }
+        if let reason = ProximityPowerGate.blockReason(powerState: state.powerState) {
+            status = reason
+            ble.recordDiagnostic("Yakınlık eylemi atlandı: power=\(state.powerState) (aksesuar/hazır)")
+            return
+        }
+
+        switch transition {
+        case .approached:
+            handleApproach(isLocked: isLocked)
+        case .departed:
+            handleDeparture(isLocked: isLocked, doors: state.doors, trunkAjar: state.trunkAjar)
+        }
+    }
+
+    private func handleApproach(isLocked: Bool) {
+        let lastLatency = latencyMeter.noteApproachDecision(now: Date())
+        self.lastLatency = lastLatency
+        let expected = ProximityLatencyMeter.Reading.expectedInterval(for: profile)
+        ble.recordDiagnostic("proximity_latency · yaklaşma kararı \(lastLatency.cycleLatencyMs.map(String.init) ?? "none") ms · \(lastLatency.samples) örnek · pencere <= \(Int(expected * 1000)) ms")
+        guard isLocked else {
+            status = "Yakınlık algılandı; kapılar zaten açık."
+            return
+        }
+        let decision = guard_.decideApproach(now: Date())
+        switch decision {
+        case .sendUnlock:
+            if let recent = AutomaticCommandLedger.shared.recent(action: "unlock",
+                                                                vin: vehicle.vin,
+                                                                within: 30, excluding: .proximity) {
+                status = "Yakınlık algılandı; \(recent.source == .geofence ? "geofence" : "otomatik") açması yeni gönderildi, çift komut engellendi."
+                ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
+            } else if ble.unlock() {
+                guard_.noteUnlockIssued()
+                AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
+                onSetPendingAutomaticCommand?(.unlock, Date())
+                lastAutoUnlockAt = Date()
+                onRecordWidgetCommand?("Otomatik kilit açma (yakınlık)", nil)
+                status = "Yakınlık algılandı; imzalı kilit açma isteği başlatıldı."
+                ble.recordDiagnostic("Yakınlık otomasyonu kilit açma biletiyle istek başlattı")
+                scheduleAutoUnlockReverify()
+            } else {
+                guard_.noteAmbiguity(now: Date())
+                onPostProximityCommandNotice?(.unlock, .notStarted)
+                status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
+                ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")
+            }
+        case .deny(let reason):
+            status = reason
+            ble.recordDiagnostic("Yakınlık açma guard'ı: komut gönderilmedi · \(reason)")
+        }
+    }
+
+    private func handleDeparture(isLocked: Bool, doors: [Int], trunkAjar: Int) {
+        let now = Date()
+        guard_.noteDepartureConfirmed(now: now)
+        latencyMeter.noteDepartureDecision(now: now)
+        guard doors.count == 4, doors.allSatisfy({ $0 == 0 }) else {
+            status = "Uzaklık algılandı ancak kapılar kapalı doğrulanmadı; kilitleme yapılmadı."
+            ble.recordDiagnostic("Yakınlık kilitlemesi atlandı: kapıların tümü kapalı değil/bilinmiyor")
+            return
+        }
+        if !isLocked {
+            if !AutoUnlockReverifyPolicy.allowsAutoLock(
+                elapsedSinceAutoUnlock: lastAutoUnlockAt.map { Date().timeIntervalSince($0) }
+            ) {
+                status = "Açmadan sonra 90 sn içinde uzaklaşma; otomatik kilitleme atlandı."
+                ble.recordDiagnostic("proximity_lock_skipped · auto unlock grace (90 sn)")
+                return
+            }
+            if let recent = AutomaticCommandLedger.shared.recent(action: "lock", vin: vehicle.vin, within: 60) {
+                let age = Int(Date().timeIntervalSince(recent.at))
+                status = "Son kilitleme \(age) sn önce denendi; pencere dolana dek tekrar denemiyor."
+                ble.recordDiagnostic("proximity_lock_skipped · son kilitleme \(age) sn önce; 60 sn penceresi")
+                return
+            }
+            if autoOffEnabled {
+                awaitingLockConfirmation = true
+                pendingAutoLockTask?.cancel()
+                pendingAutoLockTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 30_000_000_000)
+                    guard let self, !Task.isCancelled, self.awaitingLockConfirmation else { return }
+                    self.awaitingLockConfirmation = false
+                    self.pendingAutoLockTask = nil
+                    self.autoOffStatus = "Kilit telemetrisi doğrulanmadı; süre sayacı başlatılmadı."
+                    self.ble.recordDiagnostic("Yakınlık kilidi doğrulanmadı; otomatik kapatma sayacı başlamadı")
+                }
+            }
+            if ble.lock() {
+                AutomaticCommandLedger.shared.note(source: .proximity, action: "lock", vin: vehicle.vin)
+                onSetPendingAutomaticCommand?(.lock, Date())
+                onRecordWidgetCommand?("Kilitleme (yakınlık)", nil)
+                status = "Uzaklaşma algılandı; kilitleme komutu gönderildi; camlar kapatılmaya çalışılıyor."
+                ble.recordDiagnostic("Yakınlık otomasyonu kilitleme komutunu başlattı")
+            } else {
+                pendingAutoLockTask?.cancel(); pendingAutoLockTask = nil
+                awaitingLockConfirmation = false
+                onPostProximityCommandNotice?(.lock, .notStarted)
+                status = "Uzaklaşma algılandı; kilitleme başlatılamadı: \(ble.lastEvent)"
+                ble.recordDiagnostic("Yakınlık otomasyonu kilitleme akışını başlatamadı")
+            }
+        } else {
+            status = "Uzaklaşma algılandı; kapılar zaten kilitli."
+        }
+    }
+
+    // MARK: - Reverify / cooldown
+
+    func scheduleAutoUnlockReverify() {
+        autoUnlockReverifyTask?.cancel()
+        autoUnlockReverifyTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(AutoUnlockReverifyPolicy.delay * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            self.autoUnlockReverifyTask = nil
+            guard AutoUnlockReverifyPolicy.shouldReverify(
+                elapsed: AutoUnlockReverifyPolicy.delay,
+                isLocked: self.ble.telemetry?.isLocked,
+                isNear: self.gate?.presence == .near,
+                attempts: 0
+            ) else { return }
+            guard self.ble.state.isReady,
+                  let telemetry = self.ble.telemetry,
+                  Date().timeIntervalSince(telemetry.receivedAt) < BLECommandPolicy.telemetryFreshness,
+                  let sampledAt = self.ble.rssiUpdatedAt,
+                  Date().timeIntervalSince(sampledAt) <= max(3, self.profile.pollInterval * 2) else {
+                self.ble.recordDiagnostic("auto_unlock_reverify_skipped · telemetri/RSSI taze değil")
+                return
+            }
+            guard AutomaticCommandLedger.shared.recent(
+                action: "lock", vin: self.vehicle.vin, within: 60, excluding: .proximity
+            ) == nil else {
+                self.ble.recordDiagnostic("auto_unlock_reverify_skipped · kullanıcı/geofence kilidi yeni")
+                return
+            }
+            guard self.ble.unlock() else {
+                self.ble.recordDiagnostic("auto_unlock_reverify_failed · \(self.ble.lastEvent)")
+                return
+            }
+            self.lastAutoUnlockAt = Date()
+            self.onSetPendingAutomaticCommand?(.unlock, Date())
+            self.onRecordWidgetCommand?("Otomatik kilit açma (yeniden)", nil)
+            self.ble.recordDiagnostic("auto_unlock_reverify · araç kendi kilitledi; telefon hâlâ yakın, tekrar açıldı")
+        }
+    }
+
+    func cancelAutoUnlockReverify(clearGrace: Bool = false) {
+        autoUnlockReverifyTask?.cancel()
+        autoUnlockReverifyTask = nil
+        if clearGrace { lastAutoUnlockAt = nil }
+    }
+
+    func startCommandCooldown() {
+        commandCooldownTask?.cancel()
+        commandCooldownUntil = Date().addingTimeInterval(10)
+        commandCooldownTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.commandCooldownUntil = nil
+            self.commandCooldownTask = nil
+        }
+    }
+
+    // MARK: - Fresh cycle
+
+    func requireFreshProximityCycle(reason: String, resetGuard: Bool) {
+        guard enabled, var gate = gate,
+              !gate.isAwaitingFarBaseline,
+              gate.presence != .unknown || !rssiSamples.isEmpty else { return }
+        gate.requireFreshCycle()
+        self.gate = gate
+        cancelAutoUnlockReverify(clearGrace: true)
+        if resetGuard {
+            guard_ = ProximityCycleGuard()
+            latencyMeter = ProximityLatencyMeter()
+            suggester = ProximityAutoCalibrationSuggester()
+        } else {
+            latencyMeter.noteBaseline(now: Date())
+        }
+        rssiSamples.removeAll()
+        status = "BLE oturumu yenilendi; önce uzak, sonra yeni yaklaşma kanıtı bekleniyor."
+        ble.recordDiagnostic("proximity_fresh_cycle · \(reason)")
+    }
+
+    // MARK: - Deferred lock ticket
+
+    func armDeferredLockTicket() {
+        guard ble.state.isReady else {
+            onShowCommands?()
+            return
+        }
+        if ble.telemetry?.isLocked == true {
+            deferredLockStatus = "Araç zaten kilitli; bilet kurulmadı."
+            return
+        }
+        let ticket = DeferredLockTicket()
+        deferredLockTicket = ticket
+        deferredLockSettings.setDeadline(ticket.deadline, vin: vehicle.vin)
+        deferredLockStatus = "Bilet kuruldu; sinyal \(BleReconnectPolicy.weakSignalThreshold) dBm altına inince tek kilitleme komutu gönderilecek."
+        ble.recordDiagnostic("deferred_lock_armed · uzaklaşınca kilitleme bileti kuruldu")
+    }
+
+    func restoreDeferredLockTicketIfNeeded() {
+        guard deferredLockTicket == nil else { return }
+        guard let restored = deferredLockSettings.restoredTicket(vin: vehicle.vin) else { return }
+        deferredLockTicket = restored
+        deferredLockStatus = "Bilet sürüyor; sinyal zayıflayınca tek kilitleme komutu gönderilecek."
+        ble.recordDiagnostic("deferred_lock_restored · kayıtlı bilet geri yüklendi")
+    }
+
+    func cancelDeferredLockTicket(reason: String) {
+        guard deferredLockTicket != nil else { return }
+        deferredLockTicket = nil
+        deferredLockSettings.setDeadline(nil, vin: vehicle.vin)
+        deferredLockStatus = reason
+        ble.recordDiagnostic("deferred_lock_cancelled · \(reason)")
+    }
+
+    func processDeferredLockTicket(_ rssi: Int) {
+        guard let ticket = deferredLockTicket else { return }
+        if let reason = ProximityPowerGate.blockReason(powerState: ble.telemetry?.powerState) {
+            cancelDeferredLockTicket(reason: reason)
+            return
+        }
+        let telemetryAge = ble.telemetry.map { Date().timeIntervalSince($0.receivedAt) }
+        let recentLock = AutomaticCommandLedger.shared.recent(action: "lock", vin: vehicle.vin, within: 60) != nil
+        switch ticket.decide(rssi: rssi, now: Date(), isLocked: ble.telemetry?.isLocked,
+                             telemetryAge: telemetryAge, recentLock: recentLock) {
+        case .wait:
+            return
+        case .cancel(let reason):
+            deferredLockTicket = nil
+            deferredLockSettings.setDeadline(nil, vin: vehicle.vin)
+            deferredLockStatus = reason
+            ble.recordDiagnostic("deferred_lock_cancelled · \(reason)")
+        case .send:
+            deferredLockTicket = nil
+            deferredLockSettings.setDeadline(nil, vin: vehicle.vin)
+            guard ble.lock() else {
+                deferredLockStatus = "Sinyal zayıfladı ancak kilitleme başlatılamadı: \(ble.lastEvent)"
+                ble.recordDiagnostic("deferred_lock_failed · komut başlatılamadı")
+                return
+            }
+            AutomaticCommandLedger.shared.note(source: .deferredLock, action: "lock", vin: vehicle.vin)
+            onSetPendingAutomaticCommand?(.lock, Date())
+            onRecordWidgetCommand?("Kilitleme (uzaklaşma bileti)", nil)
+            deferredLockStatus = "Sinyal zayıfladı (\(rssi) dBm); kilitleme gönderildi, doğrulama bekleniyor."
+            ble.recordDiagnostic("deferred_lock_sent · sinyal \(rssi) dBm; tek kilitleme komutu gönderildi")
+        }
     }
 }

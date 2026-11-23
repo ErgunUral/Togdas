@@ -77,23 +77,7 @@ extension DashboardView {
     }
 
         func requireFreshProximityCycle(reason: String, resetGuard: Bool) {
-        guard proximity.enabled, var gate = proximity.gate,
-              !gate.isAwaitingFarBaseline,
-              gate.presence != .unknown || !proximity.rssiSamples.isEmpty else { return }
-        gate.requireFreshCycle()
-        proximity.gate = gate
-        cancelAutoUnlockReverify(clearGrace: true)
-        if resetGuard {
-            proximity.guard_ = ProximityCycleGuard()
-            proximity.latencyMeter = ProximityLatencyMeter()
-            proximity.suggester = ProximityAutoCalibrationSuggester()
-        } else {
-            // Belirsizlik/fresh cycle: örnek penceresi yeniden başlar.
-            proximity.latencyMeter.noteBaseline(now: Date())
-        }
-        proximity.rssiSamples.removeAll()
-        proximity.status = "BLE oturumu yenilendi; önce uzak, sonra yeni yaklaşma kanıtı bekleniyor."
-        ble.recordDiagnostic("proximity_fresh_cycle · \(reason)")
+        proximity.requireFreshProximityCycle(reason: reason, resetGuard: resetGuard)
     }
 
         func authenticateBLE(overwriteOwner: Bool = false) async {
