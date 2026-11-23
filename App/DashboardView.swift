@@ -190,10 +190,6 @@ struct DashboardView: View {
     /// Uzaklaşınca kilitleme bileti: araç, dijital anahtar güçlü sinyaldeyken
     /// kilit komutunu onaylayıp uygulamıyor (ölçüm 2026-11-17: yakın 7/7 red,
     /// uzak 6/6 uygulama). Bilet, tek komutu sinyal zayıfladığı an gönderir.
-    /// Bilet son tarihi diske yazılır; uygulama askıya alınsa da kaybolmaz.
-    var deferredLockSettings: DeferredLockSettings {
-        DeferredLockSettings(store: UserDefaults.standard)
-    }
 
     // Önizleme durumları (henüz araca bağlı değil)
     @State var climateOn = false
