@@ -6,8 +6,8 @@ extension DashboardView {
 
     var lockTileSubtitle: String {
         switch effectiveLocked {
-        case true: return ble.telemetry != nil ? "Kilitli" : (stateSnapshot?.lockText() ?? "Kilitli")
-        case false: return ble.telemetry != nil ? "Kilit açık" : (stateSnapshot?.lockText() ?? "Kilit açık")
+        case true: return ble.telemetry != nil ? "Kilitli" : (vm.stateSnapshot?.lockText() ?? "Kilitli")
+        case false: return ble.telemetry != nil ? "Kilit açık" : (vm.stateSnapshot?.lockText() ?? "Kilit açık")
         default: return "Bilinmiyor"
         }
     }
@@ -21,14 +21,14 @@ extension DashboardView {
 
     var trunkTileSubtitle: String {
         guard let ajar = effectiveTrunkAjar else { return "Bilinmiyor" }
-        if ble.telemetry == nil, let text = stateSnapshot?.trunkText() { return text }
+        if ble.telemetry == nil, let text = vm.stateSnapshot?.trunkText() { return text }
         return ajar ? "Açık" : "Kapalı"
     }
 
     /// "Hazır" yalnız imzalı telemetriden (`powerState == 4`).
     var driveTileSubtitle: String {
         guard let power = effectivePowerState else { return "Bilinmiyor" }
-        if ble.telemetry == nil, let text = stateSnapshot?.driveText() { return text }
+        if ble.telemetry == nil, let text = vm.stateSnapshot?.driveText() { return text }
         return power == 4 ? "Hazır" : "Hazır değil"
     }
 
@@ -127,15 +127,15 @@ extension DashboardView {
                     Button {
                         requestReadyNotice()
                     } label: {
-                        Label(readyNoticeRequested
+                        Label(vm.readyNoticeRequested
                               ? "Hazır olunca haber vereceğim"
                               : "Hazır olunca bildir",
-                              systemImage: readyNoticeRequested ? "bell.badge" : "bell")
+                              systemImage: vm.readyNoticeRequested ? "bell.badge" : "bell")
                             .font(ToggTheme.text(.micro, weight: .semibold))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(DSColor.accent)
-                    .disabled(readyNoticeRequested)
+                    .disabled(vm.readyNoticeRequested)
                     .accessibilityHint("Bağlantı ve güncel araç durumu hazır olduğunda yerel bildirim gönderilir; uygulama kapalıysa bildirim gelmez.")
                 }
             } else if let rssi = ble.rssi, rssi >= -70 {

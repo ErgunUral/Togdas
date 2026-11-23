@@ -9,7 +9,7 @@ extension DashboardView {
     var lastSeenCard: some View {
         let summary = LastSeenSummary.make(
             ble: ble.telemetry?.receivedAt,
-            cloud: updatedAt)
+            cloud: vm.updatedAt)
         return HStack(spacing: 12) {
             ZStack {
                 Circle().fill(ToggTheme.teal.opacity(0.18)).frame(width: 34, height: 34)
@@ -446,9 +446,9 @@ extension DashboardView {
                 get: { model.geofence.enabled },
                 set: { newValue in
                     if !model.geofence.setEnabled(newValue), newValue {
-                        geofenceNotice = readiness.message
+                        vm.geofenceNotice = readiness.message
                     } else {
-                        geofenceNotice = nil
+                        vm.geofenceNotice = nil
                     }
                 }
             ))
@@ -491,7 +491,7 @@ extension DashboardView {
 
             if let error = model.geofence.lastError {
                 Text(error).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.pink)
-            } else if let notice = geofenceNotice ?? (!readiness.canEnable ? readiness.message : nil) {
+            } else if let notice = vm.geofenceNotice ?? (!readiness.canEnable ? readiness.message : nil) {
                 Text(notice).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -757,15 +757,15 @@ extension DashboardView {
     /// içinde sonuçlanmazsa sessizce düşer (sonsuz bekleyen bildirim yok).
     func requestReadyNotice() {
         NotificationPoster.requestAuthorization(using: notificationPoster)
-        readyNoticeRequested = true
-        readyNoticeRequestedAt = Date()
+        vm.readyNoticeRequested = true
+        vm.readyNoticeRequestedAt = Date()
         ble.recordDiagnostic("ready_notice · hazır olunca bildir istendi")
     }
 
     func finishReadyNotice(success: Bool) {
-        guard readyNoticeRequested, let requestedAt = readyNoticeRequestedAt else { return }
-        readyNoticeRequested = false
-        readyNoticeRequestedAt = nil
+        guard vm.readyNoticeRequested, let requestedAt = vm.readyNoticeRequestedAt else { return }
+        vm.readyNoticeRequested = false
+        vm.readyNoticeRequestedAt = nil
         guard Date().timeIntervalSince(requestedAt) < 300 else {
             ble.recordDiagnostic("ready_notice_expired · 5 dk içinde sonuçlanmadı")
             return
@@ -797,12 +797,12 @@ extension DashboardView {
 
     /// Dijital anahtarın kaynağını tazele (önbellek / yenilendi / ilk kez).
         func loadCertificateProvenance() {
-        certificateProvenance = CertificateProvenanceStore().load(vin: vehicle.vin)
+        vm.certificateProvenance = CertificateProvenanceStore().load(vin: vehicle.vin)
     }
 
     /// "Anahtar tekrar alındı mı?" sorusunun görünür yanıtı.
     var digitalKeyStatusLine: String? {
-        guard let provenance = certificateProvenance else { return nil }
+        guard let provenance = vm.certificateProvenance else { return nil }
         let hex = PhoneKeyStore.publicKeyHex(for: vehicle.vin) ?? ""
         let days = CertificateCache.cachedLifecycle(vin: vehicle.vin, phonePublicKeyHex: hex)?.daysRemaining
         return CertificateProvenance.summary(provenance, daysRemaining: days)
@@ -870,8 +870,8 @@ extension DashboardView {
 
 
     func updateChargeStartPercentIfNeeded(_ value: Double) {
-        if value < chargeStartPercent {
-            chargeStartPercent = value
+        if value < vm.chargeStartPercent {
+            vm.chargeStartPercent = value
         }
     }
 

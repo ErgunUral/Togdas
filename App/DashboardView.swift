@@ -76,21 +76,17 @@ struct DashboardView: View {
 
     @StateObject var proximity: ProximityViewModel
     @StateObject var climate: ClimateViewModel
+    @StateObject var vm: DashboardViewModel
 
     init(model: GarageModel, vehicle: Vehicle) {
         self.model = model
         self.vehicle = vehicle
         _proximity = StateObject(wrappedValue: ProximityViewModel(ble: model.ble, vehicle: vehicle, model: model))
         _climate = StateObject(wrappedValue: ClimateViewModel(model: model, vehicle: vehicle))
+        _vm = StateObject(wrappedValue: DashboardViewModel(model: model, vehicle: vehicle))
     }
 
-    @State var tab: DashboardTab = .vehicle
-    @State var telemetry: VehicleTelemetry?
-    @State var updatedAt: Date?
-    @State var busy = false
     @State var error: String?
-    @State var facingError: UserFacingError?
-    @State var geofenceNotice: String?
     @State var showCommands = false
     @State var showQuickStart = false
     @State var showDesignPreview = false
@@ -99,7 +95,6 @@ struct DashboardView: View {
     @State var showCareDiagnostics = false
     /// Son **imzalı** kilit/bagaj/sürüş özeti (diskten). BLE oturumu
     /// kapandığında ekran "hiç yok" yerine "son bilinen + yaş" gösterir.
-    @State var stateSnapshot: VehicleStateSnapshot?
     @State var showOnboarding = false
     @AppStorage("toqdas.onboarding.seen.v1") var onboardingSeen = false
     @State var showDetail = false
@@ -112,16 +107,12 @@ struct DashboardView: View {
     @State var showRepairConfirm = false
     @State var showKeyDiscovery = false
     @State var alert: DashboardAlert?
-    @State var hasAuthenticatedBLE = false
-    @State var certificateProvenance: CertificateProvenance?
     @AppStorage(GaragePreferences.keepConnectedKey) var keepBLEConnected = false
     @StateObject var voice = VoiceAssistant()
     @State var showVoice = false
     @State var voiceSourcedConfirm = false
     /// "Hazır olunca bildir": yalnız kullanıcı isterse, bağlantı + taze
     /// telemetri hazır olduğunda tek bir yerel bildirim gönderilir.
-    @State var readyNoticeRequested = false
-    @State var readyNoticeRequestedAt: Date?
     /// Android .57 paritesi: tek biletl açma + 30 sn belirsizlik guard'ı.
     /// Android .57 paritesi: yaklaşma karar gecikmesi ölçümü.
     /// GATT örneklerinden uygun aralık önerisi; kalibrasyonsuz oturumda çalışır.
@@ -130,7 +121,6 @@ struct DashboardView: View {
     @State var showScenarioGuide = false
     @State var scenarioGuideSection: ScenarioSection?
     var drivingStats: DrivingStatsStore { DrivingStatsStore(vin: vehicle.vin) }
-    @State var auxiliaryHistory = AuxiliaryBatteryHistory()
     let auxiliaryHistoryStore = AuxiliaryBatteryHistoryStore(store: UserDefaults.standard)
     let notificationDedupe = NotificationDedupe(store: UserDefaults.standard)
     let noticeThrottle = NoticeThrottle(store: UserDefaults.standard)
@@ -186,17 +176,11 @@ struct DashboardView: View {
     /// doğrulama denemesi (32 sn) ve 90 sn kilitleme grace'i.
     /// Otomatik yakınlık komutunun sonucu beklenirken türü ve zamanı;
     /// yalnız 60 sn içindeki sonuç bildirime dönüşür (manuel komutlar hariç).
-    @State var pendingAutomaticCommandKind: ProximityCommandNotice.Kind?
-    @State var pendingAutomaticCommandAt: Date?
-    @State var lastLockSoundCount: Int?
     /// Uzaklaşınca kilitleme bileti: araç, dijital anahtar güçlü sinyaldeyken
     /// kilit komutunu onaylayıp uygulamıyor (ölçüm 2026-11-17: yakın 7/7 red,
     /// uzak 6/6 uygulama). Bilet, tek komutu sinyal zayıfladığı an gönderir.
 
     // Önizleme durumları (henüz araca bağlı değil)
-    @State var chargeStartPercent = 20.0
-    @State var chargeTargetPercent = 80.0
-    @State var chargeStartInitialized = false
     @AppStorage(StorageKeys.chargeCapacityKWh) var chargeCapacityKWh = 88.5
     @AppStorage(StorageKeys.chargePricePerKWh) var chargePricePerKWh = 10.0
 
@@ -205,10 +189,10 @@ struct DashboardView: View {
             email: model.api.accountEmail() ?? "Togg ID",
             vehicle: vehicle,
             badge: vehicleBadge,
-            connected: telemetry != nil,
-            updatedAt: updatedAt,
-            location: telemetry?.coordinateText,
-            busy: busy,
+            connected: vm.telemetry != nil,
+            updatedAt: vm.updatedAt,
+            location: vm.telemetry?.coordinateText,
+            busy: vm.isBusy,
             vehicles: model.vehicles,
             selectedVin: vehicle.vin,
             onSelectVehicle: { model.select($0) },
@@ -217,7 +201,7 @@ struct DashboardView: View {
             onOpenCommands: { showCommands = true },
             onOpenService: { showService = true },
             onOpenExperience: { showExperience = true },
-            onOpenAccount: { tab = .account },
+            onOpenAccount: { vm.tab = .account },
             onOpenDetail: { showDetail = true },
             onOpenDiscovery: { showDiscovery = true },
             onOpenScenarioGuide: {
@@ -234,4 +218,19 @@ struct DashboardView: View {
     /// Eksik değer "—" olarak gösterilir; 0 değerli araç verisi "0" ve "%0"
     /// olarak korunur. Eksik veriyi 0'a sıkıştırmayan tipli gösterim.
 
+    var body: some View {
+        bodySheets
+            .navigationDestination(isPresented: $showDetail) {
+                VehicleDetail(vehicle: vehicle, api: model.api)
+            }
+            .navigationDestination(isPresented: $showService) {
+                ServiceView(vehicle: vehicle, api: model.api)
+            }
+            .navigationDestination(isPresented: $showExperience) {
+                DriveExperienceView(vehicle: vehicle, api: model.api)
+            }
+            .navigationDestination(isPresented: $showStations) {
+                ChargingStationsView()
+            }
+    }
 }

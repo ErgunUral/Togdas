@@ -45,7 +45,7 @@ extension DashboardView {
     /// Kartın "Güncellendi HH:mm" satırı gerçeği söylemeye devam eder; eskiyse
     /// "Son Telemetri" rozetine döner.
         func showLastKnownCloudTelemetryIfNeeded() {
-        guard telemetry == nil, let cachedAt = model.cloud.updatedAt else { return }
+        guard vm.telemetry == nil, let cachedAt = model.cloud.updatedAt else { return }
         let summary = CloudSnapshot(
             batteryPercent: model.cloud.batteryPercent,
             rangeKM: model.cloud.rangeKM,
@@ -55,26 +55,26 @@ extension DashboardView {
             chargingState: model.cloud.chargingState,
             updatedAt: cachedAt
         )
-        telemetry = VehicleTelemetry(summary: summary)
-        updatedAt = cachedAt
+        vm.telemetry = VehicleTelemetry(summary: summary)
+        vm.updatedAt = cachedAt
     }
 
         func refresh() async {
-        guard !busy else { return }
-        busy = true
+        guard !vm.isBusy else { return }
+        vm.isBusy = true
         error = nil
-        defer { busy = false }
+        defer { vm.isBusy = false }
         do {
             let response = try await model.api.details(for: vehicle)
             let parsed = try VehicleTelemetry(data: Data(response.utf8))
             try Task.checkCancellation()
-            telemetry = parsed
-            updatedAt = parsed.vehicleUpdatedAt ?? Date()
+            vm.telemetry = parsed
+            vm.updatedAt = parsed.vehicleUpdatedAt ?? Date()
             // Ham sürüş modu değerini tanıya yaz: ekranda gösterilen metinle
             // araç durumu uyuşmazsa ham `DRIVEMODE_*` değeriyle ayrım yapılır.
             // VIN/anahtar içermez.
             ble.recordDiagnostic("vehicleInfo · driveMode=\(parsed.driveMode ?? "yok")")
-            facingError = nil
+            vm.facingError = nil
             if let odo = parsed.odometerKM {
                 drivingStats.record(odometer: odo, batteryPercent: parsed.batteryPercent)
             }
@@ -85,7 +85,7 @@ extension DashboardView {
         } catch is CancellationError {
             return
         } catch {
-            self.facingError = .from(error)
+            self.vm.facingError = .from(error)
         }
     }
 }

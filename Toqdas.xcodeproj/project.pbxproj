@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */; };
 		F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */; };
 		0062635A8B24E32231FAE0F0 /* Core/EnergyPricing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDCAC4C8F3596E99B43B8E6 /* Core/EnergyPricing.swift */; };
 		00D259AB3EE47C81D03D7D4C /* GRPCProto.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A6D5A34D02E0858EF62F82 /* GRPCProto.swift */; };
@@ -327,6 +328,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardViewModel.swift"; path = "App/DashboardViewModel.swift"; sourceTree = "<group>"; };
 		BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "ClimateViewModel.swift"; path = "App/ClimateViewModel.swift"; sourceTree = "<group>"; };
 		02AC29F97B99B77107E2C112 /* GRPCProto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GRPCProto.swift; path = Core/GRPCProto.swift; sourceTree = "<group>"; };
 		03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ToqdasWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -636,7 +638,8 @@
 				3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */,
 				00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */,
 				ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */,
-				BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */, 
+				BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */,
+				D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */,  
 				C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */,
 				26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */,
 				AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */,
@@ -1195,7 +1198,8 @@
 				9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */,
 				ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */,
 				A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */,
-				F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */, 
+				F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */,
+				7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */,  
 				4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */,
 				ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */,
 				2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */,

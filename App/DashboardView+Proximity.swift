@@ -55,8 +55,8 @@ extension DashboardView {
             Task { await self.authenticateBLE() }
         }
         p.onSetPendingAutomaticCommand = { [self] kind, at in
-            self.pendingAutomaticCommandKind = kind
-            self.pendingAutomaticCommandAt = at
+            self.vm.pendingAutomaticCommandKind = kind
+            self.vm.pendingAutomaticCommandAt = at
         }
     }
 }

@@ -7,27 +7,27 @@ extension DashboardView {
     var bottomBar: some View {
         HStack(spacing: DSSpace.xxs) {
             ForEach(DashboardTab.allCases) { item in
-                Button { tab = item } label: {
+                Button { vm.tab = item } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 17, weight: tab == item ? .semibold : .regular))
+                            .font(.system(size: 17, weight: vm.tab == item ? .semibold : .regular))
                         Text(item.title)
-                            .font(ToggTheme.text(.micro, weight: tab == item ? .bold : .regular))
+                            .font(ToggTheme.text(.micro, weight: vm.tab == item ? .bold : .regular))
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(tab == item ? DSColor.accent : DSColor.muted)
+                    .foregroundStyle(vm.tab == item ? DSColor.accent : DSColor.muted)
                     .background(
                         RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
-                            .fill(tab == item ? DSColor.accent.opacity(0.12) : .clear)
+                            .fill(vm.tab == item ? DSColor.accent.opacity(0.12) : .clear)
                     )
                 }
                 .buttonStyle(.plain)
                 .contentShape(Rectangle())
                 .accessibilityLabel("\(item.title) sekmesi")
-                .accessibilityIdentifier("tab.\(item.rawValue)")
-                .accessibilityValue(tab == item ? "Seçili" : "")
-                .accessibilityAddTraits(tab == item ? .isSelected : [])
+                .accessibilityIdentifier("vm.tab.\(item.rawValue)")
+                .accessibilityValue(vm.tab == item ? "Seçili" : "")
+                .accessibilityAddTraits(vm.tab == item ? .isSelected : [])
             }
         }
         .padding(.horizontal, DSSpace.xs)

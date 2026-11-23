@@ -2,20 +2,20 @@ import SwiftUI
 
 extension DashboardView {
     var battery: Int? {
-        telemetry?.batteryPercent.flatMap { value in
+        vm.telemetry?.batteryPercent.flatMap { value in
             value.isFinite && value >= 0 ? Int(value.rounded()) : nil
         }
     }
     var range: Int? {
-        telemetry?.rangeKM.flatMap { value in
+        vm.telemetry?.rangeKM.flatMap { value in
             value.isFinite && value >= 0 ? Int(value.rounded()) : nil
         }
     }
     var chargeEstimate: ChargingEstimate {
         ChargingEstimate.calculate(
             capacityKWh: chargeCapacityKWh,
-            startPercent: chargeStartPercent,
-            targetPercent: chargeTargetPercent,
+            startPercent: vm.chargeStartPercent,
+            targetPercent: vm.chargeTargetPercent,
             pricePerKWh: chargePricePerKWh
         )
     }
@@ -27,7 +27,7 @@ extension DashboardView {
     }
     var vehicleBadge: String { vehicle.model.isEmpty ? "T10X" : vehicle.model }
     var chargingLabel: String {
-        guard let raw = telemetry?.chargingState else { return "—" }
+        guard let raw = vm.telemetry?.chargingState else { return "—" }
         let lower = raw.lowercased()
         if lower.contains("not") { return "Şarj etmiyor" }
         if lower.contains("finish") || lower.contains("complete") { return "Tamamlandı" }

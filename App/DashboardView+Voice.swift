@@ -128,18 +128,18 @@ extension DashboardView {
         switch topic {
         case .battery:
             var parts: [String] = []
-            if let percent = telemetry?.batteryPercent, percent.isFinite {
+            if let percent = vm.telemetry?.batteryPercent, percent.isFinite {
                 parts.append("Batarya yüzde \(Int(percent.rounded()))")
             } else {
                 parts.append("Batarya bilgisi yok")
             }
-            if let range = telemetry?.rangeKM, range.isFinite {
+            if let range = vm.telemetry?.rangeKM, range.isFinite {
                 parts.append("menzil \(Int(range.rounded())) kilometre")
             }
             return parts.joined(separator: ", ") + "." + voiceCloudAgeNote()
 
         case .range:
-            guard let range = telemetry?.rangeKM, range.isFinite else {
+            guard let range = vm.telemetry?.rangeKM, range.isFinite else {
                 return "Menzil bilgisi yok."
             }
             return "Menzil \(Int(range.rounded())) kilometre." + voiceCloudAgeNote()
@@ -180,7 +180,7 @@ extension DashboardView {
             return label == "—" ? "Şarj durumu bilinmiyor." : "Şarj durumu: \(label)." + voiceCloudAgeNote()
 
         case .tirePressure:
-            guard let telemetry, telemetry.tirePressureAvailable, !telemetry.tires.isEmpty else {
+            guard let telemetry = vm.telemetry, telemetry.tirePressureAvailable, !telemetry.tires.isEmpty else {
                 return "Lastik basıncı verisi yok."
             }
             let readings = telemetry.tires.map { tire in
@@ -189,19 +189,19 @@ extension DashboardView {
             return "Lastik basınçları: " + readings.joined(separator: ", ") + " PSI." + voiceCloudAgeNote()
 
         case .outsideTemperature:
-            guard let temperature = telemetry?.outsideTemperatureC, temperature.isFinite else {
+            guard let temperature = vm.telemetry?.outsideTemperatureC, temperature.isFinite else {
                 return "Dış sıcaklık bilgisi yok."
             }
             return "Dış sıcaklık \(voiceDecimal(temperature)) derece." + voiceCloudAgeNote()
 
         case .odometer:
-            guard let kilometers = telemetry?.odometerKM, kilometers.isFinite else {
+            guard let kilometers = vm.telemetry?.odometerKM, kilometers.isFinite else {
                 return "Odometre bilgisi yok."
             }
             return "Odometre \(Int(kilometers.rounded())) kilometre." + voiceCloudAgeNote()
 
         case .auxiliaryBattery:
-            guard let percent = telemetry?.auxiliaryBatteryPercent, percent.isFinite else {
+            guard let percent = vm.telemetry?.auxiliaryBatteryPercent, percent.isFinite else {
                 return "12 V akü bilgisi yok."
             }
             if let assessment = AuxiliaryBatteryPolicy.assess(percent) {
@@ -221,7 +221,7 @@ extension DashboardView {
 
     /// Bulut telemetrisi 5 dakikadan eskiyse yanıta verinin yaşını ekler.
     func voiceCloudAgeNote() -> String {
-        guard let updatedAt else { return "" }
+        guard let updatedAt = vm.updatedAt else { return "" }
         let seconds = Date().timeIntervalSince(updatedAt)
         guard seconds >= 300 else { return "" }
         if seconds < 3_600 {

@@ -29,7 +29,7 @@ extension DashboardView {
     }
 
     var chargingOverviewLink: some View {
-        Button { tab = .energy } label: {
+        Button { vm.tab = .energy } label: {
             HStack(spacing: 12) {
                 Image(systemName: "bolt.car.fill")
                     .font(ToggTheme.text(.headline))
@@ -83,13 +83,13 @@ extension DashboardView {
 
                 if let live, live.charging {
                     VStack(spacing: 8) {
-                        liveRow("Doluluk", telemetry?.batteryPercent.map { "%\(TurkishFormat.decimal($0, digits: 1))" } ?? "—")
+                        liveRow("Doluluk", vm.telemetry?.batteryPercent.map { "%\(TurkishFormat.decimal($0, digits: 1))" } ?? "—")
                         if let target = model.chargingTarget {
                             liveRow("Hedefe kalan (%\(target))",
-                                    ChargingTargetPolicy.remaining(target: target, percent: telemetry?.batteryPercent)
+                                    ChargingTargetPolicy.remaining(target: target, percent: vm.telemetry?.batteryPercent)
                                         .map { "%\(TurkishFormat.integer($0))" } ?? "—")
                         }
-                        liveRow("Menzil", telemetry?.rangeKM.map { "\(TurkishFormat.integer($0)) km" } ?? "—")
+                        liveRow("Menzil", vm.telemetry?.rangeKM.map { "\(TurkishFormat.integer($0)) km" } ?? "—")
                         liveRow("Geçen süre", live.startedAt.map { liveElapsedText(since: $0, now: now) }
                                                   ?? "— (uygulama kapalıydı)")
                         liveRow("Gözlemlenen hız", live.percentPerMinute.map { "%\(TurkishFormat.decimal($0, digits: 2))/dk" }
@@ -241,7 +241,7 @@ extension DashboardView {
 
     func liveRemainingMinutes(live: ChargingLiveState, now: Date) -> Double? {
         guard let rate = live.percentPerMinute,
-              let percent = telemetry?.batteryPercent else { return nil }
+              let percent = vm.telemetry?.batteryPercent else { return nil }
         let remaining = max(0, 100 - percent)
         return remaining / rate * 60
     }
@@ -274,9 +274,9 @@ extension DashboardView {
                 Spacer()
             }
 
-            percentRow(title: "Başlangıç doluluğu", value: $chargeStartPercent,
+            percentRow(title: "Başlangıç doluluğu", value: $vm.chargeStartPercent,
                        range: 0...99, identifier: "calculator.startPercent")
-            percentRow(title: "Hedef doluluk", value: $chargeTargetPercent,
+            percentRow(title: "Hedef doluluk", value: $vm.chargeTargetPercent,
                        range: 1...100, identifier: "calculator.targetPercent")
 
             VStack(spacing: 8) {

@@ -7,11 +7,11 @@ extension DashboardView {
     /// Otomatik (yakınlık) komutun doğrulama sonucu. Yalnız 60 sn içindeki
     /// sonuç bildirime dönüşür; manuel komutlar bu yolu kullanmaz.
     func handleAutomaticCommandOutcome(_ outcome: ProximityCommandNotice.Outcome) {
-        guard let kind = pendingAutomaticCommandKind,
-              let at = pendingAutomaticCommandAt,
+        guard let kind = vm.pendingAutomaticCommandKind,
+              let at = vm.pendingAutomaticCommandAt,
               Date().timeIntervalSince(at) <= 60 else { return }
-        pendingAutomaticCommandKind = nil
-        pendingAutomaticCommandAt = nil
+        vm.pendingAutomaticCommandKind = nil
+        vm.pendingAutomaticCommandAt = nil
         guard outcome == .failed else { return }
         postProximityCommandNotice(kind: kind, failure: .notVerified)
     }
@@ -20,8 +20,8 @@ extension DashboardView {
     /// der — bildirim komutu tekrar tetiklemez (davranışa sadık).
         func postProximityCommandNotice(kind: ProximityCommandNotice.Kind,
                                             failure: ProximityCommandNotice.Failure) {
-        pendingAutomaticCommandKind = nil
-        pendingAutomaticCommandAt = nil
+        vm.pendingAutomaticCommandKind = nil
+        vm.pendingAutomaticCommandAt = nil
         let failureKey = failure == .notVerified ? "notVerified" : "notStarted"
         let throttleKey = StorageKeys.proximityNoticeThrottle(
             vehicle.vin, kind: kind.actionText, failure: failureKey)
@@ -66,7 +66,7 @@ extension DashboardView {
             requireFreshProximityCycle(reason: "BLE oturumu değişti: \(state.description)", resetGuard: true)
         }
         if state.isReady {
-            hasAuthenticatedBLE = true
+            vm.hasAuthenticatedBLE = true
             loadCertificateProvenance()
             if proximity.enabled { proximity.status = "Bağlı; yakınlık izleniyor (uygulama ekranda kalmalı)." }
             return
@@ -84,7 +84,7 @@ extension DashboardView {
         guard !authBusy else { return }
         authBusy = true
         error = nil
-        facingError = nil
+        vm.facingError = nil
         defer { authBusy = false }
         do {
             model.link.configure(vin: vehicle.vin, isShared: vehicle.isShared)
@@ -92,7 +92,7 @@ extension DashboardView {
         } catch is CancellationError {
             return
         } catch {
-            self.facingError = .from(error)
+            self.vm.facingError = .from(error)
         }
     }
 
@@ -220,7 +220,7 @@ extension DashboardView {
         // Geçmiş kaydı uyarıdan bağımsızdır: sağlıklı değer (> %40) de günün
         // en güncel ölçümü olarak yazılır; eksik/aralık dışı değer record
         // içinde reddedilir. Uyarı değerlendirmesi yalnız bildirimi yönetir.
-        if auxiliaryHistory.record(percent: percent, on: Date()) {
+        if vm.auxiliaryHistory.record(percent: percent, on: Date()) {
             saveAuxiliaryHistory()
         }
         guard let assessment = AuxiliaryBatteryPolicy.assess(percent) else { return }
@@ -252,12 +252,12 @@ extension DashboardView {
     /// Bilinçli olarak salt-okunurdur (body değerlendirmesinde state
     /// yazımı yapılmaz).
     var storedAuxiliaryHistory: AuxiliaryBatteryHistory {
-        if !auxiliaryHistory.samples.isEmpty { return auxiliaryHistory }
+        if !vm.auxiliaryHistory.samples.isEmpty { return vm.auxiliaryHistory }
         return auxiliaryHistoryStore.load(key: auxiliaryHistoryKey)
     }
 
     func saveAuxiliaryHistory() {
-        auxiliaryHistoryStore.save(auxiliaryHistory, key: auxiliaryHistoryKey)
+        auxiliaryHistoryStore.save(vm.auxiliaryHistory, key: auxiliaryHistoryKey)
     }
 
     /// 12 V trendi: 7 günlük geçmişten yön çıkarımı (Core, testli).

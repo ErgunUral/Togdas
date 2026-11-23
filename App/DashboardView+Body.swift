@@ -42,11 +42,11 @@ extension DashboardView {
     }
 
     /// Etkin durum: canlı imzalı telemetri → diskteki son bilinen → bilinmiyor.
-    var effectiveLocked: Bool? { ble.telemetry?.isLocked ?? stateSnapshot?.isLocked }
+    var effectiveLocked: Bool? { ble.telemetry?.isLocked ?? vm.stateSnapshot?.isLocked }
     var effectiveTrunkAjar: Bool? {
-        ble.telemetry.map { $0.trunkAjar == 1 } ?? stateSnapshot?.isTrunkAjar
+        ble.telemetry.map { $0.trunkAjar == 1 } ?? vm.stateSnapshot?.isTrunkAjar
     }
-    var effectivePowerState: Int? { ble.telemetry?.powerState ?? stateSnapshot?.powerState }
+    var effectivePowerState: Int? { ble.telemetry?.powerState ?? vm.stateSnapshot?.powerState }
 
     var lockValueText: String {
         switch effectiveLocked {
@@ -60,7 +60,7 @@ extension DashboardView {
         if ble.state.isReady {
             return "Komut onayı uygulandı anlamına gelmez; sonuç imzalı telemetriden doğrulanır."
         }
-        if let snapshot = stateSnapshot {
+        if let snapshot = vm.stateSnapshot {
             let age = LastSeenSummary.relative(snapshot.observedAt, Date())
             return "Kilit/bagaj yalnız BLE oturumunda okunur. Gösterilen değer \(age) alınan imzalı telemetriden."
         }
@@ -100,19 +100,19 @@ extension DashboardView {
     }
 
     var auxiliaryValueText: String {
-        guard let aux = telemetry?.auxiliaryBatteryPercent else { return "—" }
+        guard let aux = vm.telemetry?.auxiliaryBatteryPercent else { return "—" }
         return AuxiliaryBatteryPolicy.percentText(aux) ?? "—"
     }
 
     var auxiliaryTint: Color {
-        guard let assessment = AuxiliaryBatteryPolicy.assess(telemetry?.auxiliaryBatteryPercent) else {
-            return telemetry?.auxiliaryBatteryPercent == nil ? ToggTheme.muted : ToggTheme.green
+        guard let assessment = AuxiliaryBatteryPolicy.assess(vm.telemetry?.auxiliaryBatteryPercent) else {
+            return vm.telemetry?.auxiliaryBatteryPercent == nil ? ToggTheme.muted : ToggTheme.green
         }
         return assessment.severity == .critical ? ToggTheme.red : ToggTheme.orange
     }
 
     var statusHero: some View {
-        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: updatedAt)
+        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: vm.updatedAt)
         return StatusHero(
             eyebrow: vehicleBadge.uppercased(),
             title: lockValueText,
@@ -151,7 +151,7 @@ extension DashboardView {
         var inputs = DashboardPriorities.Inputs()
         inputs.linkReady = ble.state.isReady
         inputs.lastSeenText = LastSeenSummary.make(
-            ble: ble.telemetry?.receivedAt, cloud: updatedAt).map {
+            ble: ble.telemetry?.receivedAt, cloud: vm.updatedAt).map {
                 "\($0.relativeText) · \($0.sourceText)"
             }
         inputs.telemetryAge = telemetryAgeSeconds
@@ -159,12 +159,12 @@ extension DashboardView {
             inputs.commandUnverifiedDetail = receipt.detail
                 ?? receipt.failureReason?.explanation
         }
-        inputs.auxiliaryPercent = telemetry?.auxiliaryBatteryPercent
+        inputs.auxiliaryPercent = vm.telemetry?.auxiliaryBatteryPercent
         let live = model.chargingLive
         inputs.chargingActive = live?.charging == true
         if let target = model.chargingTarget {
             inputs.chargingTargetRemaining = ChargingTargetPolicy.remaining(
-                target: target, percent: telemetry?.batteryPercent).map { Int($0.rounded()) }
+                target: target, percent: vm.telemetry?.batteryPercent).map { Int($0.rounded()) }
             if let live, live.charging {
                 inputs.chargingEtaText = liveRemainingText(live: live, now: Date())
             }
@@ -229,7 +229,7 @@ extension DashboardView {
         case .lockUnverified:
             showCommands = true
         case .chargingTarget:
-            tab = .energy
+            vm.tab = .energy
         case .readyToDrive:
             showQuickStart = true
         default:
@@ -345,7 +345,7 @@ extension DashboardView {
     /// Enerji durum şeridi: şarj hâli, batarya, hedef ve hedefe kalan.
     /// Hiçbir komut göndermez; değer yoksa "—" / "Kapalı" der.
     var energyHero: some View {
-        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: updatedAt)
+        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: vm.updatedAt)
         return StatusHero(
             eyebrow: "ENERJİ",
             title: chargingHeroTitle,
@@ -385,7 +385,7 @@ extension DashboardView {
     var remainingToTargetText: String {
         guard let target = model.chargingTarget,
               let remaining = ChargingTargetPolicy.remaining(
-                target: target, percent: telemetry?.batteryPercent) else { return "—" }
+                target: target, percent: vm.telemetry?.batteryPercent) else { return "—" }
         return "%\(Int(remaining.rounded()))"
     }
 
@@ -459,7 +459,7 @@ extension DashboardView {
         VStack(spacing: blockSpacing) {
             careHero
             healthTab
-            MaintenanceCard(vin: vehicle.vin, odometer: telemetry?.odometerKM)
+            MaintenanceCard(vin: vehicle.vin, odometer: vm.telemetry?.odometerKM)
             drivingStatsCard
             careDetails
         }
@@ -468,18 +468,18 @@ extension DashboardView {
     /// Bakım durum şeridi: tek bakışta "bir şey var mı". Uyarı yoksa
     /// "Araç sağlıklı" der; veri yoksa susmaz, "Sağlık verisi yok" der.
     var careHero: some View {
-        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: updatedAt)
+        let summary = LastSeenSummary.make(ble: ble.telemetry?.receivedAt, cloud: vm.updatedAt)
         return StatusHero(
             eyebrow: "BAKIM",
             title: healthHeadline,
             subtitle: summary.map { "\($0.relativeText) · \($0.sourceText)" } ?? "Henüz veri alınmadı",
             status: careStatus,
             metrics: [
-                HeroMetric(label: "12 V", value: telemetry?.auxiliaryBatteryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
+                HeroMetric(label: "12 V", value: vm.telemetry?.auxiliaryBatteryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
                            icon: "car.battery", tint: careAuxiliaryTint),
                 HeroMetric(label: "Lastik", value: lowestTirePSI.map { "\(Int($0.rounded())) PSI" } ?? "—",
                            icon: "circle.dashed", tint: careTireTint),
-                HeroMetric(label: "İç sıcaklık", value: telemetry?.insideTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—",
+                HeroMetric(label: "İç sıcaklık", value: vm.telemetry?.insideTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—",
                            icon: "thermometer.medium")
             ],
             footer: "12 V ve lastik değerleri imzalı telemetriden gelir; eksik değer \"—\" kalır, 0'a çevrilmez.",
@@ -491,31 +491,31 @@ extension DashboardView {
     }
 
     var lowestTirePSI: Double? {
-        (telemetry?.tires ?? []).compactMap(\.pressurePSI).min()
+        (vm.telemetry?.tires ?? []).compactMap(\.pressurePSI).min()
     }
 
     var healthHeadline: String {
-        if telemetry?.brakeWarning == true { return "Fren uyarısı var" }
-        if telemetry?.engineWarning == true { return "Motor uyarısı var" }
-        if let aux = telemetry?.auxiliaryBatteryPercent, aux < 40 { return "12 V akü zayıf" }
+        if vm.telemetry?.brakeWarning == true { return "Fren uyarısı var" }
+        if vm.telemetry?.engineWarning == true { return "Motor uyarısı var" }
+        if let aux = vm.telemetry?.auxiliaryBatteryPercent, aux < 40 { return "12 V akü zayıf" }
         if let low = lowestTirePSI, low < TirePressurePolicy.default.lowThresholdPSI {
             return "Lastik basıncı düşük"
         }
-        guard telemetry != nil else { return "Sağlık verisi yok" }
+        guard vm.telemetry != nil else { return "Sağlık verisi yok" }
         // Uyarı yokluğu "sağlıklı" demek için yeterli değil: lastik gelmiyorsa söyle.
         guard lowestTirePSI != nil else { return "Lastik verisi yok" }
         return "Araç sağlıklı"
     }
 
     var careStatus: DSStatus {
-        if telemetry?.brakeWarning == true || telemetry?.engineWarning == true { return .critical }
-        if let aux = telemetry?.auxiliaryBatteryPercent, aux < 40 { return .critical }
+        if vm.telemetry?.brakeWarning == true || vm.telemetry?.engineWarning == true { return .critical }
+        if let aux = vm.telemetry?.auxiliaryBatteryPercent, aux < 40 { return .critical }
         if let low = lowestTirePSI, low < TirePressurePolicy.default.criticalThresholdPSI { return .critical }
         return heroStatus
     }
 
     var careAuxiliaryTint: Color {
-        guard let aux = telemetry?.auxiliaryBatteryPercent else { return DSColor.muted }
+        guard let aux = vm.telemetry?.auxiliaryBatteryPercent else { return DSColor.muted }
         if aux >= 60 { return DSColor.positive }
         if aux >= 40 { return DSColor.warning }
         return DSColor.negative
@@ -572,15 +572,15 @@ extension DashboardView {
 
     var healthTab: some View {
         VehicleHealthCard(
-            auxiliaryBattery: telemetry?.auxiliaryBatteryPercent,
+            auxiliaryBattery: vm.telemetry?.auxiliaryBatteryPercent,
             auxiliaryTrend: auxiliaryTrend,
-            tires: telemetry?.tires ?? [],
-            insideTemperature: telemetry?.insideTemperatureC,
-            brakeWarning: telemetry?.brakeWarning,
-            engineWarning: telemetry?.engineWarning,
-            driveMode: telemetry?.driveModeText,
+            tires: vm.telemetry?.tires ?? [],
+            insideTemperature: vm.telemetry?.insideTemperatureC,
+            brakeWarning: vm.telemetry?.brakeWarning,
+            engineWarning: vm.telemetry?.engineWarning,
+            driveMode: vm.telemetry?.driveModeText,
             chargingState: chargingLabel,
-            updatedAt: updatedAt
+            updatedAt: vm.updatedAt
         )
     }
 }
@@ -588,7 +588,13 @@ import SwiftUI
 
 extension DashboardView {
 
-    var body: some View {
+    @ViewBuilder
+    var bodySheets: some View {
+        bodyCore
+    }
+
+    @ViewBuilder
+    var bodyCore: some View {
         ZStack {
             ToggTheme.background.ignoresSafeArea()
             ScrollViewReader { proxy in
@@ -596,18 +602,18 @@ extension DashboardView {
                     VStack(spacing: 16) {
                         dashboardHeader
 
-                    switch tab {
+                    switch vm.tab {
                     case .vehicle: vehicleTab
                     case .energy: energyTab
                     case .care: careTab
                     case .account: accountTab
                     }
 
-                    if let facingError {
+                    if let facingError = vm.facingError {
                         ErrorBanner(
                             error: facingError,
                             onRetry: { Task { await refresh() } },
-                            onDismiss: { self.facingError = nil }
+                            onDismiss: { self.vm.facingError = nil }
                         )
                     } else if let error {
                         Text(error)
@@ -629,7 +635,7 @@ extension DashboardView {
                     }
                             if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-openTab=") }),
                        let value = DashboardTab(rawValue: String(arg.dropFirst("-openTab=".count))) {
-                        tab = value
+                        vm.tab = value
                     }
                     if ProcessInfo.processInfo.arguments.contains("-scrollCamControls") {
                         showAllControls = true
@@ -670,7 +676,6 @@ extension DashboardView {
                 setProximityEnabled(enabled)
             }
         }
-        }
         .onReceive(ble.$state) { state in
             print("[BLE] state -> \(state.description)")
             handleBLEState(state)
@@ -692,12 +697,12 @@ extension DashboardView {
             handleAutomaticCommandOutcome(outcome)
         }
         .onReceive(ble.$lockConfirmationCount) { count in
-            guard let previous = lastLockSoundCount else {
-                lastLockSoundCount = count
+            guard let previous = vm.lastLockSoundCount else {
+                vm.lastLockSoundCount = count
                 return
             }
             guard count > previous else { return }
-            lastLockSoundCount = count
+            vm.lastLockSoundCount = count
             LockConfirmationSound.playDoubleBeep()
             // Kilit/kilit açma komutu imzalı telemetriyle doğrulandıysa widget
             // kaydına yazılır; klima/bagaj gibi diğer komutlar etiket
@@ -715,7 +720,7 @@ extension DashboardView {
         .onReceive(ble.$telemetry) { telemetry in
             guard let telemetry else { return }
             VehicleStateSnapshotStore.save(telemetry, vin: vehicle.vin)
-            stateSnapshot = VehicleStateSnapshotStore.load(vin: vehicle.vin)
+            vm.stateSnapshot = VehicleStateSnapshotStore.load(vin: vehicle.vin)
         }
         .onReceive(ble.$lastCommandReceipt) { receipt in
             guard let receipt else { return }
@@ -742,257 +747,6 @@ extension DashboardView {
                 break
             }
         }
-        .onAppear {
-            // Palet göçü: eski değer (togg/ocean/graphite) seçicide karşılık
-            // bulamaz; kurumsala yazılır ki VoiceOver doğru seçiliyi bildirsin.
-            if !ToggThemeStyle.selectable.contains(where: { $0.rawValue == themeName }) {
-                themeName = ToggThemeStyle.corporate.rawValue
-            }
-            stateSnapshot = VehicleStateSnapshotStore.load(vin: vehicle.vin)
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-seedStateSnapshot"),
-               stateSnapshot == nil {
-                let seeded = BleTelemetry(locked: 1, doors: [0, 0, 0, 0], trunkAjar: 0,
-                                          powerState: 3, counter: 1,
-                                          receivedAt: Date().addingTimeInterval(-7_200))
-                VehicleStateSnapshotStore.save(seeded, vin: vehicle.vin)
-                stateSnapshot = VehicleStateSnapshotStore.load(vin: vehicle.vin)
-            }
-            #endif
-            // İlk açılış tanıtımı: bir kez; UI testlerinde atlanır.
-            let args = ProcessInfo.processInfo.arguments
-            if !onboardingSeen,
-               !args.contains("-uiTestFixture"),
-               !args.contains("-uiTestSignedOut"),
-               !args.contains("-skipOnboarding") {
-                showOnboarding = true
-            }
-        }
-        #if DEBUG
-        .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-openDriveExperience") {
-                showExperience = true
-            }
-            if ProcessInfo.processInfo.arguments.contains("-openChargingTab")
-                || ProcessInfo.processInfo.arguments.contains("-scrollChargingCalculator") {
-                tab = .energy
-                // Hesaplayıcı artık "Geçmiş ve araçlar" derinliğinde: test için aç.
-                showEnergyDetails = true
-            }
-            if ProcessInfo.processInfo.arguments.contains("-openCommands") {
-                showCommands = true
-            }
-            if ProcessInfo.processInfo.arguments.contains("-autoDigitalKey"), ble.state.isDisconnected {
-                keepBLEConnected = true
-                model.link.configure(vin: vehicle.vin, isShared: vehicle.isShared)
-                model.link.start()
-            }
-            let arguments = ProcessInfo.processInfo.arguments
-            if arguments.contains("-voiceMicTest") {
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_000_000_000)
-                    let result = await voice.runMicrophoneDiagnostic()
-                    print("[Voice] mikrofon tanı: \(result)")
-                }
-            }
-            if arguments.contains("-voiceRecorderTest") {
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    let result = await voice.runRecorderTest()
-                    print("[Voice] kayıt testi sonucu: \(result)")
-                }
-            }
-            if let index = arguments.firstIndex(of: "-voiceDemo"), arguments.indices.contains(index + 1) {
-                let text = arguments[index + 1]
-                showVoice = true
-                Task { @MainActor in
-                    let parsed = VoiceCommandParser().parseDetailed(text)
-                    if parsed.command.isAction {
-                        for _ in 0..<36 {
-                            if ble.state.isReady,
-                               let state = ble.telemetry,
-                               Date().timeIntervalSince(state.receivedAt) < 10 {
-                                break
-                            }
-                            try? await Task.sleep(nanoseconds: 500_000_000)
-                        }
-                    } else {
-                        try? await Task.sleep(nanoseconds: 1_200_000_000)
-                    }
-                    try? await Task.sleep(nanoseconds: 300_000_000)
-                    voice.submit(text)
-                }
-            }
-        }
-        #endif
-        .onChange(of: climate.targetTemperature) { value in
-            climateSettings.setTarget(value, vin: vehicle.vin)
-        }
-        .onChange(of: vehicle.vin) { _ in
-            // Araç değişince klima durumu eski araçtan taşınmaz: eski
-            // aracın <90 sn "taze" durumuyla yeni araca komut gitmesin.
-            // Hedef yeni aracın kaydından yüklenir; komut gönderilmez.
-            climate.isOn = false
-            climate.isKnown = false
-            climate.statusAt = nil
-            climate.pending = nil
-            climate.note = nil
-            climate.loadTarget()
-            Task { await climate.refresh() }
-        }
-        .onChange(of: proximity.profile) { profile in
-            proximitySettings.setProfileRaw(profile.rawValue, vin: vehicle.vin)
-            if !proximity.enabled, let calibration = proximityCalibration, calibration.isValid {
-                proximity.gate = ProximityGate(calibration: calibration, profile: profile)
-                proximity.guard_ = ProximityCycleGuard()
-                proximity.latencyMeter = ProximityLatencyMeter()
-                proximity.lastLatency = nil
-            }
-        }
-        .onChange(of: proximity.autoOffMinutes) { value in
-            proximitySettings.setAutoOffMinutes(value, vin: vehicle.vin)
-        }
-        .onChange(of: proximity.autoOffCustomText) { value in
-            if let minutes = Int(value), (1...1440).contains(minutes) {
-                proximitySettings.setAutoOffCustomMinutes(minutes, vin: vehicle.vin)
-            }
-        }
-        .onChange(of: commandsReady) { ready in
-            if ready { finishReadyNotice(success: true) }
-        }
-        .onChange(of: ble.telemetry?.openDoorCount) { count in
-            // Kapı açıldıysa açma grace'i biter; uzaklaşınca normal kilitleme çalışır.
-            if (count ?? 0) > 0 { proximity.lastAutoUnlockAt = nil }
-        }
-        .onChange(of: model.link.phase) { phase in
-            switch phase {
-            case .stopped, .radioOff, .repairRequired:
-                finishReadyNotice(success: false)
-            default:
-                break
-            }
-        }
-        .onChange(of: telemetry?.batteryPercent) { value in
-            guard !chargeStartInitialized, let value, value.isFinite else { return }
-            chargeStartInitialized = true
-            let start = min(100, max(0, value.rounded()))
-            chargeStartPercent = start
-            if chargeTargetPercent < start { chargeTargetPercent = start }
-        }
-        .onChange(of: chargeStartPercent) { value in
-            if value > chargeTargetPercent { chargeTargetPercent = value }
-        }
-        .onChange(of: chargeTargetPercent) { value in
-            updateChargeStartPercentIfNeeded(value)
-        }
-        .refreshable { await refresh() }
-        .alert(item: $alert) { item in
-            switch item {
-            case .notice(let text):
-                return Alert(
-                    title: Text("Henüz bağlı değil"),
-                    message: Text(text),
-                    dismissButton: .default(Text("Tamam"))
-                )
-            case .confirm(let command):
-                return Alert(
-                    title: Text("Komut gönderilsin mi?"),
-                    message: Text(command.detail),
-                    primaryButton: .destructive(Text("Gönder")) { approve(command) },
-                    secondaryButton: .cancel(Text("Vazgeç")) { voiceSourcedConfirm = false }
-                )
-            }
-        }
-        .confirmationDialog(
-            "Yakınlık otomasyonu açılsın mı?",
-            isPresented: $showProximityConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Etkinleştir", role: .destructive) { setProximityEnabled(true) }
-            Button("Vazgeç", role: .cancel) { }
-        } message: {
-            Text("Uygulama ekrandayken yeni yaklaşma algılanırsa kilit açılır. Uzaklaşınca, tüm kapılar kapalı ve araç beklemedeyse kilitleme komutu gönderilir; kilit onaylanınca camlar da kapatılmaya çalışılır. Cam konumu telemetride yok, bu yüzden sonuç doğrulanamaz. Arka planda araç komutu gönderilmez.")
-        }
-        .sheet(isPresented: $showVoice) {
-            VoiceSheet(voice: voice) { text in
-                handleVoiceUtterance(text)
-            }
-        }
-        .sheet(isPresented: $showBLESetupGuide) {
-            BLESetupGuideSheet(ble: ble)
-        }
-        .sheet(isPresented: $showKeyDiscovery) {
-            KeyDiscoveryView(ble: ble, vin: vehicle.vin)
-        }
-        .sheet(isPresented: $showProximityGuide) {
-            ProximityCalibrationSheet(
-                vin: vehicle.vin,
-                currentRSSI: ble.rssi,
-                rssiAge: ble.rssiUpdatedAt.map { Date().timeIntervalSince($0) },
-                bleReady: ble.state.isReady,
-                nearSample: proximity.nearSample,
-                farSample: proximity.farSample,
-                calibrationValid: proximityCalibration?.isValid == true,
-                profile: proximity.profile,
-                onCaptureNear: { captureProximitySample(isNear: true) },
-                onCaptureFar: { captureProximitySample(isNear: false) },
-                onReset: resetProximityCalibration
-            )
-        }
-        .sheet(isPresented: $showScenarioGuide, onDismiss: { scenarioGuideSection = nil }) {
-            ScenarioGuideSheet(
-                initialSection: scenarioGuideSection,
-                live: ScenarioLiveStatus(
-                    bleReady: ble.state.isReady,
-                    automationEnabled: proximity.enabled,
-                    calibrationValid: proximityCalibration?.isValid,
-                    telemetryFresh: updatedAt.map { Date().timeIntervalSince($0) < 300 }
-                )
-            )
-        }
-        .sheet(isPresented: $showOnboarding) {
-            FirstRunSheet()
-                .onDisappear { onboardingSeen = true }
-        }
-        .sheet(isPresented: $showDesignPreview) {
-            DesignPreviewView()
-        }
-        .sheet(isPresented: $showQuickStart) {
-            QuickStartView()
-                .environmentObject(ble)
-        }
-        .sheet(isPresented: $showCommands) {
-            NavigationStack {
-                CommandView(vehicle: vehicle, api: model.api, linkStatus: model.linkStatus)
-                    .environmentObject(ble)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Kapat") { showCommands = false }
-                        }
-                    }
-            }
-        }
-        .sheet(isPresented: $showDiscovery) {
-            NavigationStack {
-                DiscoveryView()
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Kapat") { showDiscovery = false }
-                        }
-                    }
-            }
-        }
-        .navigationDestination(isPresented: $showDetail) {
-            VehicleDetail(vehicle: vehicle, api: model.api)
-        }
-        .navigationDestination(isPresented: $showService) {
-            ServiceView(vehicle: vehicle, api: model.api)
-        }
-        .navigationDestination(isPresented: $showExperience) {
-            DriveExperienceView(vehicle: vehicle, api: model.api)
-        }
-        .navigationDestination(isPresented: $showStations) {
-            ChargingStationsView()
-        }
     }
+}
 }
