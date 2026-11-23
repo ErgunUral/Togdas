@@ -75,11 +75,13 @@ struct DashboardView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @StateObject var proximity: ProximityViewModel
+    @StateObject var climate: ClimateViewModel
 
     init(model: GarageModel, vehicle: Vehicle) {
         self.model = model
         self.vehicle = vehicle
         _proximity = StateObject(wrappedValue: ProximityViewModel(ble: model.ble, vehicle: vehicle, model: model))
+        _climate = StateObject(wrappedValue: ClimateViewModel(model: model, vehicle: vehicle))
     }
 
     @State var tab: DashboardTab = .vehicle
@@ -192,13 +194,6 @@ struct DashboardView: View {
     /// uzak 6/6 uygulama). Bilet, tek komutu sinyal zayıfladığı an gönderir.
 
     // Önizleme durumları (henüz araca bağlı değil)
-    @State var climateOn = false
-    @State var climateKnown = false
-    @State var climateStatusAt: Date?
-    @State var climateBusy = false
-    @State var climateNote: String?
-    @State var climatePending: Bool?
-    @State var targetTemperature = 22.0
     @State var chargeStartPercent = 20.0
     @State var chargeTargetPercent = 80.0
     @State var chargeStartInitialized = false

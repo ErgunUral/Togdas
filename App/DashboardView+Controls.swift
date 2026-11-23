@@ -13,9 +13,9 @@ extension DashboardView {
     }
 
     var climateTileSubtitle: String {
-        guard climateKnown else { return "Bilinmiyor" }
-        return displayClimateOn
-            ? "Açık · \(TurkishFormat.decimal(targetTemperature, digits: 1))°C"
+        guard climate.isKnown else { return "Bilinmiyor" }
+        return climate.displayOn
+            ? "Açık · \(TurkishFormat.decimal(climate.targetTemperature, digits: 1))°C"
             : "Kapalı"
     }
 
@@ -37,7 +37,7 @@ extension DashboardView {
     /// "bağlan ve oku" çıkışı.
     var hasAnyVehicleState: Bool {
         effectiveLocked != nil || effectiveTrunkAjar != nil
-            || effectivePowerState != nil || climateKnown
+            || effectivePowerState != nil || climate.isKnown
     }
 
     var quickActions: some View {
@@ -80,11 +80,11 @@ extension DashboardView {
                     title: "İklimlendirme",
                     subtitle: climateTileSubtitle,
                     icon: "snowflake",
-                    active: climateKnown && displayClimateOn,
+                    active: climate.isKnown && climate.displayOn,
                     tint: DSColor.info
                 ) {
                     if ble.state.isReady {
-                        Task { await toggleClimate() }
+                        Task { await climate.toggle() }
                     } else {
                         showAllControls = true
                     }

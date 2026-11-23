@@ -320,13 +320,13 @@ extension DashboardView {
 
     var climateCardBlock: some View {
         ClimateCard(
-            isOn: displayClimateOn,
-            known: climateStatusFresh,
-            temperature: $targetTemperature,
-            busy: climateBusy,
-            note: climateNote,
-            onToggle: { Task { await toggleClimate() } },
-            onApplyTemperature: { Task { await applyClimateTemperature() } }
+            isOn: climate.displayOn,
+            known: climate.statusFresh,
+            temperature: $climate.targetTemperature,
+            busy: climate.isBusy,
+            note: climate.note,
+            onToggle: { Task { await climate.toggle() } },
+            onApplyTemperature: { Task { await climate.applyTemperature() } }
         )
     }
 
@@ -825,20 +825,20 @@ extension DashboardView {
             }
         }
         #endif
-        .onChange(of: targetTemperature) { value in
+        .onChange(of: climate.targetTemperature) { value in
             climateSettings.setTarget(value, vin: vehicle.vin)
         }
         .onChange(of: vehicle.vin) { _ in
             // Araç değişince klima durumu eski araçtan taşınmaz: eski
             // aracın <90 sn "taze" durumuyla yeni araca komut gitmesin.
             // Hedef yeni aracın kaydından yüklenir; komut gönderilmez.
-            climateOn = false
-            climateKnown = false
-            climateStatusAt = nil
-            climatePending = nil
-            climateNote = nil
-            loadClimateTarget()
-            Task { await refreshClimate() }
+            climate.isOn = false
+            climate.isKnown = false
+            climate.statusAt = nil
+            climate.pending = nil
+            climate.note = nil
+            climate.loadTarget()
+            Task { await climate.refresh() }
         }
         .onChange(of: proximity.profile) { profile in
             proximitySettings.setProfileRaw(profile.rawValue, vin: vehicle.vin)

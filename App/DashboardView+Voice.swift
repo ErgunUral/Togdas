@@ -168,10 +168,10 @@ extension DashboardView {
             return "Cam konumu araç telemetrisinde yok. Açmak veya kapatmak için sesli komut verebilirsin; onay ister."
 
         case .climate:
-            guard climateKnown, let measuredAt = climateStatusAt else {
+            guard climate.isKnown, let measuredAt = climate.statusAt else {
                 return "Klima durumu bilinmiyor."
             }
-            let answer = climateOn ? "Klima açık." : "Klima kapalı."
+            let answer = climate.isOn ? "Klima açık." : "Klima kapalı."
             guard Date().timeIntervalSince(measuredAt) >= 300 else { return answer }
             return answer + " Son veri \(voiceAge(measuredAt))."
 

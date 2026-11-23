@@ -49,10 +49,4 @@ extension DashboardView {
         guard let near = proximity.nearSample, let far = proximity.farSample else { return nil }
         return ProximityCalibration(nearSample: near, farSample: far)
     }
-    var climateTemperatureText: String { "\(TurkishFormat.decimal(targetTemperature, digits: 1))°C" }
-    var displayClimateOn: Bool { climatePending ?? climateOn }
-    var climateStatusFresh: Bool {
-        guard climateKnown, let measuredAt = climateStatusAt else { return false }
-        return Date().timeIntervalSince(measuredAt) < 90
-    }
 }
