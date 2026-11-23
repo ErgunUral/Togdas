@@ -27,7 +27,7 @@ struct WatchCommandResult: Codable {
 /// Token, sertifika veya özel anahtar bu kanaldan geçmez.
 // Only display metadata and command requests cross this channel. Tokens and
 // digital-key material stay off it.
-final class WatchLink: NSObject, ObservableObject, WCSessionDelegate {
+final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked Sendable {
     @Published private(set) var vehicleNames: [String] = []
     @Published private(set) var updatedAt: Date?
     @Published private(set) var snapshot: WatchSnapshot?
@@ -368,21 +368,28 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate {
         #else
         print("[WATCH] activation=\(activationState.rawValue) companionInstalled=\(session.isCompanionAppInstalled) reachable=\(session.isReachable) error=\(error?.localizedDescription ?? "—")")
         #endif
+        let reachable = session.isReachable
+        #if os(iOS)
+        let installed = session.isWatchAppInstalled
+        #endif
+        let hasError = error != nil
+        let errDesc = error?.localizedDescription ?? "bilinmeyen hata"
+        nonisolated(unsafe) let receivedCtx = session.receivedApplicationContext
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.reachable = session.isReachable
+            self.reachable = reachable
             if self.isWatch {
-                WatchDiagnostics.log("oturum \(error == nil ? "etkin" : "hatalı") · erişilebilir=\(session.isReachable ? "evet" : "hayır")")
+                WatchDiagnostics.log("oturum \(hasError ? "hatalı" : "etkin") · erişilebilir=\(reachable ? "evet" : "hayır")")
             }
             #if os(iOS)
-            self.installed = session.isWatchAppInstalled
+            self.installed = installed
             #endif
-            if error != nil {
-                self.status = "Saat bağlantısı kurulamadı: \(error?.localizedDescription ?? "bilinmeyen hata")"
+            if hasError {
+                self.status = "Saat bağlantısı kurulamadı: \(errDesc)"
                 return
             }
             if self.isWatch {
-                self.accept(session.receivedApplicationContext)
+                self.accept(receivedCtx)
             } else {
                 self.flush()
             }
@@ -394,11 +401,12 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate {
     /// haber verilir; aksi halde `installed` uygulama açılana kadar eski kalıyordu.
     func sessionWatchStateDidChange(_ session: WCSession) {
         let isInstalled = session.isWatchAppInstalled
+        let reachable = session.isReachable
         print("[WATCH] watchState paired=\(session.isPaired) installed=\(isInstalled)")
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.installed = isInstalled
-            self.reachable = session.isReachable
+            self.reachable = reachable
             if isInstalled {
                 self.status = "Saat uygulaması kurulu; eşitleme bekleniyor"
                 self.flush()
@@ -411,18 +419,21 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         guard isWatch else { return }
-        DispatchQueue.main.async { [weak self] in self?.accept(applicationContext) }
+        nonisolated(unsafe) let ctx = applicationContext
+        DispatchQueue.main.async { [weak self] in self?.accept(ctx) }
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
         if isWatch {
             WatchDiagnostics.log(session.isReachable ? "telefon erişilebilir" : "telefon erişilemiyor")
         }
-        DispatchQueue.main.async { [weak self] in self?.reachable = session.isReachable }
+        let reachable = session.isReachable
+        DispatchQueue.main.async { [weak self] in self?.reachable = reachable }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                  replyHandler: @escaping ([String: Any]) -> Void) {
+        nonisolated(unsafe) let replyHandler = replyHandler
         if message["type"] as? String == "refresh" {
             guard !isWatch else {
                 replyHandler(["type": "refreshUnavailable"])

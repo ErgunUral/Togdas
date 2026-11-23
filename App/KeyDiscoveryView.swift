@@ -12,7 +12,7 @@ import SwiftUI
 /// Parite (Android `Q4`): tarama penceresi 12 sn; hiçbir araç komutu
 /// gönderilmez; kanıtsız cihazlar "Elendi" metniyle görünmez yerine
 /// yalnız geçerli adaylar listelenir.
-final class KeyDiscoveryScanner: NSObject, ObservableObject, CBCentralManagerDelegate {
+final class KeyDiscoveryScanner: NSObject, ObservableObject, CBCentralManagerDelegate, @unchecked Sendable {
     /// Araç servisinin BLE servis UUID'si (`BleConnection` ile aynı).
     private let serviceUUID = CBUUID(string: "f0002412-0451-4000-b000-000000000000")
 

@@ -22,11 +22,11 @@ final class BluetoothDiscovery: NSObject, ObservableObject, CBCentralManagerDele
     private var central: CBCentralManager?
     private var requested = false
     private var timeout: Timer?
-    static let service = CBUUID(string: "f0002412-0451-4000-b000-000000000000")
-    private static let command = CBUUID(string: "f0002413-0451-4000-b000-000000000000")
-    private static let telemetry = CBUUID(string: "f0002415-0451-4000-b000-000000000000")
-    private static let timeService = CBUUID(string: "1805")
-    private static let time = CBUUID(string: "2A2B")
+    nonisolated(unsafe) static let service = CBUUID(string: "f0002412-0451-4000-b000-000000000000")
+    nonisolated(unsafe) private static let command = CBUUID(string: "f0002413-0451-4000-b000-000000000000")
+    nonisolated(unsafe) private static let telemetry = CBUUID(string: "f0002415-0451-4000-b000-000000000000")
+    nonisolated(unsafe) private static let timeService = CBUUID(string: "1805")
+    nonisolated(unsafe) private static let time = CBUUID(string: "2A2B")
 
     func start() {
         guard activeDeviceID == nil else { return }

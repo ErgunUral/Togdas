@@ -10,7 +10,7 @@ private func bleLog(_ message: String) {
 /// BLE taşıma + dijital anahtar el sıkışması.
 /// Paket biçimleri Garajm/BleProtocol.kt ile aynıdır. Komutlar ancak araç kimliği
 /// doğrulandıktan (READY) sonra gönderilir.
-final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate {
+final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @unchecked Sendable {
     enum State {
         case disconnected, connecting, discovering, certificate, challenge, authenticated, ready, failed(BLEIssue)
     }

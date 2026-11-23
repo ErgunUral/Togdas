@@ -63,7 +63,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private var fillerRetryUsed = false
     private var fillerRestartTask: Task<Void, Never>?
     private var bufferCounter = VoiceBufferCounter()
-    private var audioObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var audioObservers: [NSObjectProtocol] = []
 
     /// "Evet", "tamam" gibi kısa onay sözleri komut değildir; tek kez yeniden dinlenir.
     private static let fillerPhrases: Set<String> = [

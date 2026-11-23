@@ -8,11 +8,11 @@ import Foundation
 /// bu ayın önbelleğe alınmış gerçek şarj harcamasını okur; veri yoksa tahmin
 /// üretmez. Yazma niyetleri `CarShortcuts.swift` içindedir.
 struct VehicleStatusIntent: AppIntent {
-    static var title: LocalizedStringResource = "Araç durumu"
-    static var description = IntentDescription(
+    static let title: LocalizedStringResource = "Araç durumu"
+    static let description = IntentDescription(
         "Pil, menzil ve kilit durumunu salt okunur gösterir; hiçbir komut göndermez."
     )
-    static var openAppWhenRun: Bool = false
+    static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let snapshot = VehicleWidgetSnapshotStore.load() else {
@@ -39,11 +39,11 @@ struct VehicleStatusIntent: AppIntent {
 }
 
 struct ChargingSpendIntent: AppIntent {
-    static var title: LocalizedStringResource = "Bu ay şarj harcamam"
-    static var description = IntentDescription(
+    static let title: LocalizedStringResource = "Bu ay şarj harcamam"
+    static let description = IntentDescription(
         "Bu ayın gerçek şarj harcamasını ve varsa bütçe durumunu salt okunur söyler."
     )
-    static var openAppWhenRun: Bool = false
+    static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let vin = GaragePreferences().selectedVin else {

@@ -762,7 +762,7 @@ struct WatchGarageView: View {
 /// - Oturum çalma bitince kapatılır: saatteki diğer sesler kesilmez ve
 ///   ses oturumu açık kalmaz (eskiden `setActive(false)` hiç çağrılmıyordu).
 enum WatchChime {
-    private static var player: AVAudioPlayer?
+    nonisolated(unsafe) private static var player: AVAudioPlayer?
 
     @discardableResult
     static func play(_ tone: WatchSoundPolicy.Tone) -> Bool {

@@ -1,61 +1,58 @@
 import AppIntents
-import SwiftUI
+import UIKit
 
 /// Siri/Shortcuts ile tetiklenen araç komutları. Komutlar uygulama içi BLE
 /// hattına URL üzerinden iletilir; READY ve taze telemetri koşulu yine geçerlidir.
-private func openShortcut(_ action: ShortcutAction, openURL: OpenURLAction) async {
+@MainActor
+private func openShortcut(_ action: ShortcutAction) async {
     guard let url = ShortcutLink.url(for: action) else { return }
-    await openURL(url)
+    _ = await UIApplication.shared.open(url)
 }
 
 struct LockCarIntent: AppIntent {
-    static var title: LocalizedStringResource = "Arabamı kilitle"
-    static var description = IntentDescription("Toqdas ile aracı kilitler.")
-    static var openAppWhenRun: Bool = true
+    static let title: LocalizedStringResource = "Arabamı kilitle"
+    static let description = IntentDescription("Toqdas ile aracı kilitler.")
+    static let openAppWhenRun: Bool = true
 
-    @Environment(\.openURL) private var openURL
-
+    @MainActor
     func perform() async throws -> some IntentResult {
-        await openShortcut(.lock, openURL: openURL)
+        await openShortcut(.lock)
         return .result()
     }
 }
 
 struct UnlockCarIntent: AppIntent {
-    static var title: LocalizedStringResource = "Arabamı aç"
-    static var description = IntentDescription("Toqdas ile aracın kilidini açar.")
-    static var openAppWhenRun: Bool = true
+    static let title: LocalizedStringResource = "Arabamı aç"
+    static let description = IntentDescription("Toqdas ile aracın kilidini açar.")
+    static let openAppWhenRun: Bool = true
 
-    @Environment(\.openURL) private var openURL
-
+    @MainActor
     func perform() async throws -> some IntentResult {
-        await openShortcut(.unlock, openURL: openURL)
+        await openShortcut(.unlock)
         return .result()
     }
 }
 
 struct TrunkOpenIntent: AppIntent {
-    static var title: LocalizedStringResource = "Bagajı aç"
-    static var description = IntentDescription("Toqdas ile bagajı açar.")
-    static var openAppWhenRun: Bool = true
+    static let title: LocalizedStringResource = "Bagajı aç"
+    static let description = IntentDescription("Toqdas ile bagajı açar.")
+    static let openAppWhenRun: Bool = true
 
-    @Environment(\.openURL) private var openURL
-
+    @MainActor
     func perform() async throws -> some IntentResult {
-        await openShortcut(.trunkOpen, openURL: openURL)
+        await openShortcut(.trunkOpen)
         return .result()
     }
 }
 
 struct TrunkCloseIntent: AppIntent {
-    static var title: LocalizedStringResource = "Bagajı kapat"
-    static var description = IntentDescription("Toqdas ile bagajı kapatır.")
-    static var openAppWhenRun: Bool = true
+    static let title: LocalizedStringResource = "Bagajı kapat"
+    static let description = IntentDescription("Toqdas ile bagajı kapatır.")
+    static let openAppWhenRun: Bool = true
 
-    @Environment(\.openURL) private var openURL
-
+    @MainActor
     func perform() async throws -> some IntentResult {
-        await openShortcut(.trunkClose, openURL: openURL)
+        await openShortcut(.trunkClose)
         return .result()
     }
 }
