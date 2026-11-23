@@ -13,6 +13,7 @@
 | F-AUTH-02 | Session store | `LoginView` | `hasSession()` | `SessionStore` | — |
 | F-VEH-01 | Araç listesi | `GarageView` | `vehicles()` | `GarageModel` | — |
 | F-VEH-02 | Araç seçimi | `GarageView` header | — | `GarageModel.select()` | — |
+| F-VEH-05 | Araç fotoğrafı | `DashboardView`/`VehicleVisualCard` | — (yerel store) | `VehiclePhotoStore` (planlı) | `VehiclePhotoStoreTests` (planlı) |
 | F-DASH-01 | Tab yapısı | `DashboardView` | — | — | `ToqdasFlowTests` |
 | F-DASH-02 | Status hero | `DashboardView` | `details()` | `LastSeenSummary` | — |
 | F-DASH-04 | Hızlı işlemler | `DashboardView` | — | `BLECommandPolicy` | `BLECommandPolicyTests` |
@@ -131,7 +132,7 @@
 |---|---|---|
 | `LoginView` | F-AUTH-01..04 | Root (signed-out) |
 | `GarageView` | F-VEH-01, F-VEH-02, F-VEH-04 | Root (signed-in) |
-| `DashboardView` | F-DASH-01..05, F-LOCK-01..04, F-PROX-01..10, F-CLIM-01..03, F-CHG-01..04, F-SET-01..04 | Root (vehicle seçili) |
+| `DashboardView` | F-DASH-01..05, F-VEH-05, F-LOCK-01..04, F-PROX-01..10, F-CLIM-01..03, F-CHG-01..04, F-SET-01..04 | Root (vehicle seçili) |
 | `CommandView` | F-LOCK-05, F-BLE-03, F-BLE-07, F-KEY-03, F-KEY-05, F-DIAG-01 | Sheet |
 | `QuickStartView` | F-DRV-02 | Sheet |
 | `VoiceSheet` | F-VOICE-01..04 | Sheet |
@@ -153,6 +154,7 @@
 
 | Madde | Açıklama | Öncelik |
 |---|---|---|
+| F-VEH-05 Araç fotoğrafı | VIN başına yerel fotoğraf seç/göster/kaldır; PhotosPicker + VehiclePhotoStore + testler planlandı | Orta |
 | App birim test hedefi | DashboardView/CommandView için Xcode GUI test target'ı yok | Orta |
 | Android F0 saha doğrulaması | Bağlı Android telefon gerekli | Yüksek |
 | iOS proximity saha doğrulaması | Yeni eşikler/debounce ile araç başında test | Yüksek |

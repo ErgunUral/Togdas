@@ -9,6 +9,7 @@ extension DashboardView {
         VStack(spacing: blockSpacing) {
             bleSecurityBanner
             statusHero
+            vehiclePhotoCard
             prioritiesSection
             quickActions
             lastCommandCard
@@ -24,6 +25,16 @@ extension DashboardView {
 
     var blockSpacing: CGFloat {
         compactDensity ? DSSpace.xs : DSSpace.md
+    }
+
+    var vehiclePhotoCard: some View {
+        VehiclePhotoCard(
+            image: vehiclePhoto,
+            isBusy: vehiclePhotoBusy,
+            onPick: handleVehiclePhotoPick,
+            onRemove: removeVehiclePhoto
+        )
+        .task(id: vehicle.vin) { loadVehiclePhoto() }
     }
 
     // MARK: - Durum şeridi

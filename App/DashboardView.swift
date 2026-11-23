@@ -77,6 +77,8 @@ struct DashboardView: View {
     @StateObject var proximity: ProximityViewModel
     @StateObject var climate: ClimateViewModel
     @StateObject var vm: DashboardViewModel
+    @State var vehiclePhoto: UIImage?
+    @State var vehiclePhotoBusy = false
 
     init(model: GarageModel, vehicle: Vehicle) {
         self.model = model

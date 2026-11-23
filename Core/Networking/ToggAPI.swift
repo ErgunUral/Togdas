@@ -260,7 +260,8 @@ final class ToggAPI: ToggAPIClient {
     }
 
     func vehicles() async throws -> [Vehicle] {
-        try Vehicle.parse(await get("/vin-manage/api/v1/Vin/retrieveOwnerAndFriendVins"))
+        let data = try await get("/vin-manage/api/v1/Vin/retrieveOwnerAndFriendVins")
+        return try Vehicle.parse(data)
     }
 
     func details(for vehicle: Vehicle) async throws -> String {

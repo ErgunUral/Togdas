@@ -24,6 +24,7 @@
 | F-VEH-02 | Araç seçimi | Header selector, `selectedVin` kalıcılığı | Must | F-VEH-01 | ✅ |
 | F-VEH-03 | Araç detay | VIN, model, plaka, erişim seviyesi | Should | F-VEH-01 | ✅ |
 | F-VEH-04 | Boş garaj | Araç yokken empty state + yenile | Should | F-VEH-01 | ✅ |
+| F-VEH-05 | Araç fotoğrafı | VIN başına yerel fotoğraf seç/göster/kaldır | Should | F-VEH-02 | ⬜ |
 
 ## 3. Dashboard
 
@@ -152,13 +153,63 @@
 | F-DIAG-02 | Hata banner'ı | Kullanıcıya yönelik hata mesajları | Must | — | ✅ |
 | F-DIAG-03 | E2E harness | Debug smoke test (UI test bayrakları) | Could | — | ✅ |
 
+## 16. Araç fotoğrafı (F-VEH-05)
+
+### Epic
+- **EPIC-VPH-01:** Kullanıcı, seçili aracına kendi fotoğrafını ekleyip dashboard'da görebilsin.
+
+### User stories
+
+| ID | Story | Öncelik | Tahmin |
+|---|---|---|---|
+| US-VPH-01 | Araç sahibi olarak, galerimden seçtiğim fotoğrafı aracıma atamak istiyorum; böylece dashboard'da aracımı tanırım. | Should | S |
+| US-VPH-02 | Araç sahibi olarak, atadığım fotoğrafı dashboard/araç kartında görmek istiyorum. | Should | S |
+| US-VPH-03 | Araç sahibi olarak, atadığım fotoğrafı kaldırıp varsayılan görsele dönmek istiyorum. | Could | S |
+| US-VPH-04 | Birden fazla aracım varsa, her aracın fotoğrafı kendi VIN'ine bağlı kalmalı. | Should | S |
+
+### Kabul kriterleri (Given/When/Then)
+
+| ID | Story | Given | When | Then | Test türü |
+|---|---|---|---|---|---|
+| AC-VPH-01 | US-VPH-01 | Kullanıcı signed-in, bir araç seçili | "Araç fotoğrafı seç" aksiyonunu tetikler ve PhotosPicker'dan görsel seçer | Fotoğraf VIN'e bağlı kaydedilir, kartta görünür, başarı geri bildirimi verilir | Unit + UI |
+| AC-VPH-02 | US-VPH-01 | Kullanıcı fotoğraf seçimini iptal eder | Picker kapatılır | Mevcut fotoğraf/değişiklik yok, hata yok | UI |
+| AC-VPH-03 | US-VPH-02 | VIN için kayıtlı fotoğraf var | Dashboard vehicle tab açılır | VehicleVisualCard/hero alanında kayıtlı fotoğraf gösterilir | UI/Snapshot |
+| AC-VPH-04 | US-VPH-02 | VIN için kayıtlı fotoğraf yok | Dashboard vehicle tab açılır | Mevcut varsayılan görsel/placeholder korunur; boş kırık alan yok | UI |
+| AC-VPH-05 | US-VPH-03 | VIN için kayıtlı fotoğraf var | Kullanıcı "Fotoğrafı kaldır" der | Fotoğraf store'dan silinir, varsayılan görsele dönülür | Unit + UI |
+| AC-VPH-06 | US-VPH-04 | Kullanıcı A aracına fotoğraf atadı, B aracına atamadı | Araç seçici ile B'ye geçer | B'de varsayılan görünür; A'ya dönünce A'nın fotoğrafı görünür | Unit |
+| AC-VPH-07 | US-VPH-01 | Fotoğraf yüklenemiyor/bozuk veri | Seçim sonrası kayıt başarısız | Kullanıcıya yerelleştirilmiş hata gösterilir; eski fotoğraf korunur | Unit |
+| AC-VPH-08 | US-VPH-01 | Erişilebilirlik açık | Fotoğraf butonu/alanı VoiceOver ile odaklanır | "Araç fotoğrafı ekle/değiştir/kaldır" etiketi ve durum okunur | Manual/UIA11y |
+
+### Teknik tasarım (öneri)
+- **Depolama:** VIN başına yerel dosya (Application Support/vehicle-photos/<vin>.jpg) veya UserDefaults dışı dosya store; metadata için küçük store. PII/VIN loglanmaz.
+- **Seçim:** SwiftUI `PhotosPicker` (iOS 16+) — ek fotoğraf izni istemi gerektirmez.
+- **Model/UI:** `VehicleVisualCard` veya yeni `VehiclePhotoCard` bileşeni; `DashboardView` vehicle tab'ına entegre.
+- **State:** loading/success/empty/error; büyük görselde downscale/compression.
+
+### Bağımlılıklar
+- F-VEH-02 (seçili araç/VIN)
+- F-DASH-01 (vehicle tab)
+
+### Riskler
+- **R1:** Büyük fotoğraflar bellek/disk kullanımı — downscale+JPEG sıkıştırma gerekli.
+- **R2:** VIN dosya adında kullanılırsa path sanitizasyonu gerekli.
+- **R3:** Eski cihazlarda PhotosPicker davranışı — iOS 16+ hedefiyle uyumlu doğrulanmalı.
+
+### Definition of Done
+- [ ] AC-VPH-01..08 karşılandı.
+- [ ] Birim testler eklendi (store, VIN izolasyonu, hata yolu).
+- [ ] Xcode build yeşil, mevcut testler kırılmıyor.
+- [ ] VoiceOver etiketi/durumu doğrulandı.
+- [ ] PII/VIN loglanmıyor.
+- [ ] Specs/traceability güncellendi.
+
 ---
 
 ## Özet
 
-- **Toplam feature:** 62
-- **Must:** 24, **Should:** 26, **Could:** 12
-- **Tamamlanan:** 62/62 (1.0.0 build 2)
-- **Bekleyen:** Android F0 araç doğrulaması, iOS proximity saha doğrulaması
+- **Toplam feature:** 63
+- **Must:** 24, **Should:** 27, **Could:** 12
+- **Tamamlanan:** 62/63 (1.0.0 build 2)
+- **Bekleyen:** F-VEH-05 Araç fotoğrafı, Android F0 araç doğrulaması, iOS proximity saha doğrulaması
 EOF
 echo "written"

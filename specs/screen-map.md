@@ -63,6 +63,7 @@ ToqdasApp (@main)
 | DashboardView | `App/DashboardView.swift` | Ana dashboard (4 tab) |
 | DashboardHeader | `App/Dashboard/DashboardHeader.swift` | Araç seçici, durum özeti |
 | VehicleVisualCard | `App/Dashboard/VehicleVisualCard.swift` | Araç görseli + kilit durumu |
+| VehiclePhotoPicker (planlı) | `App/Dashboard/VehiclePhoto*` | VIN başına yerel araç fotoğrafı seç/kaldır (F-VEH-05) |
 | VehicleHealthCard | `App/Dashboard/VehicleHealthCard.swift` | Sağlık metrikleri |
 | ClimateCard | `App/Dashboard/ClimateCard.swift` | Klima kontrolü |
 | PremiumControlsSection | `App/Dashboard/PremiumControlsSection.swift` | Hızlı işlem butonları |
@@ -158,6 +159,14 @@ CommandView → paylaşım daveti → ToggAPI.acceptSharedKeyInvitation()
 ```
 QuickStartView → driveAuthorize() (kod 14) → 30 sn pencere
   → araç Start/Stop → hazır modu (powerState == 4)
+```
+
+### H. Araç fotoğrafı (F-VEH-05, planlı)
+```
+DashboardView (vehicle tab) → VehicleVisualCard/hero → "Fotoğraf ekle/değiştir"
+  → PhotosPicker (iOS 16+, izin istemez) → downscale/compress
+  → VehiclePhotoStore (VIN başına yerel dosya) → UI güncelle
+  → "Kaldır" → store sil → varsayılan görsel
 ```
 
 ---

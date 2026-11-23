@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */; };
+		038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */; };
+		21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */; };
 		7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */; };
 		F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */; };
 		0062635A8B24E32231FAE0F0 /* Core/EnergyPricing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDCAC4C8F3596E99B43B8E6 /* Core/EnergyPricing.swift */; };
@@ -328,6 +331,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
+		82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "VehiclePhotoCard.swift"; path = "App/Dashboard/VehiclePhotoCard.swift"; sourceTree = "<group>"; };
+		CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "VehiclePhotoStore.swift"; path = "Core/VehiclePhotoStore.swift"; sourceTree = "<group>"; };
 		D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardViewModel.swift"; path = "App/DashboardViewModel.swift"; sourceTree = "<group>"; };
 		BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "ClimateViewModel.swift"; path = "App/ClimateViewModel.swift"; sourceTree = "<group>"; };
 		02AC29F97B99B77107E2C112 /* GRPCProto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GRPCProto.swift; path = Core/GRPCProto.swift; sourceTree = "<group>"; };
@@ -625,6 +631,7 @@
 				6E7F8A9B0C1D2E3F4A5B6C7D /* StorageKeys.swift */,
 				9D0E1F2A3B4C5D6E7F8A9B0C /* DashboardHeader.swift */,
 				AE1F2A3B4C5D6E7F8A9B0C1D /* VehicleVisualCard.swift */,
+				82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */, 
 				BF2A3B4C5D6E7F8A9B0C1D2E /* QuickActionButton.swift */,
 				C03B4C5D6E7F8A9B0C1D2E3F /* PremiumControlsSection.swift */,
 				D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */,
@@ -647,6 +654,7 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */, 
 				0D653CD436674487B901E551 /* DashboardView+Commands.swift */,
 				7612A260246D443E828B3274 /* DashboardView+Proximity.swift */,
 				59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */,
@@ -672,6 +680,7 @@
 				02AC29F97B99B77107E2C112 /* GRPCProto.swift */,
 				266AF5BEEDC756597FF5C07D /* PhoneKeyStore.swift */,
 				8CC9E78D87168C951A60BEB0 /* ProtocolModels.swift */,
+				CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */, 
 				84CB7A88A6525A18CF92F242 /* ProximityAutomation.swift */,
 				2FA11CF63088BBE37B16DB9B /* VoiceIntent.swift */,
 				61B0937BFEE69314B58DD6FD /* BluetoothDiscovery.swift */,
@@ -1125,6 +1134,7 @@
 				E7F8091A2B3C4D5E6F7081B2 /* ChargingSessionTracker.swift in Sources */,
 				A2B3C4D5E6F708192021B2 /* NoticeThrottle.swift in Sources */,
 				4FBCCB8EB4D6B9AE4F5EC73E /* ProtocolModels.swift in Sources */,
+				21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */, 
 				5CD83876C4AF566D7FDFF887 /* ProximityAutomation.swift in Sources */,
 				F0370C47E8BC908E55A8CD79 /* VoiceIntent.swift in Sources */,
 				C614A7D049EC7F0F9A9AB2D7 /* BluetoothDiscovery.swift in Sources */,
@@ -1185,6 +1195,7 @@
 				7F8A9B0C1D2E3F4A5B6C7D8E /* StorageKeys.swift in Sources */,
 				0D1E2F3A4B5C6D7E8F9A0B1C /* DashboardHeader.swift in Sources */,
 				1E2F3A4B5C6D7E8F9A0B1C2D /* VehicleVisualCard.swift in Sources */,
+				038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */, 
 				2F3A4B5C6D7E8F9A0B1C2D3E /* QuickActionButton.swift in Sources */,
 				3A4B5C6D7E8F9A0B1C2D3E4F /* PremiumControlsSection.swift in Sources */,
 				4B5C6D7E8F9A0B1C2D3E4F5A /* ClimateCard.swift in Sources */,
@@ -1196,6 +1207,7 @@
 				204E8BAA0F4896339DCED951 /* CommandView.swift in Sources */,
 				A698B0565F64FB462C00F9EF /* DashboardTheme.swift in Sources */,
 				9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */,
+				21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */,
 				ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */,
 				A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */,
 				F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */,
@@ -1207,6 +1219,7 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */, 
 				8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */,
 				0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */,
 				76BB05F5B38542329F951D4C /* DashboardView+Proximity.swift in Sources */,
