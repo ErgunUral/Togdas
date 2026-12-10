@@ -43,6 +43,22 @@ struct WatchSnapshot: Codable {
     let chargingActive: Bool?
     let chargingTargetPercent: Int?
     let chargingStartedAt: TimeInterval?
+    /// W5.1 komplikasyon alanları (hepsi opsiyonel; eski snapshot uyumlu).
+    /// Son 15 dk'lık gözlemlenen şarj hızı (%/dk); ölçülemediyse nil.
+    let chargingRatePerMinute: Double?
+    /// En düşük lastik basıncı ve konumu ("Sol Arka"); veri yoksa nil.
+    let tireMinPSI: Double?
+    let tireMinPosition: String?
+    /// Kullanıcı eşiğine göre iPhone'da hesaplanan düzey: "low" / "critical";
+    /// eşik üstü nil (saat eşiği tahmin etmez).
+    let tireMinSeverity: String?
+    /// En yakın bitmemiş bakım: başlık + hedef km (kalan km saatte
+    /// kilometreden hesaplanır; gecikme negatif kalan olarak görünür).
+    let maintenanceTitle: String?
+    let maintenanceDueKM: Double?
+    /// Klima: yalnız sunucudan **doğrulanmış** durum (ack uygulandı değil).
+    let climateOn: Bool?
+    let climateStatusAt: TimeInterval?
 
     private enum CodingKeys: String, CodingKey {
         case vin, vehicleName, locked, doorCount, openDoors, trunkAjar, powerState
@@ -52,6 +68,8 @@ struct WatchSnapshot: Codable {
         case recovering, lastCommandText
         case lastSeenText, sessionQualityText
         case chargingActive, chargingTargetPercent, chargingStartedAt
+        case chargingRatePerMinute, tireMinPSI, tireMinPosition, tireMinSeverity
+        case maintenanceTitle, maintenanceDueKM, climateOn, climateStatusAt
     }
 
     init(vin: String, vehicleName: String, locked: Bool?, doorCount: Int, openDoors: Int,
@@ -64,7 +82,20 @@ struct WatchSnapshot: Codable {
          recovering: Bool? = nil, lastCommandText: String? = nil,
          lastSeenText: String? = nil, sessionQualityText: String? = nil,
          chargingActive: Bool? = nil, chargingTargetPercent: Int? = nil,
-         chargingStartedAt: TimeInterval? = nil) {
+         chargingStartedAt: TimeInterval? = nil,
+         chargingRatePerMinute: Double? = nil,
+         tireMinPSI: Double? = nil, tireMinPosition: String? = nil,
+         tireMinSeverity: String? = nil,
+         maintenanceTitle: String? = nil, maintenanceDueKM: Double? = nil,
+         climateOn: Bool? = nil, climateStatusAt: TimeInterval? = nil) {
+        self.chargingRatePerMinute = chargingRatePerMinute
+        self.tireMinPSI = tireMinPSI
+        self.tireMinPosition = tireMinPosition
+        self.tireMinSeverity = tireMinSeverity
+        self.maintenanceTitle = maintenanceTitle
+        self.maintenanceDueKM = maintenanceDueKM
+        self.climateOn = climateOn
+        self.climateStatusAt = climateStatusAt
         self.vin = vin
         self.vehicleName = vehicleName
         self.locked = locked
@@ -120,6 +151,14 @@ struct WatchSnapshot: Codable {
         chargingActive = try c.decodeIfPresent(Bool.self, forKey: .chargingActive)
         chargingTargetPercent = try c.decodeIfPresent(Int.self, forKey: .chargingTargetPercent)
         chargingStartedAt = try c.decodeIfPresent(TimeInterval.self, forKey: .chargingStartedAt)
+        chargingRatePerMinute = try c.decodeIfPresent(Double.self, forKey: .chargingRatePerMinute)
+        tireMinPSI = try c.decodeIfPresent(Double.self, forKey: .tireMinPSI)
+        tireMinPosition = try c.decodeIfPresent(String.self, forKey: .tireMinPosition)
+        tireMinSeverity = try c.decodeIfPresent(String.self, forKey: .tireMinSeverity)
+        maintenanceTitle = try c.decodeIfPresent(String.self, forKey: .maintenanceTitle)
+        maintenanceDueKM = try c.decodeIfPresent(Double.self, forKey: .maintenanceDueKM)
+        climateOn = try c.decodeIfPresent(Bool.self, forKey: .climateOn)
+        climateStatusAt = try c.decodeIfPresent(TimeInterval.self, forKey: .climateStatusAt)
     }
 }
 
@@ -143,8 +182,16 @@ extension WatchSnapshot {
                       odometerKM: odometerKM, chargingState: chargingState,
                       proximityEnabled: proximityEnabled, recovering: recovering,
                       lastCommandText: lastCommandText,
+                      lastSeenText: lastSeenText,
+                      sessionQualityText: sessionQualityText,
                       chargingActive: chargingActive,
-                      chargingTargetPercent: chargingTargetPercent)
+                      chargingTargetPercent: chargingTargetPercent,
+                      chargingStartedAt: chargingStartedAt,
+                      chargingRatePerMinute: chargingRatePerMinute,
+                      tireMinPSI: tireMinPSI, tireMinPosition: tireMinPosition,
+                      tireMinSeverity: tireMinSeverity,
+                      maintenanceTitle: maintenanceTitle, maintenanceDueKM: maintenanceDueKM,
+                      climateOn: climateOn, climateStatusAt: climateStatusAt)
     }
 }
 
@@ -177,6 +224,13 @@ extension WatchSnapshot {
         parts.append(sessionQualityText ?? "n")
         parts.append(chargingActive.map { String($0) } ?? "n")
         parts.append(chargingTargetPercent.map { String($0) } ?? "n")
+        parts.append(chargingRatePerMinute.map { String(format: "%.3f", $0) } ?? "n")
+        parts.append(tireMinPSI.map { String($0) } ?? "n")
+        parts.append(tireMinPosition ?? "n")
+        parts.append(tireMinSeverity ?? "n")
+        parts.append(maintenanceTitle ?? "n")
+        parts.append(maintenanceDueKM.map { String($0) } ?? "n")
+        parts.append(climateOn.map { String($0) } ?? "n")
         return parts.joined(separator: "|")
     }
 

@@ -161,3 +161,308 @@ struct ComplicationPresentation: Equatable {
         return value
     }
 }
+
+// MARK: - Seçilebilir göstergeler (W5.1)
+
+/// "Toqdas Bilgi" komplikasyonunda kullanıcının seçtiği gösterge.
+/// `rawValue` App Intent parametresinde saklanır: **değiştirilmez**.
+enum ComplicationGauge: String, CaseIterable, Sendable {
+    case battery, auxiliary, range, charging, chargeFinish
+    case doors, insideTemperature, outsideTemperature, climate
+    case tire, maintenance, odometer
+    case lastCommand, link, proximity, lastSeen, sessionQuality
+
+    /// Halka/köşe altındaki kısa başlık.
+    var title: String {
+        switch self {
+        case .battery: return "Batarya"
+        case .auxiliary: return "12 V"
+        case .range: return "km"
+        case .charging: return "Şarj"
+        case .chargeFinish: return "Bitiş"
+        case .doors: return "Kapı"
+        case .insideTemperature: return "İç"
+        case .outsideTemperature: return "Dış"
+        case .climate: return "Klima"
+        case .tire: return "Lastik"
+        case .maintenance: return "Bakım"
+        case .odometer: return "Km"
+        case .lastCommand: return "Komut"
+        case .link: return "Bağlantı"
+        case .proximity: return "Yakınlık"
+        case .lastSeen: return "Görülme"
+        case .sessionQuality: return "Oturum"
+        }
+    }
+
+    /// Kadran düzenleyicisindeki seçenek adı.
+    var menuTitle: String {
+        switch self {
+        case .battery: return "Batarya"
+        case .auxiliary: return "12 V akü"
+        case .range: return "Menzil"
+        case .charging: return "Şarj durumu"
+        case .chargeFinish: return "Şarj bitiş tahmini"
+        case .doors: return "Kapılar ve bagaj"
+        case .insideTemperature: return "İç sıcaklık"
+        case .outsideTemperature: return "Dış sıcaklık"
+        case .climate: return "Klima"
+        case .tire: return "En düşük lastik"
+        case .maintenance: return "Sonraki bakım"
+        case .odometer: return "Kilometre"
+        case .lastCommand: return "Son komut"
+        case .link: return "Bağlantı"
+        case .proximity: return "Yakınlık otomasyonu"
+        case .lastSeen: return "Son görülme"
+        case .sessionQuality: return "Bağlantı kalitesi"
+        }
+    }
+}
+
+/// Tek göstergenin çizim kararı. `fraction` nil ise halka çizilmez,
+/// `symbol` gösterilir; asla %0 sahtesi yapılmaz.
+struct ComplicationTile: Equatable {
+    let title: String
+    /// Dar alan değeri: "%75", "14°", "Kapalı", "2 açık", "—".
+    let valueText: String
+    /// Geniş alan (dikdörtgen/satır içi) metni.
+    let detailText: String
+    let fraction: Double?
+    let tone: VisualTone
+    /// Halka yokken gösterilecek SF Symbol adı.
+    let symbol: String
+}
+
+extension ComplicationPresentation {
+    /// Klima durumu bu süreden eskiyse "eski" sayılır (doğrulanmış okuma).
+    static let climateFreshness: TimeInterval = 1_800
+    /// Bakım: bu kadar km kala uyarı tonu (uygulamadaki kartla aynı).
+    static let maintenanceWarningKM: Double = 500
+
+    static func tile(_ gauge: ComplicationGauge, snapshot: WatchSnapshot?, now: Date,
+                     timeZone: TimeZone = .current) -> ComplicationTile {
+        let title = gauge.title
+        guard let s = snapshot else {
+            return ComplicationTile(title: title, valueText: "—", detailText: "\(gauge.menuTitle): bilgi yok",
+                                    fraction: nil, tone: .neutral, symbol: symbol(gauge))
+        }
+        let p = make(snapshot: s, now: now)
+        var t = rawTile(gauge, s: s, p: p, now: now, timeZone: timeZone)
+        // Eski veride değer gizlenmez ama ton uyarıya döner ve metin eskiyi söyler.
+        if p.isStale, gauge != .link {
+            t = ComplicationTile(title: t.title, valueText: t.valueText,
+                                 detailText: "\(t.detailText) · eski (\(ageText(from: Date(timeIntervalSince1970: s.updatedAt), now: now)))",
+                                 fraction: t.fraction, tone: t.valueText == "—" ? .neutral : .warning,
+                                 symbol: t.symbol)
+        }
+        return t
+    }
+
+    private static func symbol(_ gauge: ComplicationGauge) -> String {
+        switch gauge {
+        case .battery: return "battery.75percent"
+        case .auxiliary: return "minus.plus.batteryblock"
+        case .range: return "road.lanes"
+        case .charging: return "bolt.fill"
+        case .chargeFinish: return "clock"
+        case .doors: return "car.side"
+        case .insideTemperature, .outsideTemperature: return "thermometer.medium"
+        case .climate: return "fan"
+        case .tire: return "tirepressure"
+        case .maintenance: return "wrench.and.screwdriver"
+        case .odometer: return "gauge.with.dots.needle.33percent"
+        case .lastCommand: return "checkmark.seal"
+        case .link: return "antenna.radiowaves.left.and.right"
+        case .proximity: return "figure.walk"
+        case .lastSeen: return "eye"
+        case .sessionQuality: return "waveform"
+        }
+    }
+
+    private static func rawTile(_ g: ComplicationGauge, s: WatchSnapshot, p: ComplicationPresentation,
+                                now: Date, timeZone: TimeZone) -> ComplicationTile {
+        func make(_ value: String, _ detail: String, _ fraction: Double? = nil,
+                  _ tone: VisualTone = .positive) -> ComplicationTile {
+            ComplicationTile(title: g.title, valueText: value, detailText: detail,
+                             fraction: fraction, tone: value == "—" ? .neutral : tone, symbol: symbol(g))
+        }
+        switch g {
+        case .battery, .auxiliary, .range:
+            let metric: Metric = g == .battery ? .battery : (g == .auxiliary ? .auxiliary : .range)
+            let r = p.ring(metric)
+            let detail = g == .range
+                ? (r.valueText == "—" ? "Menzil —" : "Menzil \(r.valueText) km")
+                : "\(g.menuTitle) \(r.valueText)"
+            return ComplicationTile(title: g.title, valueText: r.valueText, detailText: detail,
+                                    fraction: r.fraction, tone: r.tone, symbol: symbol(g))
+
+        case .charging:
+            let battery = valid(s.batteryPercent)
+            guard p.isCharging else {
+                return make(battery == nil ? "—" : "Yok", "Şarj yok", nil, .neutral)
+            }
+            guard let battery else { return make("—", "Şarjda · yüzde bilinmiyor") }
+            let target = s.chargingTargetPercent.map(Double.init)
+            let fraction = target.map { min(1, battery / max(1, $0)) } ?? battery / 100
+            return make("%\(Int(battery.rounded()))",
+                        chargeText(battery: battery, target: s.chargingTargetPercent), fraction)
+
+        case .chargeFinish:
+            guard p.isCharging else { return make("—", "Şarj yok") }
+            guard let battery = valid(s.batteryPercent), let target = s.chargingTargetPercent else {
+                return make("—", "Hedef ya da yüzde bilinmiyor")
+            }
+            if battery >= Double(target) { return make("Hedef", "Hedefe ulaşıldı (%\(target))", 1) }
+            guard let rate = s.chargingRatePerMinute, rate.isFinite, rate > 0.02 else {
+                return make("—", "Hız ölçülüyor; tahmin yok")
+            }
+            let finish = Date(timeIntervalSince1970: s.updatedAt)
+                .addingTimeInterval((Double(target) - battery) / rate * 60)
+            let clock = clockText(finish, timeZone: timeZone)
+            return make(clock, "~\(clock)'ta %\(target) (tahmin)", min(1, battery / Double(target)))
+
+        case .doors:
+            guard s.doorCount > 0 || s.trunkAjar != nil else { return make("—", "Kapı durumu bilinmiyor") }
+            let trunkOpen = s.trunkAjar == true
+            let doors = s.doorCount > 0 ? s.openDoors : 0
+            if doors == 0 && !trunkOpen {
+                return make("Kapalı", s.doorCount > 0 ? "Kapılar ve bagaj kapalı" : "Bagaj kapalı", nil, .positive)
+            }
+            var parts: [String] = []
+            if doors > 0 { parts.append("\(doors) kapı açık") }
+            if trunkOpen { parts.append("bagaj açık") }
+            let value = doors > 0 ? "\(doors) açık" : "Bagaj"
+            return make(value, parts.joined(separator: " · ").capitalizedFirst, nil, .warning)
+
+        case .insideTemperature:
+            guard let c = finite(s.insideTemperatureC) else { return make("—", "İç sıcaklık —") }
+            return make("\(Int(c.rounded()))°", "İç \(decimal(c)) °C", nil, .positive)
+
+        case .outsideTemperature:
+            guard let c = finite(s.outsideTemperatureC) else { return make("—", "Dış sıcaklık —") }
+            let frost = c <= 3
+            return make("\(Int(c.rounded()))°", frost ? "Dış \(decimal(c)) °C · don riski" : "Dış \(decimal(c)) °C",
+                        nil, frost ? .warning : .positive)
+
+        case .climate:
+            guard let on = s.climateOn, let at = s.climateStatusAt else {
+                return make("—", "Klima durumu doğrulanmadı")
+            }
+            let age = now.timeIntervalSince1970 - at
+            let when = ageText(from: Date(timeIntervalSince1970: at), now: now)
+            let state = on ? "Açık" : "Kapalı"
+            if age > climateFreshness {
+                return make(state, "Klima \(state.lowercased()) · \(when) önce doğrulandı (eski)", nil, .warning)
+            }
+            return make(state, "Klima \(state.lowercased()) · \(when == "az önce" ? "az önce" : when + " önce") doğrulandı",
+                        nil, on ? .positive : .neutral)
+
+        case .tire:
+            guard let psi = finite(s.tireMinPSI), psi > 0 else { return make("—", "Lastik basıncı —") }
+            let position = s.tireMinPosition ?? "En düşük"
+            let tone: VisualTone
+            let note: String
+            switch s.tireMinSeverity {
+            case "critical": tone = .negative; note = " · kritik"
+            case "low": tone = .warning; note = " · düşük"
+            default: tone = .positive; note = ""
+            }
+            return make("\(Int(psi.rounded()))", "\(position) \(Int(psi.rounded())) psi\(note)", nil, tone)
+
+        case .maintenance:
+            guard let due = finite(s.maintenanceDueKM) else { return make("—", "Planlı bakım yok") }
+            let name = s.maintenanceTitle ?? "Bakım"
+            guard let odo = finite(s.odometerKM) else { return make("—", "\(name) · km bilinmiyor") }
+            let remaining = due - odo
+            if remaining <= 0 {
+                return make("Gecikti", "\(name) · \(grouped(-remaining)) km geçti", nil, .negative)
+            }
+            return make(compactKM(remaining), "\(name) · \(grouped(remaining)) km kaldı", nil,
+                        remaining <= maintenanceWarningKM ? .warning : .positive)
+
+        case .odometer:
+            guard let odo = finite(s.odometerKM) else { return make("—", "Kilometre —") }
+            return make(compactKM(odo), "\(grouped(odo)) km", nil, .positive)
+
+        case .lastCommand:
+            guard let text = s.lastCommandText, !text.isEmpty else { return make("—", "Son komut yok") }
+            let lower = text.lowercased()
+            if lower.contains("doğrulanamadı") { return make("Belirsiz", text, nil, .warning) }
+            if lower.contains("doğrulandı") { return make("Doğrulandı", text, nil, .positive) }
+            return make("Bekliyor", text, nil, .neutral)
+
+        case .link:
+            if p.isStale { return make("Eski", "iPhone'dan veri gelmiyor · \(ageText(from: Date(timeIntervalSince1970: s.updatedAt), now: now))", nil, .warning) }
+            if s.ready { return make("Hazır", "Araç bağlı · komut hazır", nil, .positive) }
+            if s.recovering == true { return make("Bağlanıyor", "Yeniden bağlanıyor", nil, .warning) }
+            return make("Yok", s.bleState.isEmpty ? "Araç bağlı değil" : s.bleState, nil, .neutral)
+
+        case .proximity:
+            return make(s.proximityEnabled ? "Açık" : "Kapalı",
+                        "Yaklaşınca aç: \(s.proximityEnabled ? "açık" : "kapalı")", nil,
+                        s.proximityEnabled ? .positive : .neutral)
+
+        case .lastSeen:
+            guard let text = s.lastSeenText, !text.isEmpty else { return make("—", "Araç henüz görülmedi") }
+            let short = text.components(separatedBy: " · ").first?
+                .replacingOccurrences(of: " dakika önce", with: " dk")
+                .replacingOccurrences(of: " saat önce", with: " sa")
+                .replacingOccurrences(of: " gün önce", with: " gün") ?? text
+            return make(short, "Son görülme: \(text)", nil, .positive)
+
+        case .sessionQuality:
+            guard let text = s.sessionQualityText, !text.isEmpty else { return make("—", "Oturum kaydı yok") }
+            let numbers = text.components(separatedBy: " · ").compactMap { part -> Int? in
+                Int(part.components(separatedBy: " ").first ?? "")
+            }
+            guard numbers.count >= 2 else { return make("—", text, nil, .neutral) }
+            let (total, weak) = (numbers[0], numbers[1])
+            return make("\(weak)/\(total)", "\(text) (zayıf/toplam)", nil,
+                        weak * 2 > total ? .warning : .positive)
+        }
+    }
+
+    // MARK: Biçim yardımcıları
+
+    private static func finite(_ v: Double?) -> Double? {
+        guard let v, v.isFinite else { return nil }
+        return v
+    }
+
+    /// "14,1" — tek ondalık, Türkçe virgül.
+    static func decimal(_ v: Double) -> String {
+        String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// "27.942" — Türkçe binlik ayırıcı.
+    static func grouped(_ v: Double) -> String {
+        let n = Int(v.rounded())
+        let digits = String(abs(n))
+        var out = ""
+        for (i, ch) in digits.reversed().enumerated() {
+            if i > 0 && i % 3 == 0 { out.append(".") }
+            out.append(ch)
+        }
+        return (n < 0 ? "-" : "") + String(out.reversed())
+    }
+
+    /// Dar alan: 1.000 altı tam sayı, üstü "2,1b" / "27,9b".
+    static func compactKM(_ v: Double) -> String {
+        guard v >= 1_000 else { return "\(Int(v.rounded()))" }
+        return decimal(v / 1_000) + "b"
+    }
+
+    static func clockText(_ date: Date, timeZone: TimeZone) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+}
+
+private extension String {
+    var capitalizedFirst: String {
+        guard let first else { return self }
+        return first.uppercased() + dropFirst()
+    }
+}

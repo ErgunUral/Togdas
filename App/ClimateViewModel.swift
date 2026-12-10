@@ -137,6 +137,7 @@ final class ClimateViewModel: ObservableObject {
             isKnown = true
             statusAt = Date()
             applyVerified(status.active)
+            model.noteClimateVerified(vin: vin, on: status.active)
             let temperature = status.temperature.map { String($0) } ?? "unknown"
             appLog("[CLIMATE] status active=\(status.active) temperature=\(temperature) known=\(isKnown) fresh=\(statusFresh)")
             // Araçtan gelen hedef yalnızca kullanıcının kayıtlı tercihi YOKKEN
@@ -217,6 +218,7 @@ final class ClimateViewModel: ObservableObject {
                 isKnown = true
                 statusAt = Date()
                 applyVerified(confirmed.active)
+                model.noteClimateVerified(vin: vin, on: confirmed.active)
                 appLog("[CLIMATE] verify active=\(confirmed.active) temperature=\(confirmed.temperature.map { String($0) } ?? "unknown") desired=\(desired)")
                 if confirmed.active == desired {
                     note = desired ? "Klima açıldı." : "Klima kapatıldı."
@@ -270,6 +272,7 @@ final class ClimateViewModel: ObservableObject {
             isKnown = true
             statusAt = Date()
             applyVerified(confirmed.active)
+            model.noteClimateVerified(vin: vin, on: confirmed.active)
             switch confirmed.temperature {
             case .some(let value) where abs(value - targetTemperature) < 0.25:
                 appLog("[CLIMATE] temperature applied target=\(temperatureText) reported=\(value)")

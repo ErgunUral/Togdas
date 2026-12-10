@@ -35,4 +35,20 @@ enum WatchComplicationStore {
     static func clear() {
         defaults?.removeObject(forKey: snapshotKey)
     }
+
+    // MARK: - Komplikasyon tanısı
+
+    /// Widget eklentisinin gerçekten çalışıp çalışmadığını kanıtlamak için
+    /// halka tampon (son 20 satır). VIN/değer yazılmaz: yalnız olay, aile ve
+    /// "veri var/yok". Okuma: saat app group plist'i.
+    static let diagnosticsKey = "toqdas.watch.widget.diag.v1"
+    static let diagnosticsLimit = 20
+
+    static func logWidget(_ message: String, now: Date = Date()) {
+        guard let defaults else { return }
+        var lines = defaults.stringArray(forKey: diagnosticsKey) ?? []
+        lines.append("\(Int(now.timeIntervalSince1970)) · \(message)")
+        if lines.count > diagnosticsLimit { lines.removeFirst(lines.count - diagnosticsLimit) }
+        defaults.set(lines, forKey: diagnosticsKey)
+    }
 }

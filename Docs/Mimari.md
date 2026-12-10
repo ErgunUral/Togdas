@@ -1066,6 +1066,25 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   saat widget hedefine eklendi. Cihazda (Ultra 2) kadran doğrulaması
   bekliyor.
 
+- **W5.1 · Komplikasyon genişletme (2026-12-11, 738 test):** Cihazda
+  "Please adopt containerBackground API" görüldü → tüm widget'lara saydam
+  `containerBackground` (watchOS 10+ zorunlu). Yeni **"Toqdas Bilgi"**
+  (`AppIntentConfiguration`, `ToqdasGaugeIntent`): 17 gösterge
+  (`ComplicationGauge`, rawValue intent'te saklanır — değiştirilmez),
+  watchOS düzenleyicisinde `recommendations()` ile her biri ayrı seçenek.
+  Halka altında başlık; Kilit dikdörtgeninde "TOQDAS" + 12 V satırı.
+  `ComplicationPresentation.tile` (17 test): kapı/bagaj, iç/dış sıcaklık
+  (≤3 °C don), şarj (hedefe göre halka), bitiş tahmini (hız >%0,02/dk
+  yoksa "—"), klima (yalnız sunucu doğrulaması, 30 dk sonra eski), en
+  düşük lastik (düzey iPhone'da kullanıcı eşiğiyle), bakım (500 km uyarı,
+  gecikme), km, son komut (doğrulandı/belirsiz/bekliyor), bağlantı,
+  yakınlık, son görülme, oturum kalitesi. `WatchSnapshot`'a 9 opsiyonel
+  alan (eski yük uyumlu); `complicationCopy` artık lastSeen/sessionQuality
+  da taşır. iPhone: `GarageModel.noteClimateVerified` (ClimateViewModel'in
+  3 doğrulanmış okumasından), bulut lastikleri `cloud.tires`. Eski tek
+  ölçü komplikasyonları kind korunarak başlıklı görünüme bağlandı.
+  Tanı: `toqdas.watch.widget.diag.v1` (app group, son 20 satır, VIN yok).
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

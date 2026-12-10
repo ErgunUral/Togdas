@@ -37,6 +37,9 @@ final class GarageModel: ObservableObject {
     /// Dönen değer geçişin uygulandığını (kalibrasyon geçerli olduğunu) söyler.
     var proximityToggleHandler: ((Bool) -> Bool)?
     @Published private(set) var chargingTarget: Int?
+    /// Sunucudan **doğrulanmış** son klima durumu (komut onayı değil).
+    /// Saat komplikasyonu yalnız bunu gösterir.
+    private var climateVerified: (vin: String, on: Bool, at: Date)?
     private var chargingRecord: ChargingSessionRecord = .empty
     private var chargingRecordVIN = ""
     private let chargingStore = ChargingSessionStore()
@@ -322,6 +325,14 @@ final class GarageModel: ObservableObject {
         refreshCloudIfStale()
     }
 
+    /// Klima durumu sunucudan okunup doğrulandığında çağrılır (ClimateViewModel).
+    /// Komut gönderimi/ack burada **yazılmaz**: yalnız `climateStatus` okuması.
+    @MainActor
+    func noteClimateVerified(vin: String, on: Bool, at: Date = Date()) {
+        climateVerified = (vin, on, at)
+        publishWatchSnapshot()
+    }
+
     /// Pano yenilemesi bulut telemetrisini saate de yazar. Eksik alan nil kalır.
     @MainActor
     func noteCloudTelemetry(_ telemetry: VehicleTelemetry) {
@@ -332,6 +343,7 @@ final class GarageModel: ObservableObject {
         cloud.auxiliaryBatteryPercent = telemetry.auxiliaryBatteryPercent
         cloud.odometerKM = telemetry.odometerKM
         cloud.chargingState = telemetry.chargingState
+        cloud.tires = telemetry.tirePressureAvailable ? telemetry.tires : []
         cloud.updatedAt = telemetry.vehicleUpdatedAt ?? Date()
         if let vin = selectedVin {
             cloudStore.save(
@@ -673,6 +685,9 @@ final class GarageModel: ObservableObject {
         }
         let telemetry = ble.telemetry
         let age = telemetry.map { Date().timeIntervalSince($0.receivedAt) }
+        let tire = watchLowestTire()
+        let maintenance = watchNextMaintenance(vin: vin)
+        let climate = climateVerified.flatMap { $0.vin == vin ? (on: $0.on, at: $0.at) : nil }
         publishSnapshotIfChanged(WatchSnapshot(
             vin: vin,
             vehicleName: vehicle.title,
@@ -699,9 +714,37 @@ final class GarageModel: ObservableObject {
             sessionQualityText: watchSessionQualityText(),
             chargingActive: chargingLive?.charging,
             chargingTargetPercent: chargingTarget,
-            chargingStartedAt: chargingLive?.startedAt
+            chargingStartedAt: chargingLive?.startedAt,
+            chargingRatePerMinute: chargingLive?.percentPerMinute,
+            tireMinPSI: tire?.psi,
+            tireMinPosition: tire?.position,
+            tireMinSeverity: tire?.severity,
+            maintenanceTitle: maintenance?.title,
+            maintenanceDueKM: maintenance?.dueKm,
+            climateOn: climate?.on,
+            climateStatusAt: climate?.at.timeIntervalSince1970
         ))
         refreshCloudIfStale()
+    }
+
+    /// En düşük ölçülü lastik + kullanıcı eşiğine göre düzey. Ölçüm yoksa nil
+    /// (saat "—" gösterir; 0 PSI yazılmaz).
+    private func watchLowestTire() -> (psi: Double, position: String, severity: String?)? {
+        let measured = cloud.tires.filter { ($0.pressurePSI ?? 0) > 0 && ($0.pressurePSI ?? 0).isFinite }
+        guard let lowest = measured.min(by: { ($0.pressurePSI ?? 0) < ($1.pressurePSI ?? 0) }),
+              let psi = lowest.pressurePSI else { return nil }
+        let severity: String?
+        switch TirePressureSettings().policy.severity(for: lowest) {
+        case .critical: severity = "critical"
+        case .low: severity = "low"
+        case nil: severity = nil
+        }
+        return (psi, lowest.position.title, severity)
+    }
+
+    /// En yakın bitmemiş bakım (hedef km en küçük). Yoksa nil.
+    private func watchNextMaintenance(vin: String) -> MaintenanceItem? {
+        MaintenanceStore(vin: vin).items.filter { !$0.done }.min(by: { $0.dueKm < $1.dueKm })
     }
 
     /// "Son görülme": BLE telemetrisi ile son bilinen bulut anlık
@@ -803,6 +846,8 @@ final class GarageModel: ObservableObject {
         var auxiliaryBatteryPercent: Double?
         var odometerKM: Double?
         var chargingState: String?
+        /// Bulutun son lastik okuması (saat komplikasyonu için en düşüğü).
+        var tires: [TireReading] = []
         var updatedAt: Date?
         var fetchTask: Task<Void, Never>?
 
@@ -814,6 +859,7 @@ final class GarageModel: ObservableObject {
             auxiliaryBatteryPercent = nil
             odometerKM = nil
             chargingState = nil
+            tires = []
             updatedAt = nil
         }
     }
