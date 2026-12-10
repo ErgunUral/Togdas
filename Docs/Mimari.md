@@ -1052,6 +1052,20 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `proximity_near_ignored`. Araç başı doğrulama bekliyor. Faz 2
   (arka plan yeniden bağlanma) cihaz kanıtından sonra.
 
+- **W5 · Ultra kadran komplikasyonları (2026-12-11, 721 test):** Gösterim
+  kararı `Core/ComplicationPresentation` (saf, 14 test): kilit metni/tonu
+  (`LockVisual`), eski veride son bilinen kilit + "Eski veri · 1 sa"
+  (durum gizlenmez), eksik değer "—" ve boş halka (gerçek %0 korunur),
+  şarjda "%64 → %80", satır içi "T10X · Kilitli · %78", metinlerde VIN yok.
+  `Watch/Widget/ToqdasWatchWidget.swift` ince görünüm: dikdörtgende araç
+  üstten görünümü + kilit, göreli yaş (`Text(_:style: .relative)`);
+  zaman çizelgesi `updatedAt + 1 sa` anına ikinci kayıt ekler (uygulama
+  açılmadan "Eski veri"). Yeni komplikasyonlar (aynı paket): Batarya,
+  12 V, Menzil (dairesel + köşe); ana `kind` "ToqdasWatchWidget" değişmedi.
+  Kilitli rengi yeşilden kurumsal turkuaza geçti. Core dosyası yalnız
+  saat widget hedefine eklendi. Cihazda (Ultra 2) kadran doğrulaması
+  bekliyor.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

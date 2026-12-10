@@ -243,6 +243,7 @@
 		EA21F0AA0268A3D3B6D7A24C /* NetworkRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42BF300A56D86B042AD1554F /* NetworkRetryPolicy.swift */; };
 		EAA0C16D8CE47F8D226A1670 /* ReadOnlyIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */; };
 		EC6E5B55A7F7268C579915A6 /* VisualTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93132EE0BE79231520AA581A /* VisualTone.swift */; };
+		5C0F1E2D3A4B5C6D7E8F9012 /* ComplicationPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0F1E2D3A4B5C6D7E8F9011 /* ComplicationPresentation.swift */; };
 		ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */; };
 		ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */; };
 		ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */; };
@@ -446,6 +447,7 @@
 		916E3FFCE5A36274CE3483A4 /* BLEProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLEProtocol.swift; path = Core/BLEProtocol.swift; sourceTree = "<group>"; };
 		92A3B4C5D6E7F8091A2B3C4D /* CertificateProvenance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CertificateProvenance.swift; path = Core/CertificateProvenance.swift; sourceTree = "<group>"; };
 		93132EE0BE79231520AA581A /* VisualTone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VisualTone.swift; path = Core/VisualTone.swift; sourceTree = "<group>"; };
+		5C0F1E2D3A4B5C6D7E8F9011 /* ComplicationPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComplicationPresentation.swift; path = Core/ComplicationPresentation.swift; sourceTree = "<group>"; };
 		9628B0944C04A12BD08FD196 /* AppIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Watch/AppIcon.icon; sourceTree = "<group>"; };
 		962EAB5F4FCFF9ABEB3F0D6E /* App/MaintenanceNotifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/MaintenanceNotifier.swift; sourceTree = "<group>"; };
 		98DE624F322FF097394BC7AE /* Toqdas.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = Toqdas.entitlements; path = App/Toqdas.entitlements; sourceTree = "<group>"; };
@@ -782,6 +784,7 @@
 			children = (
 				DCE54B172EFC4782ADC217C1 /* WatchSnapshotThrottle.swift */,
 				93132EE0BE79231520AA581A /* VisualTone.swift */,
+				5C0F1E2D3A4B5C6D7E8F9011 /* ComplicationPresentation.swift */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -1377,6 +1380,7 @@
 				C0A1B2C3D4E5061728394A12 /* WatchComplicationStore.swift in Sources */,
 				940D0BCBB340B016F1FFC382 /* WatchSnapshotThrottle.swift in Sources */,
 				EC6E5B55A7F7268C579915A6 /* VisualTone.swift in Sources */,
+				5C0F1E2D3A4B5C6D7E8F9012 /* ComplicationPresentation.swift in Sources */,
 				C0A1B2C3D4E5061728394A14 /* AuxiliaryBatteryPolicy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
