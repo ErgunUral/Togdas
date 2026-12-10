@@ -285,21 +285,41 @@ final class ToggAPI: ToggAPIClient {
             payload: GRPCProto.climateStatusRequest(vin: vin),
             timeout: 35
         )
+        // Cihaz kanıtı (2026-12-10): `data(for:)` bu uçta sürekli
+        // NSURLErrorNetworkConnectionLost (-1005) veriyordu; aynı oturumdaki
+        // `SendClimateControlCommand` ise akışla sorunsuz tamamlanıyordu.
+        // Bu yüzden yanıt başlıkları (grpc-status) okunur ve gövde akışı
+        // sırasında bağlantı kopsa bile elde edilen çerçeve değerlendirilir.
         let (bytes, response) = try await grpcSession.bytes(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw AppError.message("Klima servisi yanıtı geçersiz.")
         }
+        let headerStatus = http.value(forHTTPHeaderField: "grpc-status")
+        let headerMessage = http.value(forHTTPHeaderField: "grpc-message")
+        print("[CLIMATE] status http=\(http.statusCode) grpc-status=\(headerStatus ?? "yok") grpc-message=\(headerMessage ?? "yok")")
         try grpcCheck(http)
+
         var data = Data()
-        for try await byte in bytes {
-            data.append(byte)
-            guard data.count <= 1_048_576 else {
-                throw AppError.message("Klima yanıtı çok büyük.")
+        do {
+            for try await byte in bytes {
+                data.append(byte)
+                guard data.count <= 1_048_576 else {
+                    throw AppError.message("Klima yanıtı çok büyük.")
+                }
             }
+        } catch let error as URLError where error.code == .networkConnectionLost {
+            // Sunucu gövdeyi gönderdikten sonra HTTP/2 akışını sıfırlıyor;
+            // tam çerçeve elimizdeyse sonucu kullan, veri yoksa hatayı bildir.
+            print("[CLIMATE] status stream reset after \(data.count) bytes")
+            guard !data.isEmpty else { throw error }
         }
         guard let frame = try GRPCProto.firstFrame(data) else {
             throw AppError.message("Klima durumu servisten gelmedi.")
         }
+        // Ham çerçeve: float32 30.0 = 41 F0 00 00. Değerin gerçekten araçtan
+        // geldiğini bayt seviyesinde doğrulamak için loglanır.
+        let hex = frame.map { String(format: "%02X", $0) }.joined(separator: " ")
+        print("[CLIMATE] status frame=\(hex)")
         let status = try GRPCProto.decodeClimateStatus(frame)
         return ClimateStatus(active: status.active, temperature: status.temperature)
     }

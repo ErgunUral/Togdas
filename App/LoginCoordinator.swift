@@ -9,7 +9,7 @@ final class LoginCoordinator: NSObject, ASWebAuthenticationPresentationContextPr
         guard session == nil else { throw AppError.message("Giriş zaten devam ediyor.") }
         let attempt = try OAuthAttempt()
         return try await withCheckedThrowingContinuation { continuation in
-            let auth = ASWebAuthenticationSession(url: attempt.authorizationURL, callbackURLScheme: "superapp") { [weak self] url, error in
+            let auth = ASWebAuthenticationSession(url: attempt.authorizationURL, callbackURLScheme: "superapp") { @Sendable [weak self] url, error in
                 Task { @MainActor in
                     self?.session = nil
                     do {

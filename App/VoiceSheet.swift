@@ -26,7 +26,7 @@ struct VoiceSheet: View {
 
     var body: some View {
         ZStack {
-            ToggTheme.background.ignoresSafeArea()
+            DSColor.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 22) {
@@ -62,11 +62,11 @@ struct VoiceSheet: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Sesli Asistan")
-                    .font(.system(size: 20, weight: .black))
+                    .font(ToggTheme.text(.title, weight: .bold))
                     .foregroundStyle(.white)
                 Text("Cihaz üstü Türkçe · internete gönderilmez")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
             }
             Spacer()
             Button {
@@ -74,9 +74,9 @@ struct VoiceSheet: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(ToggTheme.surfaceVariant))
+                    .background(Circle().fill(DSColor.surfaceVariant))
             }
             .accessibilityLabel("Kapat")
         }
@@ -92,7 +92,7 @@ struct VoiceSheet: View {
         } label: {
             ZStack {
                 Circle()
-                    .stroke(ToggTheme.teal.opacity(0.35), lineWidth: 2)
+                    .stroke(DSColor.accent.opacity(0.35), lineWidth: 2)
                     .frame(width: 128, height: 128)
                     .scaleEffect(pulse ? 1.08 : 0.96)
                     .opacity(pulse ? 0.25 : 0.7)
@@ -101,14 +101,14 @@ struct VoiceSheet: View {
                     .fill(
                         LinearGradient(
                             colors: voice.isListening
-                                ? [ToggTheme.pink, Color(hex: 0xB03A5B)]
-                                : [ToggTheme.teal, Color(hex: 0x0E7C86)],
+                                ? [DSColor.negative, DSColor.negative.opacity(0.7)]
+                                : [DSColor.accent, DSColor.accent.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                     .frame(width: 104, height: 104)
-                    .shadow(color: (voice.isListening ? ToggTheme.pink : ToggTheme.teal).opacity(0.4), radius: 18)
+                    .shadow(color: (voice.isListening ? DSColor.negative : DSColor.accent).opacity(0.35), radius: 18)
 
                 Image(systemName: voice.isListening ? "stop.fill" : "mic.fill")
                     .font(.system(size: 34, weight: .bold))
@@ -136,7 +136,7 @@ struct VoiceSheet: View {
             Text(voice.phase.message)
                 .font(.system(size: 13, weight: .semibold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(voice.phase.isProblem ? ToggTheme.orange : ToggTheme.muted)
+                .foregroundStyle(voice.phase.isProblem ? DSColor.warning : DSColor.muted)
 
             if case .denied = voice.phase {
                 Button("Ayarları aç") {
@@ -145,13 +145,13 @@ struct VoiceSheet: View {
                     }
                 }
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(ToggTheme.teal)
+                .foregroundStyle(DSColor.accent)
             }
 
             if voice.phase == .idle || voice.phase == .listening {
                 Text("İpucu: “Evet” veya “tamam” deme; doğrudan komutunu söyle.")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .multilineTextAlignment(.center)
             }
         }
@@ -177,10 +177,10 @@ struct VoiceSheet: View {
                     systemImage: "waveform"
                 )
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(isTestingMic ? ToggTheme.orange : ToggTheme.teal)
+                .foregroundStyle(isTestingMic ? DSColor.warning : DSColor.accent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
             }
             .buttonStyle(.plain)
             .disabled(isTestingMic)
@@ -188,7 +188,7 @@ struct VoiceSheet: View {
             if let micTestResult {
                 Text(micTestResult)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .multilineTextAlignment(.center)
             }
         }
@@ -204,7 +204,7 @@ struct VoiceSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surface))
+        .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surface))
     }
 
     private var replyCard: some View {
@@ -218,8 +218,8 @@ struct VoiceSheet: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(ToggTheme.teal.opacity(0.12))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(ToggTheme.teal.opacity(0.35), lineWidth: 1))
+                .fill(DSColor.accent.opacity(0.12))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(DSColor.accent.opacity(0.35), lineWidth: 1))
         )
     }
 
@@ -227,7 +227,7 @@ struct VoiceSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Örnek komutlar")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 148), spacing: 8)], spacing: 8) {
                 ForEach(examples, id: \.self) { example in
@@ -236,11 +236,11 @@ struct VoiceSheet: View {
                     } label: {
                         Text(example)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(ToggTheme.teal)
+                            .foregroundStyle(DSColor.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                     }
                     .buttonStyle(.plain)
                 }
@@ -251,7 +251,7 @@ struct VoiceSheet: View {
     private var footnote: some View {
         Text("Ses kaydı saklanmaz. Kilit, bagaj ve cam komutları onay ister; kilit açma Face ID ile doğrulanır. Bagaj ve cam araçta doğrulanmadı (önizleme); klima durumu sesli sorulabilir, komutu panodaki klima kartından verilir.")
             .font(.system(size: 10))
-            .foregroundStyle(ToggTheme.muted)
+            .foregroundStyle(DSColor.muted)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
     }
@@ -261,6 +261,6 @@ struct VoiceSheet: View {
             Image(systemName: icon).font(.system(size: 10, weight: .bold))
             Text(text).font(.system(size: 10, weight: .bold)).tracking(0.8)
         }
-        .foregroundStyle(ToggTheme.teal)
+        .foregroundStyle(DSColor.accent)
     }
 }

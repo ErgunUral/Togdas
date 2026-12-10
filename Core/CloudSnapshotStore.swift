@@ -7,6 +7,7 @@ struct CloudSnapshot: Codable, Equatable {
     let batteryPercent: Double?
     let rangeKM: Double?
     let outsideTemperatureC: Double?
+    let insideTemperatureC: Double?
     let auxiliaryBatteryPercent: Double?
     let odometerKM: Double?
     let chargingState: String?

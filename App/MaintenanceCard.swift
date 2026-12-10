@@ -24,13 +24,13 @@ struct MaintenanceCard: View {
                 Spacer()
                 if let odometer {
                     Text("\(Int(odometer.rounded())) km")
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                 }
             }
 
             if items.isEmpty {
                 Text("Henüz bakım kaydı yok. Aşağıdan ekleyin.")
-                    .font(.caption2).foregroundStyle(ToggTheme.muted)
+                    .font(.caption2).foregroundStyle(DSColor.muted)
             }
 
             ForEach(items) { item in
@@ -38,14 +38,14 @@ struct MaintenanceCard: View {
                     Image(systemName: item.done ? "checkmark.circle.fill"
                           : (isOverdue(item) ? "exclamationmark.triangle.fill" : "circle"))
                         .font(.system(size: 13))
-                        .foregroundStyle(item.done ? ToggTheme.green
-                                         : (isOverdue(item) ? ToggTheme.orange : ToggTheme.muted))
+                        .foregroundStyle(item.done ? DSColor.positive
+                                         : (isOverdue(item) ? DSColor.warning : DSColor.muted))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.title)
                             .font(.caption).strikethrough(item.done)
-                            .foregroundStyle(item.done ? ToggTheme.muted : .white)
+                            .foregroundStyle(item.done ? DSColor.muted : .white)
                         Text(subtitle(for: item))
-                            .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                     }
                     Spacer()
                     if !item.done {
@@ -58,13 +58,13 @@ struct MaintenanceCard: View {
                     } label: {
                         Image(systemName: "trash").font(.system(size: 10))
                     }
-                    .buttonStyle(.plain).foregroundStyle(ToggTheme.muted)
+                    .buttonStyle(.plain).foregroundStyle(DSColor.muted)
                     .accessibilityLabel("\(item.title) bakımını sil")
                 }
                 .accessibilityElement(children: .contain)
             }
 
-            Divider().overlay(ToggTheme.muted.opacity(0.2))
+            Divider().overlay(DSColor.muted.opacity(0.2))
 
             HStack(spacing: 6) {
                 TextField("Bakım adı", text: $title)
@@ -81,17 +81,17 @@ struct MaintenanceCard: View {
                     Image(systemName: "plus.circle.fill").font(.system(size: 20))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(ToggTheme.teal)
+                .foregroundStyle(DSColor.accent)
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || Double(dueKm) == nil)
                 .accessibilityLabel("Bakım ekle")
             }
 
             if let error {
-                Text(error).font(.system(size: 9)).foregroundStyle(ToggTheme.pink)
+                Text(error).font(.system(size: 9)).foregroundStyle(DSColor.negative)
                     .accessibilityLabel("Hata: \(error)")
             } else {
                 Text("Bakım km'sine 500 km kalınca uygulama açıkken bildirim gönderilir.")
-                    .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
             }
         }
         .padding(18).dsCard()

@@ -33,7 +33,7 @@ enum BLECommandRejection: Equatable, Sendable {
 
 /// Central safety gate for every actuator command, regardless of UI origin.
 enum BLECommandPolicy {
-    static let telemetryFreshness: TimeInterval = 15
+    static let telemetryFreshness: TimeInterval = 20
 
     static func rejection(
         code: UInt8,

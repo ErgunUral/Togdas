@@ -159,7 +159,7 @@ struct KeyDiscoveryView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Çoklu cihaz ortamında doğru aracı seçmek için 12 saniyelik bir tarama yapılır. Aday seçimi hiçbir araç komutu göndermez; bağlantıyı ayrıca onaylarsın.")
                         .font(.footnote)
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
 
                     Button { scanner.scan() } label: {
                         HStack {
@@ -174,23 +174,23 @@ struct KeyDiscoveryView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(scanner.isScanning ? ToggTheme.muted : ToggTheme.teal))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(scanner.isScanning ? DSColor.muted : DSColor.accent))
                     }
                     .buttonStyle(.plain)
                     .disabled(scanner.isScanning || !scanner.isRadioOn)
 
                     if !scanner.isRadioOn {
                         Label("Bluetooth kapalı veya hazırlanıyor.", systemImage: "exclamationmark.triangle")
-                            .font(.footnote).foregroundStyle(ToggTheme.orange)
+                            .font(.footnote).foregroundStyle(DSColor.warning)
                     }
 
                     Text(scanner.lastMessage)
-                        .font(.caption).foregroundStyle(ToggTheme.muted)
+                        .font(.caption).foregroundStyle(DSColor.muted)
 
                     let candidates = scanner.session.sortedValidCandidates
                     if candidates.isEmpty {
                         Text("Geçerli aday yok. Ad eşleşmesi için aracın yakınında ol; T-SAS servisi yayınlayan cihazlar da aday olarak sayılır.")
-                            .font(.caption).foregroundStyle(ToggTheme.muted)
+                            .font(.caption).foregroundStyle(DSColor.muted)
                     } else {
                         ForEach(candidates, id: \.id) { candidate in
                             candidateRow(candidate)
@@ -198,7 +198,7 @@ struct KeyDiscoveryView: View {
                     }
 
                     Text("Durum: \(scanner.session.statusCode()) · görülen \(scanner.session.rawSightingCount) çevrebirim")
-                        .font(.caption2).foregroundStyle(ToggTheme.muted)
+                        .font(.caption2).foregroundStyle(DSColor.muted)
                 }
                 .padding(16)
             }
@@ -228,16 +228,16 @@ struct KeyDiscoveryView: View {
                     Text(candidate.name ?? "İsimsiz cihaz")
                         .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                     Text(candidate.reason)
-                        .font(.caption2).foregroundStyle(ToggTheme.muted)
+                        .font(.caption2).foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 if let rssi = candidate.rssi {
                     Text("\(rssi) dBm")
-                        .font(.caption).foregroundStyle(ToggTheme.teal)
+                        .font(.caption).foregroundStyle(DSColor.accent)
                 } else {
                     Text("— dBm")
-                        .font(.caption).foregroundStyle(ToggTheme.muted)
+                        .font(.caption).foregroundStyle(DSColor.muted)
                 }
             }
             if selectedID == candidate.id {
@@ -251,7 +251,7 @@ struct KeyDiscoveryView: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.green))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.positive))
                 }
                 .buttonStyle(.plain)
                 .disabled(connecting)
@@ -261,16 +261,16 @@ struct KeyDiscoveryView: View {
                 } label: {
                     Text("Seç")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                         .frame(maxWidth: .infinity, minHeight: 34)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .disabled(scanner.isScanning)
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant.opacity(0.6)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant.opacity(0.6)))
     }
 
     private func connectSelected(_ identifier: String) {

@@ -10,7 +10,7 @@ enum AppError: LocalizedError {
     }
 }
 
-struct OAuthAttempt {
+struct OAuthAttempt: Sendable {
     let state: String
     let verifier: String
     let createdAt: Date
@@ -92,9 +92,33 @@ struct Vehicle: Identifiable, Equatable {
     let plate: String
     let model: String
     let access: VehicleAccess
+    /// Araç listesindeki boya adı. `VehicleInfo.color`'dan önceliklidir; PII değil.
+    let color: String
+    let vehicleColor: String
+    let edition: String
     var id: String { vin }
     var title: String { !name.isEmpty ? name : (!model.isEmpty ? model : "Togg") }
     var isShared: Bool { access == .shared }
+
+    init(
+        vin: String,
+        name: String,
+        plate: String,
+        model: String,
+        access: VehicleAccess,
+        color: String = "",
+        vehicleColor: String = "",
+        edition: String = ""
+    ) {
+        self.vin = vin
+        self.name = name
+        self.plate = plate
+        self.model = model
+        self.access = access
+        self.color = color
+        self.vehicleColor = vehicleColor
+        self.edition = edition
+    }
 
     static func parse(_ data: Data) throws -> [Vehicle] {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -109,9 +133,19 @@ struct Vehicle: Identifiable, Equatable {
                 let vin = fields["vin"] as? String ?? fields["vinNumber"] as? String ?? ""
                 guard vin.range(of: "^[A-HJ-NPR-Z0-9]{17}$", options: .regularExpression) != nil,
                       seen.insert(vin).inserted else { continue }
-                vehicles.append(Vehicle(vin: vin, name: fields["name"] as? String ?? "",
-                                        plate: fields["plateNumber"] as? String ?? "",
-                                        model: fields["model"] as? String ?? "", access: access))
+                func text(_ key: String) -> String {
+                    (fields[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                vehicles.append(Vehicle(
+                    vin: vin,
+                    name: text("name"),
+                    plate: text("plateNumber"),
+                    model: text("model"),
+                    access: access,
+                    color: text("color"),
+                    vehicleColor: text("vehicleColor"),
+                    edition: text("edition")
+                ))
             }
         }
         return vehicles

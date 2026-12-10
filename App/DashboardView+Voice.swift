@@ -69,6 +69,16 @@ extension DashboardView {
             }
             return prompt + " Onay ekranını açıyorum."
         case .execute(let command):
+            if case .climate(let on, let temperature) = command {
+                // Klima bulut komutu; BLE kapısı yok. Onaydan sonra gönderilir.
+                if let temperature, (16...30).contains(temperature) {
+                    climate.targetTemperature = Double(temperature)
+                }
+                Task { await climate.setClimate(on: on) }
+                return on
+                    ? "Klima açılıyor; sonucu araç durumundan doğrulayacağım."
+                    : "Klima kapatılıyor; sonucu araç durumundan doğrulayacağım."
+            }
             if case .automaticLock(let on) = command, let on {
                 setProximityEnabled(on)
                 return on
@@ -120,6 +130,13 @@ extension DashboardView {
         case .trunk(let open): return open ? .trunkOpen : .trunkClose
         case .windows(let open): return open ? .windowsOpen : .windowsClose
         case .automaticLock(let on): return on == true ? .automaticLockOn : on == false ? .automaticLockOff : nil
+        case .climate(let on, let temperature):
+            // Sesli komuttaki hedef sıcaklık korunur; onay sonrası komut
+            // doğrudan bu hedefle gider.
+            if let temperature, (16...30).contains(temperature) {
+                climate.targetTemperature = Double(temperature)
+            }
+            return on ? .climateOn : .climateOff
         default: return nil
         }
     }

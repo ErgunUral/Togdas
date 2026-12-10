@@ -31,6 +31,7 @@ struct WatchGarageView: View {
     @State private var toneTestNote: String?
     @State private var notificationAllowed: Bool?
     @State private var showSoundSettings = false
+    @State private var showWatchFace = false
     private let watchPoster = SystemNotificationPoster()
 
     private var snapshot: WatchSnapshot? { link.snapshot }
@@ -125,94 +126,67 @@ struct WatchGarageView: View {
         TimelineView(.periodic(from: .now, by: 5)) { timeline in
             let now = timeline.date
             ScrollView {
-                VStack(spacing: 8) {
-                    Text(snapshot?.vehicleName ?? "Toqdas")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                VStack(spacing: 10) {
+                    heroCard(at: now)
 
-                    Image(systemName: lockSymbol(at: now))
-                        .font(.largeTitle.weight(.semibold))
-                        .foregroundStyle(lockColor(at: now))
-                        .padding(.top, 2)
-
-                    Text(lockText(at: now))
-                        .font(.headline)
-
-                    Text(connectionText(at: now))
-                        .font(.caption2)
-                        .foregroundStyle(canCommand(at: now) ? .green : .orange)
-                        .multilineTextAlignment(.center)
-
-                    if telemetryFresh(at: now), let detailLine {
-                        Text(detailLine)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                    Button {
+                        showWatchFace = true
+                    } label: {
+                        Label("Toq Kadran", systemImage: "circle.hexagongrid.fill")
+                            .font(.caption2.weight(.semibold))
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.bordered)
+                    .tint(.teal)
+                    .accessibilityLabel("Toq Kadran'ı aç")
+
+                    statusBand(at: now)
 
                     if needsRefresh(at: now) {
                         Button {
                             link.requestRefresh()
                         } label: {
                             Label("Veriyi yenile", systemImage: "arrow.clockwise")
-                                .font(.caption2)
+                                .font(.caption2.weight(.semibold))
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
                         .tint(.orange)
+                        .accessibilityLabel("Veriyi yenile")
                     }
 
+                    if isCharging {
+                        infoCard(title: "Şarj", systemImage: "battery.100percent.bolt") {
+                            Text(chargingLine(at: now))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                    metricGrid(at: now)
+                    commandSection(at: now)
                     automationSection
 
-                    VStack(spacing: 4) {
-                        HStack(spacing: 6) {
-                            metric(batteryText, systemImage: batteryIcon)
-                            metric(rangeText, systemImage: "road.lanes")
-                        }
-                        HStack(spacing: 6) {
-                            metric(temperatureText, systemImage: "thermometer.medium")
-                            metric(telemetryFresh(at: now) ? trunkText : "Bagaj —", systemImage: "car.side")
-                        }
-                        HStack(spacing: 6) {
-                            metric(auxBatteryText, systemImage: "bolt.batteryblock", tint: auxTint)
-                            metric(odometerText, systemImage: "speedometer")
-                        }
-                        HStack(spacing: 6) {
-                            metric(snapshot?.lastSeenText ?? "—", systemImage: "eye")
-                            metric(snapshot?.sessionQualityText ?? "—",
-                                   systemImage: "antenna.radiowaves.left.and.right")
-                        }
-                    }
-                    .padding(.top, 2)
-
-                    HStack(spacing: 8) {
-                        commandButton("Kilitle", systemImage: "lock.fill", action: "lock", tint: .blue,
-                                      enabled: canCommand(at: now))
-                        commandButton("Aç", systemImage: "lock.open.fill", action: "unlock", tint: .orange,
-                                      enabled: canCommand(at: now))
-                    }
-                    .padding(.top, 4)
-
-                    HStack(spacing: 6) {
-                        commandButton(trunkCommandTitle, systemImage: "car.side", action: trunkAction, tint: .green,
-                                      enabled: canCommand(at: now))
-                    }
-                    .padding(.top, 2)
-
-                    Text(!link.reachable
-                        ? "iPhone arka planda; komut iletilir ama sonuç birkaç saniye gecikebilir."
-                        : (link.lastResult?.message ?? "İstek iPhone üzerinden iletilir. Kilit onayı araç telemetrisinden gelir."))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 2)
-
-                    // iPhone uygulamasından yapılan son komutun sonucu
-                    // (metin iPhone tarafında hazırlandı; 24 saatten eski kayıt süzülür).
                     if let lastCommand = snapshot?.lastCommandText {
-                        Text(lastCommand)
+                        infoCard(title: "Son komut", systemImage: "clock.arrow.circlepath") {
+                            Text(lastCommand)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                    infoCard(title: "Durum", systemImage: "info.circle") {
+                        Text(!link.reachable
+                            ? "iPhone arka planda; komut iletilir ama sonuç birkaç saniye gecikebilir."
+                            : (link.lastResult?.message ?? "İstek iPhone üzerinden iletilir. Kilit onayı araç telemetrisinden gelir."))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
                     soundSettingsSection
@@ -223,7 +197,7 @@ struct WatchGarageView: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 6)
-                .padding(.bottom, 8)
+                .padding(.bottom, 10)
             }
         }
         .confirmationDialog("Yakınlık otomasyonu",
@@ -276,10 +250,23 @@ struct WatchGarageView: View {
             refreshIfStale()
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { refreshIfStale() }
+            if phase == .active {
+                link.requestRefresh()
+                refreshIfStale()
+            }
         }
         .onChange(of: link.reachable) { reachable in
             if reachable { refreshIfStale() }
+        }
+        // Kadran sistem modalı olarak DEĞİL, tam ekran katman olarak
+        // gösterilir: `fullScreenCover` watchOS'ta kendi X (kapat) düğmesini
+        // çiziyordu. Katmanda kapatma yalnız kadrana dokunarak yapılır.
+        .overlay {
+            if showWatchFace {
+                ToqdasWatchFaceView(snapshot: snapshot) {
+                    showWatchFace = false
+                }
+            }
         }
     }
 
@@ -414,9 +401,10 @@ struct WatchGarageView: View {
     }
 
     /// Şarj durumu satırı: yüzde, kullanıcı hedefi ve hedefe kalan.
-    /// Eksik değer yazılmaz (0 uydurulmaz).
+    /// Eksik değer yazılmaz (0 uydurulmaz). Veri bayatsa "şarj sürüyor"
+    /// iddiası kurulmaz; yaş etiketiyle gösterilir.
     private func chargingLine(at now: Date) -> String {
-        guard let snapshot else { return "Şarj sürüyor" }
+        guard let snapshot else { return "Şarj durumu bekleniyor" }
         var parts: [String] = []
         if let percent = snapshot.batteryPercent {
             parts.append("%\(Int(percent.rounded()))")
@@ -425,7 +413,11 @@ struct WatchGarageView: View {
             let remaining = max(0, target - Int(percent.rounded()))
             parts.append("hedef %\(target) · kalan %\(remaining)")
         }
-        return parts.isEmpty ? "Şarj sürüyor" : "Şarj sürüyor · \(parts.joined(separator: " · "))"
+        let detail = parts.isEmpty ? "" : " · \(parts.joined(separator: " · "))"
+        if displayStale(at: now) {
+            return "Şarj durumu eski (\(dataAgeText(at: now)))\(detail)"
+        }
+        return "Şarj sürüyor\(detail)"
     }
 
     /// Saat tarafı hedef gözcüsü: hedefe ulaşıldığında saatte yerel
@@ -520,6 +512,294 @@ struct WatchGarageView: View {
     /// Komut yanıtına göre dokunsal geri bildirim. "forwarded" başarının
     /// kanıtı değildir; onay telemetriden gelir, bu nedenle bildirim/hata
     /// tipi kullanılır ve kesin onay tıklaması çalınmaz.
+    // MARK: - Görsel bileşenler (EPIC-WUI-01)
+
+    private func heroCard(at now: Date) -> some View {
+        let stale = displayStale(at: now)
+        let ready = canCommand(at: now)
+        return VStack(spacing: 6) {
+            HStack {
+                Text(snapshot?.vehicleName ?? "Toqdas")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                statusPill(at: now)
+            }
+
+            ZStack {
+                Circle()
+                    .fill(lockColor(at: now).opacity(0.18))
+                    .frame(width: 64, height: 64)
+                Image(systemName: lockSymbol(at: now))
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(lockColor(at: now))
+            }
+            .accessibilityHidden(true)
+
+            Text(lockText(at: now))
+                .font(.headline.weight(.bold))
+                .foregroundStyle(lockColor(at: now))
+                .multilineTextAlignment(.center)
+
+            if telemetryFresh(at: now), let detailLine {
+                Text(detailLine)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            } else if stale {
+                Text("Veri eski; komut göndermeden önce yenileyin.")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .multilineTextAlignment(.center)
+            } else if !ready, snapshot != nil {
+                Text("Komut için taze telemetri ve hazır anahtar gerekir.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.white.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(lockColor(at: now).opacity(0.25), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(snapshot?.vehicleName ?? "Araç"), \(lockText(at: now)), \(connectionText(at: now))")
+    }
+
+    private func statusPill(at now: Date) -> some View {
+        let ready = canCommand(at: now)
+        let stale = displayStale(at: now)
+        let text: String
+        let color: Color
+        if ready {
+            text = "Hazır"
+            color = .green
+        } else if stale {
+            text = "Eski"
+            color = .orange
+        } else if snapshot == nil {
+            text = "Bekliyor"
+            color = .secondary
+        } else {
+            text = "Sınırlı"
+            color = .orange
+        }
+        return Text(text)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(color.opacity(0.16)))
+            .accessibilityLabel("Durum: \(text)")
+    }
+
+    private func statusBand(at now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            statusRow(
+                title: "Araç verisi",
+                value: vehicleDataStatusText(at: now),
+                color: vehicleDataStatusColor(at: now),
+                systemImage: vehicleDataStatusIcon(at: now)
+            )
+            statusRow(
+                title: "iPhone",
+                value: phoneConnectivityText(at: now),
+                color: phoneConnectivityColor(at: now),
+                systemImage: phoneConnectivityIcon(at: now)
+            )
+            statusRow(
+                title: "Son güncelleme",
+                value: lastUpdateDiagnosticText(at: now),
+                color: .secondary,
+                systemImage: "clock.arrow.circlepath"
+            )
+        }
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.white.opacity(0.06))
+        )
+        .accessibilityElement(children: .contain)
+    }
+
+    private func statusRow(title: String, value: String, color: Color, systemImage: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.caption2)
+                .foregroundStyle(color)
+                .frame(width: 14)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .font(.caption2)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value)")
+    }
+
+    private func vehicleDataStatusText(at now: Date) -> String {
+        if snapshot == nil { return "Veri bekleniyor" }
+        if snapshot?.recovering == true { return "Yeniden bağlanıyor" }
+        if displayStale(at: now) { return "Eski (\(dataAgeText(at: now)))" }
+        if !telemetryFresh(at: now) { return "Bekleniyor (\(dataAgeText(at: now)))" }
+        if snapshot?.ready == true { return "Güncel ve hazır" }
+        return "Güncel, anahtar hazır değil"
+    }
+
+    private func vehicleDataStatusColor(at now: Date) -> Color {
+        if snapshot == nil || displayStale(at: now) { return .orange }
+        if snapshot?.recovering == true { return .orange }
+        if telemetryFresh(at: now), snapshot?.ready == true { return .green }
+        return .orange
+    }
+
+    private func vehicleDataStatusIcon(at now: Date) -> String {
+        if snapshot == nil { return "clock" }
+        if snapshot?.recovering == true { return "arrow.triangle.2.circlepath" }
+        if displayStale(at: now) { return "exclamationmark.triangle.fill" }
+        if telemetryFresh(at: now), snapshot?.ready == true { return "checkmark.circle.fill" }
+        return "clock.badge.exclamationmark"
+    }
+
+    private func phoneConnectivityText(at now: Date) -> String {
+        if link.reachable { return "Erişilebilir" }
+        if snapshot != nil {
+            if !displayStale(at: now) {
+                return "iPhone arka planda; veri güncel (\(dataAgeText(at: now)))"
+            }
+            return "iPhone arka planda; veri eski (\(dataAgeText(at: now)))"
+        }
+        return "Eşitleme bekleniyor"
+    }
+
+    private func phoneConnectivityColor(at now: Date) -> Color {
+        if link.reachable { return .green }
+        // Reachable olmaması normal arka plan durumu olabilir; veri tazeyse alarm verme.
+        if snapshot != nil, !displayStale(at: now) { return .secondary }
+        return .orange
+    }
+
+    private func phoneConnectivityIcon(at now: Date) -> String {
+        if link.reachable { return "iphone.radiowaves.left.and.right" }
+        if snapshot != nil, !displayStale(at: now) { return "iphone" }
+        return "iphone.slash"
+    }
+
+    private func lastUpdateDiagnosticText(at now: Date) -> String {
+        var parts: [String] = []
+        if let age = telemetryAge(at: now) {
+            parts.append("veri \(dataAgeText(at: now))")
+        } else if snapshot != nil {
+            parts.append("veri yaşı bilinmiyor")
+        } else {
+            parts.append("veri yok")
+        }
+        if let last = WatchDiagnostics.events().last {
+            let elapsed = max(0, now.timeIntervalSince1970 - last.at)
+            let ageText: String
+            if elapsed < 60 { ageText = "\(Int(elapsed)) sn önce" }
+            else if elapsed < 3600 { ageText = "\(Int(elapsed / 60)) dk önce" }
+            else { ageText = "\(Int(elapsed / 3600)) sa önce" }
+            parts.append("olay: \(last.message) (\(ageText))")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func metricGrid(at now: Date) -> some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                metricTile(title: "Batarya", value: batteryText, systemImage: batteryIcon)
+                metricTile(title: "Menzil", value: rangeText, systemImage: "road.lanes")
+            }
+            HStack(spacing: 6) {
+                metricTile(title: "Dış sıcaklık", value: temperatureText, systemImage: "thermometer.medium")
+                metricTile(title: "Bagaj", value: telemetryFresh(at: now) ? trunkText : "Bagaj —", systemImage: "car.side")
+            }
+            HStack(spacing: 6) {
+                metricTile(title: "12V akü", value: auxBatteryText, systemImage: "bolt.batteryblock", tint: auxTint)
+                metricTile(title: "Kilometre", value: odometerText, systemImage: "speedometer")
+            }
+            HStack(spacing: 6) {
+                metricTile(title: "Son görülme", value: snapshot?.lastSeenText ?? "—", systemImage: "eye")
+                metricTile(title: "Oturum", value: snapshot?.sessionQualityText ?? "—", systemImage: "antenna.radiowaves.left.and.right")
+            }
+        }
+    }
+
+    private func metricTile(title: String, value: String, systemImage: String, tint: Color? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(tint ?? .secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(value)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(tint ?? .primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.white.opacity(0.06))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value)")
+    }
+
+    private func commandSection(at now: Date) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                commandButton("Kilitle", systemImage: "lock.fill", action: "lock", tint: .blue,
+                              enabled: canCommand(at: now))
+                commandButton("Aç", systemImage: "lock.open.fill", action: "unlock", tint: .orange,
+                              enabled: canCommand(at: now))
+            }
+            HStack(spacing: 6) {
+                commandButton(trunkCommandTitle, systemImage: "car.side", action: trunkAction, tint: .green,
+                              enabled: canCommand(at: now))
+            }
+        }
+    }
+
+    private func infoCard<Content: View>(title: String, systemImage: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: systemImage)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            content()
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.white.opacity(0.06))
+        )
+    }
+
     // MARK: - Ses ve bildirim ayarları
 
     /// Üç anahtar + izin durumu + ton denemesi. Tercihler `UserDefaults`ta
@@ -625,8 +905,13 @@ struct WatchGarageView: View {
         return "%\(Int(value.rounded()))"
     }
 
+    /// Şarj kararı: telefonun canlı oturum bayrağı (`chargingActive`) esas
+    /// alınır; yoksa ham sunucu değeri `ChargingStateClassifier` ile
+    /// sınıflandırılır. Ham değer "CHRGMODE_…" biçiminde gelir; birebir
+    /// "charging" eşleşmesi hiçbir zaman tutmazdı.
     private var isCharging: Bool {
-        snapshot?.chargingState?.lowercased() == "charging"
+        snapshot?.chargingActive == true
+            || ChargingStateClassifier.isCharging(snapshot?.chargingState)
     }
 
     private var batteryIcon: String {

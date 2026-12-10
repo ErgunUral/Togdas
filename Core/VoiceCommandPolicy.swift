@@ -94,6 +94,13 @@ public struct VoiceCommandPolicy: Sendable {
             return .confirm(command: intent, prompt: VoiceCommandPolicy.confirmationPrompt(for: intent))
         case .climate(_, _) where !context.climateServiceAvailable:
             return .reject("İklimlendirme servisi şu anda yanıt vermiyor; klima komutu gönderemiyorum.")
+        case .climate(_, _):
+            // Klima bulut (gRPC) komutudur; BLE hazırlığı ve telemetri
+            // tazeliği şart değildir. Yine de kullanıcı onayı istenir.
+            if context.confirmedCommand == command {
+                return .execute(command)
+            }
+            return .confirm(command: command, prompt: Self.confirmationPrompt(for: command))
         default:
             break
         }

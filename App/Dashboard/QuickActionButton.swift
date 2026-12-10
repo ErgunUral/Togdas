@@ -18,7 +18,7 @@ struct QuickActionButton: View {
             VStack(spacing: 8) {
                 ZStack {
                     Circle()
-                        .fill(active ? activeColor : ToggTheme.outline.opacity(0.3))
+                        .fill(active ? activeColor : DSColor.outline.opacity(0.3))
                         .frame(width: 40, height: 40)
                     Image(systemName: icon)
                         .font(ToggTheme.text(.headline))
@@ -30,14 +30,14 @@ struct QuickActionButton: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(subtitle)
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(active ? activeColor.opacity(0.18) : ToggTheme.surfaceVariant)
+                    .fill(active ? activeColor.opacity(0.18) : DSColor.surfaceVariant)
             )
         }
         .buttonStyle(.plain)

@@ -18,7 +18,7 @@ final class BLECommandPolicyTests: XCTestCase {
         let now = Date()
         XCTAssertNotNil(BLECommandPolicy.rejectionReason(code: 2, linkReady: true, telemetry: nil, now: now))
         XCTAssertNotNil(BLECommandPolicy.rejectionReason(
-            code: 2, linkReady: true, telemetry: telemetry(receivedAt: now.addingTimeInterval(-15)), now: now
+            code: 2, linkReady: true, telemetry: telemetry(receivedAt: now.addingTimeInterval(-20)), now: now
         ))
         XCTAssertNotNil(BLECommandPolicy.rejectionReason(
             code: 2, linkReady: true, telemetry: telemetry(receivedAt: now.addingTimeInterval(1)), now: now
@@ -55,7 +55,7 @@ final class BLECommandPolicyTests: XCTestCase {
             BLECommandPolicy.rejection(
                 code: 2,
                 linkReady: true,
-                telemetry: telemetry(receivedAt: now.addingTimeInterval(-15)),
+                telemetry: telemetry(receivedAt: now.addingTimeInterval(-20)),
                 now: now
             ),
             .telemetryStale

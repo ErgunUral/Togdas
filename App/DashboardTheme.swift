@@ -33,7 +33,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var backgroundColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x0A0F14)
+        case .corporate: return Color(hex: 0x070C10)
         case .contrast: return Color(hex: 0x000000)
         case .togg: return Color(hex: 0x0B121E)
         case .ocean: return Color(hex: 0x071725)
@@ -43,7 +43,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var surfaceColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x121A21)
+        case .corporate: return Color(hex: 0x10171D)
         case .contrast: return Color(hex: 0x0F0F0F)
         case .togg: return Color(hex: 0x131C2E)
         case .ocean: return Color(hex: 0x102638)
@@ -53,7 +53,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var surfaceVariantColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x1A242D)
+        case .corporate: return Color(hex: 0x172129)
         case .contrast: return Color(hex: 0x1C1C1C)
         case .togg: return Color(hex: 0x1C273C)
         case .ocean: return Color(hex: 0x18384D)
@@ -63,7 +63,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var outlineColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x2A3844)
+        case .corporate: return Color(hex: 0x2B3A45)
         case .contrast: return Color(hex: 0x6E6E6E)
         case .togg: return Color(hex: 0x2E3D58)
         case .ocean: return Color(hex: 0x2C536A)
@@ -73,7 +73,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var accentColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x00D2C8)
+        case .corporate: return Color(hex: 0x31E6D0)
         case .contrast: return Color(hex: 0x00F0E6)
         case .togg: return Color(hex: 0x00D2C8)
         case .ocean: return Color(hex: 0x42D5F5)
@@ -83,7 +83,7 @@ enum ToggThemeStyle: String, CaseIterable, Identifiable, Hashable {
 
     var accentContainerColor: Color {
         switch self {
-        case .corporate: return Color(hex: 0x0B3B3A)
+        case .corporate: return Color(hex: 0x0D3A35)
         case .contrast: return Color(hex: 0x00332F)
         case .togg: return Color(hex: 0x004F4D)
         case .ocean: return Color(hex: 0x124A5B)
@@ -145,8 +145,8 @@ enum ToggTheme {
     static let yellow = Color(hex: 0xFFD600)
     static var muted: Color {
         switch selected {
-        case .corporate, .togg: return Color(hex: 0x9AA7BD)
-        case .contrast: return Color(hex: 0xC8C8C8)
+        case .corporate, .togg: return Color(hex: 0xA7B4C6)
+        case .contrast: return Color(hex: 0xD0D0D0)
         case .ocean: return Color(hex: 0x9AB7C9)
         case .graphite: return Color(hex: 0xB1B9BC)
         }

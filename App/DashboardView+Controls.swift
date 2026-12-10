@@ -162,20 +162,20 @@ extension DashboardView {
                             .font(ToggTheme.text(.caption, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 38)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("deferredLock.arm")
                 }
                 Text("Araç, dijital anahtar yanındayken kilit komutunu uygulamıyor. Bilet, sinyal zayıfladığında tek kilitleme komutu gönderir (en çok 10 dk). Arka planda sinyal örneği ~1 dk gecikebilir.")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 10) {
                     Label("Uzaklaşma bekleniyor", systemImage: "figure.walk.departure")
                         .font(ToggTheme.text(.caption, weight: .semibold))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                     Spacer()
                     Button {
                         cancelDeferredLockTicket(reason: "Bilet iptal edildi; kilitleme gönderilmedi.")
@@ -185,7 +185,7 @@ extension DashboardView {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 32)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("deferredLock.cancel")
@@ -194,7 +194,7 @@ extension DashboardView {
             if let status = proximity.deferredLockStatus {
                 Text(status)
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

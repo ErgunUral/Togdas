@@ -1,78 +1,30 @@
 # Toqdas iOS — Regression Test Suite
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Tarih:** 23.11.2026
 
----
+## Kapsam
 
-## 1. Regression kapsamı
+Mevcut davranış regresyonları: BLE/komut, proximity, klima, store kalıcılığı, dashboard öncelik/ViewModel, watch/widget, F-VEH-05 store.
 
-Mevcut işlevlerin korunduğunu doğrular. Her değişiklik sonrası çalıştırılır.
+## Regresyon Seti
 
-## 2. Regression test grupları
+| ID | Alan | Risk | Otomasyon | Son Durum |
+|---|---|---|---|---|
+| REG-001 | BLE reconnect/backoff/watchdog | P0 | Unit | Pass |
+| REG-002 | Komut kapısı + receipt phase | P0 | Unit | Pass |
+| REG-003 | Proximity threshold/marj/cooldown/reverify | P1 | Unit | Pass |
+| REG-004 | VehicleCommandStatus bildirim dedupe | P1 | Unit | Pass |
+| REG-005 | Dashboard priority/ViewModel state | P1 | Unit | Pass |
+| REG-006 | Climate ViewModel/use case | P1 | Unit | Pass |
+| REG-007 | Store persistence (UserDefaults/file) | P1 | Unit | Pass |
+| REG-008 | F-VEH-05 VIN izolasyonu/sanitizasyon | P1 | Unit | Pass |
+| REG-009 | Navigation/critical UI flows | P1 | XCUITest | Not Run bu tur |
+| REG-010 | Accessibility smoke | P2 | XCUITest | Not Run bu tur |
 
-### A. BLE & Komut
-| Test ID | Test | Dosya |
-|---|---|---|
-| REG-BLE-01 | Komut kapısı (READY + taze telemetri) | `BLECommandPolicyTests` |
-| REG-BLE-02 | Yeniden bağlanma backoff | `BleReconnectPolicyTests` |
-| REG-BLE-03 | Kopma yönetimi | `LockVerificationPolicyTests` |
-| REG-BLE-04 | BLE handshake | `BleConnectionTests` |
-
-### B. Yakınlık
-| Test ID | Test | Dosya |
-|---|---|---|
-| REG-PROX-01 | ProximityGate (yakın/uzak) | `ProximityAutomationTests` |
-| REG-PROX-02 | CycleGuard (tek bilet, 30 sn) | `ProximityCycleGuardTests` |
-| REG-PROX-03 | Kalibrasyon | `ProximityAutomationTests` |
-| REG-PROX-04 | AutoUnlockReverify | `ProximityAutomationTests` |
-
-### C. Politikalar
-| Test ID | Test | Dosya |
-|---|---|---|
-| REG-POL-01 | VoiceCommandPolicy | `VoiceCommandPolicyTests` |
-| REG-POL-02 | VoiceCommandParser | `VoiceCommandParserTests` |
-| REG-POL-03 | QuickStartPolicy | `QuickStartPolicyTests` |
-| REG-POL-04 | KeyDiscoveryPolicy | `KeyDiscoveryPolicyTests` |
-| REG-POL-05 | GeofencePolicy | `GeofencePolicyTests` |
-| REG-POL-06 | AuxiliaryBatteryPolicy | `AuxiliaryBatteryPolicyTests` |
-
-### D. Store'lar
-| Test ID | Test | Dosya |
-|---|---|---|
-| REG-STORE-01 | VehicleCommandStatus | `VehicleCommandStatusTests` |
-| REG-STORE-02 | ProximitySettings | `ProximitySettingsTests` |
-| REG-STORE-03 | ChargingSessionStore | `ChargingSessionStoreTests` |
-
-### E. UI
-| Test ID | Test | Dosya |
-|---|---|---|
-| REG-UI-01 | Erişilebilirlik denetimi | `ToqdasAccessibilityAuditTests` |
-| REG-UI-02 | Navigation akışları | `ToqdasNavigationTests` |
-| REG-UI-03 | Komut akışları | `ToqdasCommandTests` |
-
----
-
-## 2. Regression test çalıştırma
+## Çalıştırma
 
 ```bash
-# Tüm birim testler
 swift test --no-parallel
-
-# UI regression
-xcodebuild test -project Toqdas.xcodeproj -scheme Toqdas \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
-  -derivedDataPath build \
-  -only-testing:ToqdasUITests
 ```
 
----
-
-## 3. Başarı kriterleri
-
-- 654+ birim test yeşil.
-- 14 UI test yeşil.
-- 0 flaky test.
-- Build başarılı.
-EOF
-echo "written"
+XCUITest regresyonu simülatör/Xcode erişimiyle çalıştırılmalı; bu turda Not Run.

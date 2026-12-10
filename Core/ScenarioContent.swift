@@ -199,7 +199,7 @@ enum ScenarioCatalog {
                 trigger: "Yakın eşiği geçtiniz (iki ardışık taze örnek).",
                 effect: "Uygulama tek bir kilit açma isteği gönderir; sonuç imzalı telemetriyle doğrulanır.",
                 requirement: "Otomasyon açık, kalibrasyon geçerli, BLE bağlantısı 'Komut hazır' ve araç kilit telemetrisi güncel olsun.",
-                onBreak: "Koşul eksikse eylem atlanır ve gerekçesi durum metnine yazılır; komut gönderilmez."
+                onBreak: "Kilit durumu henüz güncel değilse yaklaşma en çok 90 sn bekletilir; bu sürede araçtan taze durum gelir ve hâlâ yakınsanız tek açma gönderilir. Diğer koşullar eksikse eylem atlanır, gerekçesi durum metnine yazılır."
             ),
             ScenarioItem(
                 id: "proximity-lock",
@@ -358,7 +358,7 @@ enum ScenarioCatalog {
             ScenarioItem(
                 id: "trouble-near-skip",
                 title: "Yaklaşma eylemi atlandı",
-                trigger: "RSSI bayat (30 sn guard), uzak taban görülmedi veya telemetri eski.",
+                trigger: "RSSI bayat (30 sn guard), uzak taban görülmedi veya 90 sn içinde güncel kilit durumu gelmedi. Bağlantı uzaktayken koptuysa uzak taban sağlanmış sayılır.",
                 effect: "Kilit açma gönderilmez; gerekçe durum metnine yazılır.",
                 requirement: "Uygulamayı ekranda tutun, uzaklaş-yaklaş döngüsünü tamamlayın.",
                 onBreak: "Guard süresi dolana kadar yeni bilet verilmez."

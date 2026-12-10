@@ -34,4 +34,21 @@ struct ClimateSettings {
     func setTarget(_ value: Double?, vin: String) {
         store.set(value, forKey: Self.targetKey(vin))
     }
+
+    /// Kullanıcının son seçtiği sıcaklık (VIN bazlı).
+    /// `target(vin:)` ile ayrı: bu fonksiyon "son tercih" hafızasını,
+    /// `target` ise "mevcut ayarlı hedefi" tutar.
+    func lastTargetTemperature(vin: String) -> Double? {
+        (store.object(forKey: "toqdas.climateLastTarget.\(vin)") as? NSNumber)?.doubleValue
+    }
+
+    /// Son seçtiği sıcaklığı kaydet.
+    func saveLastTargetTemperature(_ temp: Double, vin: String) {
+        store.set(temp, forKey: "toqdas.climateLastTarget.\(vin)")
+    }
+
+    /// VIN için son hedef hafızada var mı?
+    func hasSavedTarget(vin: String) -> Bool {
+        store.object(forKey: "toqdas.climateLastTarget.\(vin)") != nil
+    }
 }

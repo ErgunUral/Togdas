@@ -179,10 +179,36 @@ DashboardView (vehicle tab) → VehicleVisualCard/hero → "Fotoğraf ekle/deği
 - Komut göndermez, yalnız görüntüleme
 
 ### Watch
-- `Watch/ToqdasWatchApp.swift` — son komut, snapshot
-- `Shared/WatchLink.swift` — iPhone ↔ Watch iletişim
-- `WatchSnapshotThrottle` — 30 sn minimum aralık
-- Watch komut göndermez (iOS kısıtı)
+- `Watch/ToqdasWatchApp.swift` — WatchGarageView (ana ekran)
+
+### Discovery / iyileştirme
+- `App/DashboardView` — Watch kurulum durumu kartı (FD-WCH-01)
+- `App/CommandView` veya Ayarlar — Cihaz içi tanı özeti (FD-DIAG-01)
+- `App/DashboardView+Bluetooth.swift` — Geçersiz kalibrasyon gerekçesi (IMP-PRX-02)
+- `App/ReadOnlyIntents.swift` — Son komut salt okunur intent (FD-SIRI-01)
+
+### Live Activity (POC)
+- `Widget/ToqdasWidget` bundle'a Live Activity extension (FD-LA-01) [POC-GEREKLİ]
+- `App/CommandView` — Son komut salt okunur intent (FD-SIRI-01)
+- `App/CommandView` veya Ayarlar — Cihaz içi tanı özeti (FD-DIAG-01)
+- `App/DashboardView+Bluetooth.swift` — Geçersiz kalibrasyon gerekçesi (IMP-PRX-02)
+
+### Live Activity (POC)
+- `Widget/ToqdasWidget` bundle'a Live Activity extension (FD-LA-01) [POC-GEREKLİ]
+- `Shared/WatchLink.swift` — iPhone ↔ Watch WCSession/applicationContext
+- `Core/WatchSnapshot.swift` — gösterim snapshot’ı (VIN/anahtar/token taşınmaz)
+- `Core/WatchSoundPolicy.swift` — ses/haptik kararları
+- `Watch/Widget/ToqdasWatchWidget.swift` — complication/widget
+
+**EPIC-WUI-01 planlanan görsel hiyerarşi:**
+- **Hero:** araç adı + kilit durumu ikon/renk + tazelik rozeti
+- **Durum bandı:** bağlantı/ready/telemetri yaşı; arka plan normal durumu alarm değil
+- **Metrik grid:** batarya, menzil, sıcaklık, bagaj, 12V, km (eksik değer `—`)
+- **Ana aksiyonlar:** Kilitle/Aç (büyük dokunma alanı, onay akışı korunur)
+- **İkincil:** Yakınlık otomasyonu, ses/bildirim ayarları, son komut sonucu
+- **State’ler:** loading/no-snapshot, fresh+ready, fresh+not-ready, stale (>=45 sn), unreachable, recovering, command error
+
+**Kısıtlar:** Watch komutları iPhone üzerinden iletilir; `ready + taze telemetri + bilinen kilit durumu` kuralı korunur. Watch doğrudan BLE’ye bağlanmaz.
 
 ---
 

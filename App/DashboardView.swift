@@ -46,7 +46,7 @@ enum DashboardAlert: Identifiable {
 // komutları parametre olarak alır; erişim düzeyi internal'e açıldı.
 enum DashboardCommand: String, Identifiable {
     case lock, unlock, trunkOpen, trunkClose, windowsOpen, windowsClose
-    case automaticLockOn, automaticLockOff
+    case automaticLockOn, automaticLockOff, climateOn, climateOff
 
     var id: String { rawValue }
 
@@ -60,6 +60,8 @@ enum DashboardCommand: String, Identifiable {
         case .windowsClose: return "Yan camlar kademeli kapatılacak. Tam kapanmazsa yeniden dokunun; cam konumu doğrulanamaz."
         case .automaticLockOn: return "Yakınlık otomasyonu etkinleştirilecek. Bu onay araç komutu göndermez; yaklaşma/uzaklaşma otomasyonu yönetilir."
         case .automaticLockOff: return "Yakınlık otomasyonu kapatılacak; araca komut gönderilmez."
+        case .climateOn: return "Klima uzaktan açılacak. Komut Togg uzaktan kontrol servisine gönderilir; sonuç araç durumundan doğrulanır."
+        case .climateOff: return "Klima uzaktan kapatılacak. Komut Togg uzaktan kontrol servisine gönderilir; sonuç araç durumundan doğrulanır."
         }
     }
 }
@@ -79,6 +81,10 @@ struct DashboardView: View {
     @StateObject var vm: DashboardViewModel
     @State var vehiclePhoto: UIImage?
     @State var vehiclePhotoBusy = false
+    /// API'den gelen model/renk ve paketlenen renk render'ı. Kullanıcı
+    /// fotoğrafı yoksa kart otomatik olarak bunu gösterir.
+    @State var vehicleAppearance: VehicleAppearance?
+    @State var vehicleRenderImage: UIImage?
 
     init(model: GarageModel, vehicle: Vehicle) {
         self.model = model
@@ -122,6 +128,10 @@ struct DashboardView: View {
     @State var showProximityGuide = false
     @State var showScenarioGuide = false
     @State var scenarioGuideSection: ScenarioSection?
+    /// BLE kopmasının ilk gözlendiği an. Kısa kopmalarda yakınlık döngüsü
+    /// korunur; 2 dakikayı aşan kopmada uzak taban şartı yeniden kurulur
+    /// (`ProximitySessionSplitPolicy`).
+    @State var bleSplitStartedAt: Date?
     var drivingStats: DrivingStatsStore { DrivingStatsStore(vin: vehicle.vin) }
     let auxiliaryHistoryStore = AuxiliaryBatteryHistoryStore(store: UserDefaults.standard)
     let notificationDedupe = NotificationDedupe(store: UserDefaults.standard)

@@ -69,49 +69,49 @@ struct PremiumControlsSection: View {
 
                 HStack(spacing: 10) {
                     Image(systemName: "sun.max")
-                        .font(ToggTheme.text(.headline)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.headline)).foregroundStyle(DSColor.muted)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Panoramik cam tavan").font(ToggTheme.text(.caption, weight: .semibold))
                             .foregroundStyle(.white)
                         Text("Araç protokolünde komut yok").font(ToggTheme.text(.micro))
-                            .foregroundStyle(ToggTheme.muted)
+                            .foregroundStyle(DSColor.muted)
                     }
                     Spacer()
                     Text("Desteklenmiyor")
                         .font(ToggTheme.text(.micro, weight: .bold))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(ToggTheme.muted.opacity(0.15)))
+                        .background(Capsule().fill(DSColor.muted.opacity(0.15)))
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+                .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
 
                 HStack(spacing: 10) {
                     Image(systemName: "shield.lefthalf.filled")
-                        .font(ToggTheme.text(.headline)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.headline)).foregroundStyle(DSColor.muted)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Nöbetçi (Sentry) güvenlik").font(ToggTheme.text(.caption, weight: .semibold))
                             .foregroundStyle(.white)
                         Text("Araç API'sinde açma/kapama yok").font(ToggTheme.text(.micro))
-                            .foregroundStyle(ToggTheme.muted)
+                            .foregroundStyle(DSColor.muted)
                     }
                     Spacer()
                     Text("Desteklenmiyor")
                         .font(ToggTheme.text(.micro, weight: .bold))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(ToggTheme.muted.opacity(0.15)))
+                        .background(Capsule().fill(DSColor.muted.opacity(0.15)))
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+                .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
             }
             .padding(18)
             .dsCard()
 
             Text("Yan cam komutları onay ister; araç cam konumunu BLE ile doğrulamıyor. Panoramik tavan ve sentry bu uygulamada komut olarak sunulmaz.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(.caption2).foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -124,14 +124,14 @@ struct PremiumControlsSection: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(ToggTheme.text(.micro, weight: .bold)).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(subtitle).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                    Text(subtitle).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+            .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Komut onay sorulduktan sonra araca gönderilir")

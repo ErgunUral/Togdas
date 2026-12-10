@@ -26,8 +26,15 @@ struct VehicleHealthCard: View {
         tires.contains { $0.pressurePSI != nil }
     }
 
+    private var auxiliaryTint: Color {
+        guard let assessment = AuxiliaryBatteryPolicy.assess(auxiliaryBattery) else {
+            return auxiliaryBattery == nil ? DSColor.muted : DSColor.positive
+        }
+        return assessment.severity == .critical ? DSColor.negative : DSColor.warning
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
             // 12 V akü düşükse belirgin uyarı bandı.
             // Kural: AuxiliaryBatteryPolicy.assess; eksik veri asla uyarıya
             // dönüştürülmez ("—" gösteriminde kalır).
@@ -35,24 +42,23 @@ struct VehicleHealthCard: View {
                 batteryAlertBanner(batteryAlert)
             }
 
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(ToggTheme.green.opacity(0.2)).frame(width: 38, height: 38)
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(ToggTheme.green)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Araç Sağlığı & Lastik Basınçları")
-                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                    Text(updatedAt.map { "Canlı API • \($0.formatted(date: .omitted, time: .shortened))" }
-                         ?? "Canlı veri bekleniyor")
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                }
-            }
+            SectionHeader(
+                title: "Araç sağlığı",
+                subtitle: updatedAt.map { "Son veri \($0.formatted(date: .omitted, time: .shortened))" } ?? "Canlı veri bekleniyor"
+            )
 
-            VStack(alignment: .leading, spacing: 8) {
+            GaugeBar(
+                label: "12 V akü",
+                valueText: auxiliaryBattery.flatMap { AuxiliaryBatteryPolicy.percentText($0) } ?? "—",
+                progress: auxiliaryBattery.map { $0 / 100.0 },
+                tint: auxiliaryTint,
+                detail: auxiliaryBattery == nil ? "Veri bekleniyor" : nil
+            )
+
+            VStack(alignment: .leading, spacing: DSSpace.xs) {
                 HStack {
-                    Text("Lastik Basınçları (TPMS - PSI)")
-                        .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                    Text("Lastik basınçları (TPMS)")
+                        .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
                     Spacer()
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy) { showTireSettings.toggle() }
@@ -61,7 +67,7 @@ struct VehicleHealthCard: View {
                             .font(ToggTheme.text(.micro, weight: .semibold))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                     // Denetim bulgusu: "Eşik" hedefi 44 pt'den küçüktü.
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -76,19 +82,19 @@ struct VehicleHealthCard: View {
                     tireThresholdEditor
                 } else {
                     Text(tireThresholdSummary)
-                        .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 }
                 if !tirePressureAvailable {
                     Text("Lastik basıncı verisi şu an gelmiyor. Araç uyanıkken tekrar deneyin; eksik değer 0 PSI olarak gösterilmez.")
-                        .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.orange)
+                        .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.warning)
                 }
             }
 
             HStack(spacing: 12) {
                 statBox(title: "12 V Akü", value: auxiliaryBattery.flatMap { AuxiliaryBatteryPolicy.percentText($0) } ?? "—",
-                        icon: "car.battery", color: ToggTheme.teal)
+                        icon: "car.battery", color: DSColor.accent)
                 statBox(title: "Şarj Durumu", value: chargingState,
-                        icon: "bolt.circle", color: ToggTheme.cyan)
+                        icon: "bolt.circle", color: DSColor.info)
             }
 
             if let auxiliaryTrend {
@@ -98,9 +104,9 @@ struct VehicleHealthCard: View {
             HStack(spacing: 12) {
                 statBox(title: "İç Sıcaklık",
                         value: insideTemperature.map { "\(Int($0.rounded()))°C" } ?? "—",
-                        icon: "thermometer.medium", color: ToggTheme.orange)
+                        icon: "thermometer.medium", color: DSColor.warning)
                 statBox(title: "Sürüş Modu", value: driveMode ?? "—",
-                        icon: "steeringwheel", color: ToggTheme.teal)
+                        icon: "steeringwheel", color: DSColor.accent)
             }
 
             if brakeWarning != nil || engineWarning != nil {
@@ -111,7 +117,7 @@ struct VehicleHealthCard: View {
             }
 
             Text("Lastik basınç/sıcaklıkları, 12 V akü, şarj durumu, iç sıcaklık, sürüş modu ve fren/motor uyarıları VehicleInfo API'sinden gösterilir. Lastik basıncı kPa'dan PSI'ye çevrilir; uyarı alanları yalnızca API'de dolu geldiğinde gösterilir. Batarya, menzil, kilometre ve dış sıcaklık üst araç kartındadır.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(.caption2).foregroundStyle(DSColor.muted)
         }
         .padding(20)
         .dsCard()
@@ -126,10 +132,10 @@ struct VehicleHealthCard: View {
         let policy = TirePressureSettings().policy
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Uyarı eşiği").font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                Text("Uyarı eşiği").font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 Spacer()
                 Text("\(Int(tireLowThreshold.rounded())) PSI")
-                    .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(ToggTheme.teal)
+                    .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(DSColor.accent)
             }
             Slider(
                 value: $tireLowThreshold,
@@ -138,9 +144,9 @@ struct VehicleHealthCard: View {
             ) { editing in
                 if !editing { saveTireThreshold() }
             }
-            .tint(ToggTheme.teal)
+            .tint(DSColor.accent)
             Text("Kritik eşik otomatik olarak \(Int(max(TirePressurePolicy.minimumAllowedThreshold, tireLowThreshold - 4).rounded())) PSI olur. Değerler PSI'dır.")
-                .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             Button("Varsayılana dön (\(Int(TirePressurePolicy.default.lowThresholdPSI)) PSI)") {
                 tireLowThreshold = TirePressurePolicy.default.lowThresholdPSI
                 saveTireThreshold()
@@ -161,22 +167,22 @@ struct VehicleHealthCard: View {
     private func tireBox(_ position: TirePosition) -> some View {
         let reading = tires.first { $0.position == position }
         let severity = reading.flatMap { TirePressureSettings().policy.severity(for: $0) }
-        let tint: Color = severity == .critical ? ToggTheme.pink : (severity == .low ? ToggTheme.orange : .white)
+        let tint: Color = severity == .critical ? DSColor.negative : (severity == .low ? DSColor.warning : .white)
         return VStack(spacing: 4) {
             Image(systemName: severity == nil ? "car.side.fill" : "exclamationmark.triangle.fill")
                 .font(ToggTheme.text(.lead))
-                .foregroundStyle(severity == nil ? ToggTheme.teal : tint)
+                .foregroundStyle(severity == nil ? DSColor.accent : tint)
             Text(reading?.pressurePSI.map { "\(TurkishFormat.decimal($0, digits: 1)) PSI" } ?? "— PSI")
                 .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(tint)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text(reading?.temperatureC.map { "\(Int($0.rounded()))°C" } ?? "—°C")
-                .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
-            Text(position.title).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
+            Text(position.title).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+        .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(position.title)
         .accessibilityValue(tireAccessibilityValue(reading, severity: severity))
@@ -202,7 +208,7 @@ struct VehicleHealthCard: View {
     @ViewBuilder
     private func batteryAlertBanner(_ assessment: AuxiliaryBatteryAssessment) -> some View {
         let critical = assessment.isCritical
-        let color: Color = critical ? ToggTheme.red : ToggTheme.orange
+        let color: Color = critical ? DSColor.negative : DSColor.warning
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: critical ? "battery.0percent" : "battery.25percent")
@@ -238,17 +244,17 @@ struct VehicleHealthCard: View {
     }
 
     private func statBox(title: String, value: String, icon: String, color: Color) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).font(ToggTheme.text(.title)).foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
-                Text(value).font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             }
-            Spacer(minLength: 0)
+            Text(value).font(ToggTheme.text(.headline, weight: .bold).monospacedDigit()).foregroundStyle(.white)
         }
         .padding(14)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 16).fill(ToggTheme.surfaceVariant))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surface.opacity(0.55)))
+        .overlay(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).stroke(DSColor.outline.opacity(0.5), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(value)
@@ -256,20 +262,20 @@ struct VehicleHealthCard: View {
 
     private func warningBox(title: String, warning: Bool?) -> some View {
         let active = warning == true
-        let color = active ? ToggTheme.red : ToggTheme.green
-        return HStack(spacing: 10) {
-            Image(systemName: active ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(ToggTheme.text(.title)).foregroundStyle(color)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
-                Text(warning == nil ? "—" : (active ? "Uyarı var" : "Yok"))
-                    .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(color)
+        let color = active ? DSColor.negative : (warning == nil ? DSColor.muted : DSColor.positive)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: active ? "exclamationmark.triangle.fill" : (warning == nil ? "questionmark.circle" : "checkmark.circle.fill"))
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             }
-            Spacer(minLength: 0)
+            Text(warning == nil ? "—" : (active ? "Uyarı var" : "Yok"))
+                .font(ToggTheme.text(.headline, weight: .bold)).foregroundStyle(color)
         }
         .padding(14)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 16).fill(ToggTheme.surfaceVariant))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surface.opacity(0.55)))
+        .overlay(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).stroke(DSColor.outline.opacity(0.5), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(warning == nil ? "bilgi yok" : (active ? "uyarı var" : "uyarı yok"))
@@ -281,11 +287,11 @@ struct VehicleHealthCard: View {
                 ForEach(trend.dailyValues.indices, id: \.self) { index in
                     if let value = trend.dailyValues[index] {
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(ToggTheme.teal.opacity(value <= 40 ? 0.5 : 1))
+                            .fill(DSColor.accent.opacity(value <= 40 ? 0.5 : 1))
                             .frame(height: max(4, CGFloat(value) * 0.3))
                     } else {
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(ToggTheme.muted.opacity(0.35))
+                            .fill(DSColor.muted.opacity(0.35))
                             .frame(height: 4)
                     }
                 }
@@ -294,10 +300,10 @@ struct VehicleHealthCard: View {
 
             if let summary = trend.summaryText() {
                 Text("Son 7 gün: \(summary)")
-                    .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
             } else {
                 Text("Trend için yeterli gün yok; günler doldukça belirir.")
-                    .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
             }
         }
         .accessibilityElement(children: .combine)

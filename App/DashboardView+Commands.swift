@@ -63,12 +63,34 @@ extension DashboardView {
             notifyPairingRecoveryIfNeeded()
         }
         if state.isConnecting || state.isDisconnected || state.isFailed {
-            requireFreshProximityCycle(reason: "BLE oturumu değişti: \(state.description)", resetGuard: true)
+            // Araç oturumu ~60 sn'de bir kapanıyor. Her kopmada uzak taban
+            // şartı yeniden kurulursa araç yanındayken otomatik açma hiç
+            // çalışmaz. Kısa kopmalarda döngü korunur; yalnız 2 dk ve üzeri
+            // kopmada (ya da kopma başlangıcı bilinmiyorsa) sıfırlanır.
+            if bleSplitStartedAt == nil {
+                bleSplitStartedAt = Date()
+                // Kopma uzak eşiğinde olduysa uzaklaşma kanıtı sayılır.
+                proximity.noteLinkLoss()
+            }
+            if ProximitySessionSplitPolicy.shouldResetCycle(splitStartedAt: bleSplitStartedAt) {
+                requireFreshProximityCycle(reason: "BLE oturumu uzun süre koptu", resetGuard: true)
+            }
         }
         if state.isReady {
             vm.hasAuthenticatedBLE = true
             loadCertificateProvenance()
-            if proximity.enabled { proximity.status = "Bağlı; yakınlık izleniyor (uygulama ekranda kalmalı)." }
+            let longSplit = bleSplitStartedAt.map {
+                ProximitySessionSplitPolicy.shouldResetCycle(splitStartedAt: $0)
+            } ?? false
+            bleSplitStartedAt = nil
+            if longSplit {
+                requireFreshProximityCycle(reason: "BLE oturumu yeniden kuruldu (uzun kopma)", resetGuard: true)
+            }
+            if proximity.enabled {
+                proximity.status = longSplit
+                    ? "Uzun kopmadan sonra bağlandı; önce uzak, sonra yeni yaklaşma kanıtı bekleniyor."
+                    : "Bağlı; yakınlık izleniyor (uygulama ekranda kalmalı)."
+            }
             return
         }
 
@@ -126,6 +148,14 @@ extension DashboardView {
             recordWidgetCommand("Cam kapatma")
         // Oto kilit BLE komutu değildir; approve() uygulama anahtarını çevirir.
         case .automaticLockOn, .automaticLockOff: break
+        // Klima bulut (gRPC) komutudur; approve() doğrudan gönderir;
+        // BLE/telemetri kapısı uygulanmaz — komut hemen gönderilir.
+        case .climateOn:
+            Task { await climate.setClimate(on: true) }
+            return
+        case .climateOff:
+            Task { await climate.setClimate(on: false) }
+            return
         }
     }
 
@@ -278,6 +308,13 @@ extension DashboardView {
             return
         case .automaticLockOff:
             setProximityEnabled(false)
+            return
+        case .climateOn:
+            // Klima bulut komutu: BLE/telemetri kapısı uygulanmaz.
+            Task { await climate.setClimate(on: true) }
+            return
+        case .climateOff:
+            Task { await climate.setClimate(on: false) }
             return
         default:
             break

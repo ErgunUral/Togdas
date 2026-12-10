@@ -5,26 +5,14 @@ extension DashboardView {
     // MARK: - Şarj
 
     var chargingCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(ToggTheme.green.opacity(0.2)).frame(width: 38, height: 38)
-                    Image(systemName: "bolt.car.fill").foregroundStyle(ToggTheme.green)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Trugo Akıllı Şarj Yönetimi")
-                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                    Text(chargingLabel == "—" ? "Şarj durumu bilinmiyor" : chargingLabel)
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                }
-                Spacer()
-            }
-
+        VStack(alignment: .leading, spacing: DSSpace.sm) {
+            SectionHeader(title: "Trugo şarj", subtitle: chargingLabel == "—" ? "Şarj durumu bilinmiyor" : chargingLabel)
             Text("Şarj başlatma/durdurma ve limit değiştirme araca bağlı değil. Enerji/ücret tahmini aşağıdaki hesaplayıcıdadır.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
+        .padding(DSSpace.md)
         .dsCard()
     }
 
@@ -33,7 +21,7 @@ extension DashboardView {
             HStack(spacing: 12) {
                 Image(systemName: "bolt.car.fill")
                     .font(ToggTheme.text(.headline))
-                    .foregroundStyle(ToggTheme.green)
+                    .foregroundStyle(DSColor.positive)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Şarj ve istasyonlar")
@@ -41,13 +29,13 @@ extension DashboardView {
                         .foregroundStyle(.white)
                     Text("Durum: \(chargingLabel) · tahmin ve geçmiş")
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(ToggTheme.text(.caption, weight: .bold))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,52 +52,51 @@ extension DashboardView {
         TimelineView(.periodic(from: .now, by: 5)) { timeline in
             let now = timeline.date
             let live = model.chargingLive
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle().fill(ToggTheme.blue.opacity(0.18)).frame(width: 38, height: 38)
-                        Image(systemName: "bolt.badge.clock")
-                            .foregroundStyle(ToggTheme.blue)
-                            .accessibilityHidden(true)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Canlı şarj gözlemi")
-                            .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                        Text(live?.charging == true ? "Ölçüm sürüyor" : "Şarj oturumu bekleniyor")
-                            .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                    }
-                    Spacer()
-                }
+            VStack(alignment: .leading, spacing: DSSpace.sm) {
+                SectionHeader(
+                    title: "Canlı şarj gözlemi",
+                    subtitle: live?.charging == true ? "Ölçüm sürüyor" : "Şarj oturumu bekleniyor"
+                )
 
                 if let live, live.charging {
-                    VStack(spacing: 8) {
-                        liveRow("Doluluk", vm.telemetry?.batteryPercent.map { "%\(TurkishFormat.decimal($0, digits: 1))" } ?? "—")
-                        if let target = model.chargingTarget {
-                            liveRow("Hedefe kalan (%\(target))",
-                                    ChargingTargetPolicy.remaining(target: target, percent: vm.telemetry?.batteryPercent)
-                                        .map { "%\(TurkishFormat.integer($0))" } ?? "—")
+                    HStack(alignment: .top, spacing: DSSpace.md) {
+                        GaugeRing(
+                            title: "Batarya",
+                            valueText: vm.telemetry?.batteryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
+                            progress: vm.telemetry?.batteryPercent.map { $0 / 100.0 },
+                            tint: DSColor.accent,
+                            subtitle: vm.telemetry?.rangeKM.map { "\(Int($0.rounded())) km" } ?? "menzil —"
+                        )
+                        VStack(spacing: DSSpace.xs) {
+                            DataRow(label: "Doluluk", value: vm.telemetry?.batteryPercent.map { "%\(TurkishFormat.decimal($0, digits: 1))" } ?? "—")
+                            if let target = model.chargingTarget {
+                                DataRow(label: "Hedefe kalan", value: ChargingTargetPolicy.remaining(target: target, percent: vm.telemetry?.batteryPercent)
+                                            .map { "%\(TurkishFormat.integer($0))" } ?? "—",
+                                        detail: "Hedef %\(target)")
+                            }
+                            DataRow(label: "Geçen süre", value: live.startedAt.map { liveElapsedText(since: $0, now: now) } ?? "— (uygulama kapalıydı)")
+                            DataRow(label: "Hız", value: live.percentPerMinute.map { "%\(TurkishFormat.decimal($0, digits: 2))/dk" } ?? "ölçülüyor…")
+                            DataRow(label: "Kalan süre", value: liveRemainingText(live: live, now: now))
+                            DataRow(label: "Tahmini bitiş", value: liveFinishText(live: live, now: now))
                         }
-                        liveRow("Menzil", vm.telemetry?.rangeKM.map { "\(TurkishFormat.integer($0)) km" } ?? "—")
-                        liveRow("Geçen süre", live.startedAt.map { liveElapsedText(since: $0, now: now) }
-                                                  ?? "— (uygulama kapalıydı)")
-                        liveRow("Gözlemlenen hız", live.percentPerMinute.map { "%\(TurkishFormat.decimal($0, digits: 2))/dk" }
-                                                    ?? "ölçülüyor…")
-                        liveRow("Kalan süre", liveRemainingText(live: live, now: now))
-                        liveRow("Tahmini bitiş", liveFinishText(live: live, now: now))
                     }
                     .accessibilityElement(children: .combine)
                 } else if let last = live?.lastSession {
                     Text("Son oturum: \(TurkishFormat.date(Date(timeIntervalSince1970: last.startedAt), format: "dd.MM HH:mm")) – \(TurkishFormat.date(Date(timeIntervalSince1970: last.endedAt), format: "HH:mm")) · \(liveDurationText(last.endedAt - last.startedAt))")
-                        .font(ToggTheme.text(.body)).foregroundStyle(.white)
+                        .font(ToggTheme.text(.body))
+                        .foregroundStyle(.white)
                 } else {
                     Text("Şarj sırasında bu kart süre ve tahmini bitişi izler.")
-                        .font(ToggTheme.text(.body)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.body))
+                        .foregroundStyle(DSColor.muted)
                 }
 
                 Text("Enerji (kWh/kW) telemetrisi gelmediği için gösterilmez; hız ve bitiş, gözlemlenen yüzde değişiminden hesaplanır. Geçen süre yalnız uygulama açıkken ölçülür.")
-                    .font(.caption2).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(20)
+            .padding(DSSpace.md)
             .dsCard()
             .id("liveChargingCard")
         }
@@ -118,22 +105,11 @@ extension DashboardView {
     /// Şarj hedefi seçimi. Uygulama araca durdurma komutu göndermez;
     /// hedef aşılınca yerel bildirim üretir (oturum başına bir kez).
     var chargingTargetCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(ToggTheme.blue.opacity(0.18)).frame(width: 38, height: 38)
-                    Image(systemName: "target")
-                        .foregroundStyle(ToggTheme.blue)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Şarj hedefi")
-                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                    Text(model.chargingTarget.map { "Hedef %\($0)" } ?? "Kapalı")
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                }
-                Spacer()
-            }
+        VStack(alignment: .leading, spacing: DSSpace.sm) {
+            SectionHeader(
+                title: "Şarj hedefi",
+                subtitle: model.chargingTarget.map { "Hedef %\($0)" } ?? "Kapalı"
+            )
             Picker("Şarj hedefi", selection: Binding(
                 get: { model.chargingTarget ?? 0 },
                 set: { model.setChargingTarget($0 == 0 ? nil : $0) })) {
@@ -144,9 +120,11 @@ extension DashboardView {
             }
             .pickerStyle(.segmented)
             Text("Araç şarjı uygulamadan durdurulmaz; hedefe ulaşıldığında bildirim alırsın, gerekirse uygulamadan veya şarj ünitesinden durdurursun.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
+        .padding(DSSpace.md)
         .dsCard()
         .id("chargingTargetCard")
     }
@@ -155,46 +133,34 @@ extension DashboardView {
     /// olmadığı için yalnız süre, yüzde değişimi ve gözlemlenen hız gösterilir.
     var chargingHistoryCard: some View {
         let entries = model.chargingHistory.suffix(8).reversed()
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(ToggTheme.teal.opacity(0.18)).frame(width: 38, height: 38)
-                    Image(systemName: "clock.arrow.circlepath")
-                        .foregroundStyle(ToggTheme.teal)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Şarj geçmişi")
-                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                    Text("\(model.chargingHistory.count) oturum kayıtlı")
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                }
-                Spacer()
-            }
+        return VStack(alignment: .leading, spacing: DSSpace.sm) {
+            SectionHeader(
+                title: "Şarj geçmişi",
+                subtitle: "\(model.chargingHistory.count) oturum kayıtlı"
+            )
 
             if model.chargingHistory.isEmpty {
                 Text("Tamamlanan ilk oturum burada listelenir; şarj sırasında canlı gözlem üstteki kartta izlenir.")
-                    .font(ToggTheme.text(.body)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.body))
+                    .foregroundStyle(DSColor.muted)
             } else {
-                VStack(spacing: 10) {
+                VStack(spacing: DSSpace.xs) {
                     ForEach(Array(entries), id: \.startedAt) { entry in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(chargingHistoryDate(entry))
-                                .font(ToggTheme.text(.body)).foregroundStyle(.white)
-                            Spacer()
-                            Text(chargingHistoryValues(entry))
-                                .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
-                                .multilineTextAlignment(.trailing)
-                        }
+                        DataRow(
+                            label: chargingHistoryDate(entry),
+                            value: chargingHistoryValues(entry)
+                        )
                         .accessibilityElement(children: .combine)
                     }
                 }
             }
 
             Text("Enerji (kWh) telemetrisi gelmediği için yalnız süre, yüzde değişimi ve gözlemlenen hız gösterilir; ölçülemeyen değer — olur. Oturumlar yalnız uygulama açıkken ölçülür.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
+        .padding(DSSpace.md)
         .dsCard()
         .id("chargingHistoryCard")
     }
@@ -219,7 +185,7 @@ extension DashboardView {
 
     func liveRow(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(ToggTheme.text(.body)).foregroundStyle(ToggTheme.muted)
+            Text(title).font(ToggTheme.text(.body)).foregroundStyle(DSColor.muted)
             Spacer()
             Text(value)
                 .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
@@ -262,14 +228,14 @@ extension DashboardView {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(ToggTheme.blue.opacity(0.18)).frame(width: 38, height: 38)
-                    Image(systemName: "function").foregroundStyle(ToggTheme.blue)
+                    Circle().fill(DSColor.info.opacity(0.18)).frame(width: 38, height: 38)
+                    Image(systemName: "function").foregroundStyle(DSColor.info)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Şarj Hesaplama")
                         .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                     Text("Kapasite ve fiyat varsayımdır")
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
             }
@@ -288,25 +254,25 @@ extension DashboardView {
 
             VStack(spacing: 8) {
                 HStack {
-                    Text("Tahmini enerji").font(ToggTheme.text(.body)).foregroundStyle(ToggTheme.muted)
+                    Text("Tahmini enerji").font(ToggTheme.text(.body)).foregroundStyle(DSColor.muted)
                     Spacer()
                     Text(chargeEstimate.energyText)
                         .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white).monospacedDigit()
                         .accessibilityIdentifier("calculator.energy")
                 }
                 HStack {
-                    Text("Tahmini ücret").font(ToggTheme.text(.body)).foregroundStyle(ToggTheme.muted)
+                    Text("Tahmini ücret").font(ToggTheme.text(.body)).foregroundStyle(DSColor.muted)
                     Spacer()
                     Text(chargeEstimate.costText)
-                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(ToggTheme.teal).monospacedDigit()
+                        .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(DSColor.accent).monospacedDigit()
                         .accessibilityIdentifier("calculator.cost")
                 }
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(ToggTheme.surfaceVariant))
+            .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant))
 
             Text("Kapasite ve fiyat varsayımdır; şarj kayıpları hesaba katılmaz. Araçta şarj başlatmaz.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(.caption2).foregroundStyle(DSColor.muted)
         }
         .padding(20)
         .dsCard()
@@ -317,13 +283,13 @@ extension DashboardView {
                             range: ClosedRange<Double>, identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                Text(title).font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(DSColor.muted)
                 Spacer()
                 Text("%\(Int(value.wrappedValue.rounded()))")
-                    .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(ToggTheme.teal).monospacedDigit()
+                    .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(DSColor.accent).monospacedDigit()
             }
             Slider(value: value, in: range, step: 1)
-                .tint(ToggTheme.teal)
+                .tint(DSColor.accent)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(identifier)
         }
@@ -333,7 +299,7 @@ extension DashboardView {
                                range: ClosedRange<Double>, step: Double, unit: String) -> some View {
         HStack(spacing: 10) {
             Text(title)
-                .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             Text("\(ExperienceFormat.oneDecimal(value.wrappedValue)) \(unit)")
@@ -346,30 +312,30 @@ extension DashboardView {
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
     }
 
     var trugoStations: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: "bolt.car.fill")
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                     .accessibilityHidden(true)
                 Text("En Yakın Trugo Şarj İstasyonları")
                     .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
             }
             VStack(spacing: 8) {
                 Image(systemName: "mappin.and.ellipse")
-                    .font(ToggTheme.text(.display)).foregroundStyle(ToggTheme.teal)
+                    .font(ToggTheme.text(.display)).foregroundStyle(DSColor.accent)
                 Text("Yakındaki istasyonları gör")
                     .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
                 Text("Apple Maps üzerinden Trugo ve elektrikli araç şarj noktalarını haritada bul.")
-                    .font(.caption).foregroundStyle(ToggTheme.muted).multilineTextAlignment(.center)
+                    .font(.caption).foregroundStyle(DSColor.muted).multilineTextAlignment(.center)
                 Button { showStations = true } label: {
                     Label("Haritayı aç", systemImage: "map.fill")
                         .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.black)
                         .padding(.horizontal, 16).frame(height: 38)
-                        .background(Capsule().fill(ToggTheme.teal))
+                        .background(Capsule().fill(DSColor.accent))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)

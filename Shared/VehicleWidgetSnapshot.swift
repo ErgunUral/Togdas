@@ -4,6 +4,7 @@ import Foundation
 /// VIN, oturum token'ı, sertifika ve anahtar malzemesi bu depoya yazılmaz.
 struct VehicleWidgetSnapshot: Codable, Equatable {
     let vehicleName: String
+    let plate: String?
     let locked: Bool?
     let batteryPercent: Double?
     let rangeKM: Double?
@@ -17,6 +18,8 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
     var odometerKM: Double?
     /// Son bilinen dış sıcaklık (°C); önbellekte yoksa nil.
     var outsideTemperatureC: Double?
+    /// Son bilinen iç sıcaklık (°C); önbellekte yoksa nil.
+    var insideTemperatureC: Double?
     /// Son bilinen 12 V akü yüzdesi; bulut verisi yoksa nil ("—" gösterilir).
     /// Eşik kararı widget'ta AuxiliaryBatteryPolicy ile verilir; bu alan
     /// yalnızca ham değer taşır.
@@ -95,6 +98,13 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
         return "\(Int(outsideTemperatureC.rounded()))°C"
     }
 
+    var displayInsideTemperature: String {
+        guard let insideTemperatureC, insideTemperatureC.isFinite, insideTemperatureC >= -60, insideTemperatureC <= 60 else {
+            return "—°C"
+        }
+        return "\(Int(insideTemperatureC.rounded()))°C"
+    }
+
     /// Tek araçta sayı gürültüdür; yalnız çoklu garajda gösterilir.
     var displayVehicleCountBadge: String? {
         guard let vehicleCount, vehicleCount > 1 else { return nil }
@@ -104,12 +114,21 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
     /// Veri yaşı rozeti. Öncelik canlı/kaydedilmiş BLE kilit bilgisi; BLE yoksa
     /// bulut telemetri zamanı kullanılır. Hiç veri yoksa "—"/bilgi yok kuralı
     /// burada da geçerlidir: 0 veya sahte tazelik yazılmaz.
-    var freshnessText: String {        if let bleUpdatedAt {
+    var freshnessText: String {
+        if let bleUpdatedAt {
             if lockDataIsStale { return "Son BLE: \(time(bleUpdatedAt))" }
             return bleReady ? "Canlı BLE · \(time(bleUpdatedAt))" : "Son BLE · \(time(bleUpdatedAt))"
         }
         if let cloudUpdatedAt { return "Bulut · \(time(cloudUpdatedAt))" }
         return "Kilit bilgisi yok"
+    }
+
+    var displayLastAccess: String {
+        let date = bleUpdatedAt ?? cloudUpdatedAt ?? savedAt
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.dateFormat = "d MMM HH:mm"
+        return formatter.string(from: date)
     }
 
     /// Widget ailesine göre renk: yalnızca canlı BLE yeşildir; bulut verisi
@@ -131,6 +150,7 @@ extension VehicleWidgetSnapshot {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         vehicleName = try c.decode(String.self, forKey: .vehicleName)
+        plate = try c.decodeIfPresent(String.self, forKey: .plate)
         locked = try c.decodeIfPresent(Bool.self, forKey: .locked)
         batteryPercent = try c.decodeIfPresent(Double.self, forKey: .batteryPercent)
         rangeKM = try c.decodeIfPresent(Double.self, forKey: .rangeKM)
@@ -141,6 +161,7 @@ extension VehicleWidgetSnapshot {
         savedAt = try c.decodeIfPresent(Date.self, forKey: .savedAt) ?? Date()
         odometerKM = try c.decodeIfPresent(Double.self, forKey: .odometerKM)
         outsideTemperatureC = try c.decodeIfPresent(Double.self, forKey: .outsideTemperatureC)
+        insideTemperatureC = try c.decodeIfPresent(Double.self, forKey: .insideTemperatureC)
         auxiliaryBatteryPercent = try c.decodeIfPresent(Double.self, forKey: .auxiliaryBatteryPercent)
         vehicleCount = try c.decodeIfPresent(Int.self, forKey: .vehicleCount)
         auxiliaryHistoryPercents = try c.decodeIfPresent([Double?].self, forKey: .auxiliaryHistoryPercents) ?? []

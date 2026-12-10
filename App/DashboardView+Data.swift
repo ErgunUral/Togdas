@@ -50,6 +50,7 @@ extension DashboardView {
             batteryPercent: model.cloud.batteryPercent,
             rangeKM: model.cloud.rangeKM,
             outsideTemperatureC: model.cloud.outsideTemperatureC,
+            insideTemperatureC: model.cloud.insideTemperatureC,
             auxiliaryBatteryPercent: model.cloud.auxiliaryBatteryPercent,
             odometerKM: model.cloud.odometerKM,
             chargingState: model.cloud.chargingState,
@@ -67,6 +68,7 @@ extension DashboardView {
         do {
             let response = try await model.api.details(for: vehicle)
             let parsed = try VehicleTelemetry(data: Data(response.utf8))
+            applyVehicleAppearance(fromVehicleInfo: Data(response.utf8))
             try Task.checkCancellation()
             vm.telemetry = parsed
             vm.updatedAt = parsed.vehicleUpdatedAt ?? Date()

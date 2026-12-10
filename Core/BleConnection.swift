@@ -909,7 +909,13 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             : "auto_windows_close_skipped · kilit onayı sonrası cam kapatma gönderilemedi")
     }
 
-    /// Cam komutunu sınırlı bir **darbe dizisi** olarak gönderir.
+    /// Uzaklaşma anında, araç zaten kilitli olsa bile camlar **best-effort**
+    /// kapatılır. Kilit onayı yolunu (closeWindowsAfterLockAck) tetiklemez;
+    /// bu nedenle ayrı bir darbe dizisi gönderilir. Cam konumu telemetride
+    /// olmadığından sonuç doğrulanamaz.
+    func closeWindowsOnDeparture() {
+        _ = pulseWindows(code: 7, action: "Camları kapat", isAuto: true)
+    }
     ///
     /// Araç, tek cam komutunu "basılı tut" gibi işliyor: cam yalnız kısa bir
     /// mesafe hareket ediyor (18.11 saha gözlemi: tek dokunuş kısa kısa

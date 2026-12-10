@@ -146,15 +146,65 @@
 | `ChargingBudgetCard` | F-CHG-04 | Dashboard (energy tab) |
 | `ClimateCard` | F-CLIM-01..03 | Dashboard (vehicle tab) |
 | `Widget/ToqdasWidget` | F-WGT-01 | Home screen |
-| `Watch/ToqdasWatchApp` | F-WGT-02, F-WGT-03 | Watch |
+| `Watch/ToqdasWatchApp` | F-WGT-02, F-WGT-03, F-WUI-01..06 | Watch |
 
 ---
+
+## 4.1 Watch UI görsel yenileme (EPIC-WUI-01)
+
+| Requirement | Feature | Ekran/Bileşen | Test Seviyesi | Durum | Kanıt/Not |
+|---|---|---|---|---|---|
+| US-WUI-01 / AC-WUI-01..02 | F-WUI-01 Hero durum görünümü | `WatchGarageView` | UI/Manual | Implemented | Hero kart + durum pulu + tazelik bandı; watch build yeşil |
+| US-WUI-02 / AC-WUI-03..04 | F-WUI-02 Komut aksiyonları | `WatchGarageView` | UI/Manual | Implemented | Büyük Kilitle/Aç/Bagaj düğmeleri; onay+ready+taze kuralı korundu |
+| US-WUI-03 / AC-WUI-05 | F-WUI-03 Metrik grid | `WatchGarageView` | UI | Implemented | 2 sütun metrik kartları; eksik değer `—` |
+| US-WUI-04 / AC-WUI-06 | F-WUI-04 Durum bandı/state'ler | `WatchGarageView` + `WatchLink` | UI/Unit | Implemented | Durum bandı + stale/unreachable/recovering metinleri korundu |
+| US-WUI-05 / AC-WUI-07 | F-WUI-05 Erişilebilirlik | `WatchGarageView` | Manual A11y | Partial | Erişilebilirlik etiketleri eklendi; VoiceOver/Dynamic Type manuel doğrulama bekliyor |
+| US-WUI-06 / AC-WUI-08 | F-WUI-06 Araç görsel temsili | `WatchGarageView` + snapshot kararı | Design Review | Open | [KARAR-AÇIK-WUI-01] |
+
+## 4.2 Ürün keşfi ve iyileştirme (EPIC-DIS-01)
+
+| Requirement | Feature | Ekran/Bileşen | Test Seviyesi | Durum | Kanıt/Not |
+|---|---|---|---|---|---|
+| US-DIS-01 / AC-DIS-01..02 | FD-WCH-01 Watch kurulum durumu | DashboardView | Unit + UI | Planned | `toqdas.watch.sync.v1` okuma |
+| US-DIS-02 / AC-DIS-03..04 | FD-SIRI-01 Son komut intent | ReadOnlyIntents | Unit | Planned | VehicleCommandStatusStore |
+| US-DIS-03 / AC-DIS-05 | FD-LA-01 Live Activity | Widget bundle | Manual/UI | POC | [POC-GEREKLİ] ActivityKit |
+| US-DIS-04 / AC-DIS-06 | FD-DIAG-01 Tanı özeti | CommandView/Ayarlar | Unit + UI | Planned | BLEDiagnosticReport |
+| IMP-PRX-01 | Yakınlık döngüsü guard kalıcılığı | ProximityViewModel | Unit | Planned | ProximityCycleGuard |
+| IMP-PRX-02 | Geçersiz kalibrasyon gerekçesi | DashboardView+Bluetooth | UI | Planned | ProximityCalibration |
+| IMP-PRX-03 | ProximityCycleGuard kalıcılığı | ProximityCycleGuard | Unit | Planned | StorageKeys |
+
+## 4.4 Geliştirme izlenebilirliği (Implementation)
+
+| Feature ID | HEAL-ID | Kaynak Dosya | Build | Test | Durum |
+|---|---|---|---|---|---|
+| IMP-PRX-02 | — | App/DashboardView+Bluetooth.swift | ✅ | UI (manuel) | READY_FOR_QA |
+| IMP-PRX-01 | — | Core/ProximityCycleGuard.swift, App/ProximityViewModel.swift | ✅ | Unit | READY_FOR_QA |
+| IMP-PRX-03 | — | Core/ProximityCycleGuardStore.swift, App/ProximityViewModel.swift | ✅ | 4/4 passed | READY_FOR_QA |
+| FD-WCH-01 | — | App/DashboardView+Body.swift | ✅ | UI (manuel) | READY_FOR_QA |
+| FD-DIAG-01 | — | App/DashboardView+Body.swift | ✅ | UI (manuel) | READY_FOR_QA |
+| FD-SIRI-01 | — | App/ReadOnlyIntents.swift, App/CarShortcuts.swift | ✅ | Unit (manuel) | READY_FOR_QA |
+
+## 4.3 Ürün keşfi ve iyileştirme (EPIC-DIS-01)
+
+| Requirement | Feature | Ekran/Bileşen | Test Seviyesi | Durum | Kanıt/Not |
+|---|---|---|---|---|---|
+| US-DIS-01 / AC-DIS-01..02 | FD-WCH-01 Saat kurulum durumu | DashboardView | Unit + UI | Planned | `toqdas.watch.sync.v1` okuma |
+| US-DIS-02 / AC-DIS-03..04 | FD-SIRI-01 Son komut intent | ReadOnlyIntents | Unit | Planned | VehicleCommandStatusStore |
+| US-DIS-03 / AC-DIS-05 | FD-LA-01 Live Activity | Widget bundle | Manual/UI | POC | [POC-GEREKLİ] ActivityKit |
+| US-DIS-04 / AC-DIS-06 | FD-DIAG-01 Tanı özeti | CommandView/Ayarlar | Unit + UI | Planned | BLEDiagnosticReport |
+| IMP-PRX-01 | Yakınlık döngüsü guard kalıcılığı | ProximityViewModel | Unit | Planned | ProximityCycleGuard |
+| IMP-PRX-02 | Geçersiz kalibrasyon gerekçesi | DashboardView+Bluetooth | UI | Planned | ProximityCalibration |
+| IMP-PRX-03 | ProximityCycleGuard kalıcılığı | ProximityCycleGuard | Unit | Planned | StorageKeys |
 
 ## 5. Eksikler / açık maddeler
 
 | Madde | Açıklama | Öncelik |
 |---|---|---|
 | F-VEH-05 Araç fotoğrafı | VIN başına yerel fotoğraf seç/göster/kaldır; PhotosPicker + VehiclePhotoStore + testler planlandı | Orta |
+| EPIC-WUI-01 Watch UI görsel yenileme | Hero/metrik/aksiyon hiyerarşisi planlandı; implementasyon bekliyor | Orta |
+| KARAR-AÇIK-WUI-01 | Araç fotoğrafı watch’a aktarılacak mı? İlk dilimde öneri: hayır, yer tutucu | Orta |
+| KARAR-AÇIK-WUI-02 | Watch metinleri Localizable altyapısına taşınacak mı? | Düşük |
+| KARAR-AÇIK-WUI-03 | Watch UI snapshot/XCUITest screenshot hedefi eklenecek mi? | Düşük |
 | App birim test hedefi | DashboardView/CommandView için Xcode GUI test target'ı yok | Orta |
 | Android F0 saha doğrulaması | Bağlı Android telefon gerekli | Yüksek |
 | iOS proximity saha doğrulaması | Yeni eşikler/debounce ile araç başında test | Yüksek |

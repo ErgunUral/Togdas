@@ -62,6 +62,13 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        // Aktivasyon başarısız olursa 2 sn sonra yeniden dene (sadece watch tarafında).
+        if isWatch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+                guard let self, WCSession.default.activationState != .activated else { return }
+                WCSession.default.activate()
+            }
+        }
     }
 
     /// Saat, iPhone erişilemezken son bilinen anlık görüntüyü gösterebilsin.

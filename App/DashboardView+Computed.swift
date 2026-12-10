@@ -20,10 +20,10 @@ extension DashboardView {
         )
     }
     var batteryColor: Color {
-        guard let battery else { return ToggTheme.muted }
-        if battery > 50 { return ToggTheme.green }
-        if battery > 20 { return ToggTheme.orange }
-        return ToggTheme.red
+        guard let battery else { return DSColor.muted }
+        if battery > 50 { return DSColor.positive }
+        if battery > 20 { return DSColor.warning }
+        return DSColor.negative
     }
     var vehicleBadge: String { vehicle.model.isEmpty ? "T10X" : vehicle.model }
     var chargingLabel: String {

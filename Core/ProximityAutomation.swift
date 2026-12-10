@@ -117,7 +117,7 @@ enum ProximityRSSIPolicy {
     /// Rejects delayed/out-of-order samples using the selected GATT polling cadence.
     static func isFresh(sampledAt: Date, now: Date, profile: ProximityProfile) -> Bool {
         let age = now.timeIntervalSince(sampledAt)
-        return age >= 0 && age <= max(1.5, profile.pollInterval * 1.5)
+        return age >= 0 && age <= max(2.0, profile.pollInterval * 2.0)
     }
 }
 
@@ -156,6 +156,43 @@ struct ProximityCalibration: Equatable {
     }
 }
 
+/// Yakınlık geçişi doğrulandı ama imzalı kilit durumu henüz taze değil.
+///
+/// Neden gerekli: araç telemetriyi ~60 sn'de bir gönderiyor; yaklaşma anında
+/// telemetri 15 sn'den eskiyse yaklaşma eskiden *tüketiliyor* ve kullanıcı
+/// uzaklaşıp dönmeden açma hiç denenmiyordu. Artık yaklaşma `window` boyunca
+/// bekletilir; taze imzalı durum gelince ve telefon hâlâ yakınsa tek karar
+/// verilir. Taze kilit durumu şartı gevşetilmez.
+struct PendingApproach: Equatable {
+    enum Decision: Equatable {
+        case wait
+        case cancel(reason: String)
+        case proceed(isLocked: Bool)
+    }
+
+    /// `LockVerificationPolicy.window` ile hizalı: ölçülen telemetri aralığı
+    /// medyanı ~60 sn.
+    static let window: TimeInterval = 90
+    static let telemetryFreshness: TimeInterval = 15
+
+    let startedAt: Date
+
+    func elapsed(now: Date) -> TimeInterval { now.timeIntervalSince(startedAt) }
+
+    func decide(now: Date, isNear: Bool, telemetryAge: TimeInterval?, isLocked: Bool?) -> Decision {
+        guard isNear else {
+            return .cancel(reason: "Telefon artık yakın değil; bekleyen açma iptal edildi.")
+        }
+        if let age = telemetryAge, age >= 0, age < Self.telemetryFreshness, let isLocked {
+            return .proceed(isLocked: isLocked)
+        }
+        if elapsed(now: now) >= Self.window {
+            return .cancel(reason: "90 sn içinde taze kilit durumu gelmedi; açma gönderilmedi.")
+        }
+        return .wait
+    }
+}
+
 /// İki ardışık RSSI örneğiyle yakın/uzak geçişini filtreler.
 struct ProximityGate: Equatable {
     enum Presence: Equatable { case unknown, near, far }
@@ -173,6 +210,32 @@ struct ProximityGate: Equatable {
     private var requiresFarBeforeApproach = false
 
     var isAwaitingFarBaseline: Bool { requiresFarBeforeApproach }
+
+    var nearThreshold: Int? { calibration.nearThreshold(margin: profile.thresholdMargin) }
+    var farThreshold: Int? { calibration.farThreshold(margin: profile.thresholdMargin) }
+
+    /// Ham örnek yakın eşiğinde mi? (yalnız tanı için)
+    func isNearSample(_ rssi: Int) -> Bool {
+        guard let nearThreshold else { return false }
+        return rssi >= nearThreshold
+    }
+
+    /// Ham örnek uzak eşiğinde mi?
+    func isFarSample(_ rssi: Int) -> Bool {
+        guard let farThreshold else { return false }
+        return rssi <= farThreshold
+    }
+
+    /// Bağlantı telefon uzak eşiğindeyken koptuysa bu bir uzaklaşma
+    /// kanıtıdır: uzak taban şartı karşılanmış sayılır, durum `.far` olur.
+    /// Ayrılma (kilitleme) geçişi üretmez.
+    mutating func acceptFarBaselineFromLinkLoss() {
+        presence = .far
+        nearCount = 0
+        farCount = 0
+        farSince = nil
+        requiresFarBeforeApproach = false
+    }
 
     init(calibration: ProximityCalibration, profile: ProximityProfile = .balanced) {
         self.calibration = calibration

@@ -46,6 +46,40 @@ final class VoiceCommandPolicyTests: XCTestCase {
 
     // MARK: Eylem kapıları
 
+    /// Klima bulut komutudur: BLE bağlantısı olmasa da onay isteyip
+    /// gönderilebilmelidir (önceki davranış link kapısında reddediyordu).
+    func testClimateNeedsConfirmationWithoutLinkGate() {
+        let command = VoiceCommand.climate(on: true, temperature: 22)
+        let decision = policy.decide(
+            command,
+            context: context(linkReady: false, telemetryAge: nil, climate: true)
+        )
+        guard case .confirm(let confirmed, let prompt) = decision else {
+            return XCTFail("klima onay istemeli, gelen: \(decision)")
+        }
+        XCTAssertEqual(confirmed, command)
+        XCTAssertTrue(prompt.contains("22"))
+    }
+
+    func testClimateExecutesWhenConfirmed() {
+        let command = VoiceCommand.climate(on: false, temperature: nil)
+        XCTAssertEqual(
+            policy.decide(command,
+                          context: context(linkReady: false, telemetryAge: nil,
+                                           confirmed: command, climate: true)),
+            .execute(command)
+        )
+    }
+
+    func testClimateRejectedWhenServiceUnavailable() {
+        guard case .reject(let text) = policy.decide(
+            .climate(on: true, temperature: nil), context: context(climate: false)
+        ) else {
+            return XCTFail("servis yokken reddetmeli")
+        }
+        XCTAssertTrue(text.contains("servisi"))
+    }
+
     func testActionRejectedWhenLinkNotReady() {
         if case .reject(let text) = policy.decide(.lock, context: context(linkReady: false)) {
             XCTAssertTrue(text.contains("bağlantı"))

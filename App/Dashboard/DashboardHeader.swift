@@ -36,7 +36,7 @@ struct DashboardHeader: View {
     }
 
     private var telemetryColor: Color {
-        telemetryIsFresh ? ToggTheme.green : ToggTheme.orange
+        telemetryIsFresh ? DSColor.positive : DSColor.warning
     }
 
     private var telemetryLabel: String {
@@ -52,154 +52,141 @@ struct DashboardHeader: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                HStack(spacing: 6) {
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(ToggTheme.text(.lead)).foregroundStyle(ToggTheme.teal)
-                    Text(email)
-                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(ToggTheme.teal)
+        VStack(spacing: DSSpace.sm) {
+            HStack(alignment: .center, spacing: DSSpace.sm) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: DSSpace.xs) {
+                        Text("TOQDAS")
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.accent)
+                            .tracking(1.8)
+                        Text(badge)
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.muted)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(DSColor.surfaceVariant))
+                    }
+
+                    Text(vehicle.title)
+                        .font(ToggTheme.text(.title, weight: .bold))
+                        .foregroundStyle(.white)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+
+                    HStack(spacing: 4) {
+                        Text(vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate)
+                            .font(ToggTheme.text(.micro, weight: .semibold))
+                            .foregroundStyle(DSColor.muted)
+                            .lineLimit(1)
+                        if vehicle.isShared {
+                            Text("• Paylaşılan")
+                                .font(ToggTheme.text(.micro, weight: .semibold))
+                                .foregroundStyle(DSColor.accent)
+                        }
+                    }
                 }
-                Spacer()
-                Text("Togg ID Aktif")
-                    .font(ToggTheme.text(.micro, weight: .bold))
-                    .foregroundStyle(ToggTheme.green)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(ToggTheme.green.opacity(0.15)))
+
+                Spacer(minLength: DSSpace.xs)
 
                 Button(action: onOpenVoice) {
                     Image(systemName: "mic.fill")
-                        .font(ToggTheme.text(.body, weight: .bold))
-                        .foregroundStyle(ToggTheme.teal)
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DSColor.accent)
+                        .frame(width: 40, height: 40)
+                        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surfaceVariant))
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Sesli komut")
                 .accessibilityHint("Sesli asistan ekranını açar")
-            }
 
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text("TRUMORE")
-                            .font(ToggTheme.text(.title, weight: .black))
-                            .tracking(2)
-                            .foregroundStyle(ToggTheme.teal)
-                        Text(badge)
-                            .font(ToggTheme.text(.caption, weight: .bold))
-                            .foregroundStyle(Color(hex: 0x86F8F0))
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(ToggTheme.tealContainer))
-                    }
-                    HStack(spacing: 4) {
-                        Image(systemName: "car.side.fill")
-                            .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.teal)
-                            .accessibilityHidden(true)
-                        Text("\(vehicle.title) • \(vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate)")
-                            .font(ToggTheme.text(.caption, weight: .semibold))
-                            .foregroundStyle(ToggTheme.muted)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.75)
-                    }
-                    if vehicle.isShared {
-                        Label("Paylaşılan araç · sahip devri yok", systemImage: "person.2.fill")
-                            .font(ToggTheme.text(.micro, weight: .semibold))
-                            .foregroundStyle(ToggTheme.teal)
-                    }
-                }
-                Spacer()
-                HStack(spacing: 8) {
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(connected ? (telemetryIsFresh ? ToggTheme.green : ToggTheme.orange) : ToggTheme.pink)
-                            .frame(width: 7, height: 7)
-                        Image(systemName: "wifi").font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.teal)
-                        Text(connected ? (telemetryIsFresh ? "Aracım Bağlı" : "Son Veri") : "Veri yok")
-                            .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 7)
-                    .background(Capsule().fill(ToggTheme.surfaceVariant))
-
-                    Menu {
-                        if vehicles.count > 1 {
-                            Menu("Araç seç", systemImage: "car.2.fill") {
-                                ForEach(vehicles) { item in
-                                    Button {
-                                        onSelectVehicle(item)
-                                    } label: {
-                                        if item.vin == selectedVin {
-                                            Label(item.isShared ? "\(item.title) · Paylaşılan" : item.title,
-                                                  systemImage: item.isShared ? "person.2.fill" : "checkmark")
-                                        } else {
-                                            Text(item.isShared ? "\(item.title) · Paylaşılan" : item.title)
-                                        }
+                Menu {
+                    if vehicles.count > 1 {
+                        Menu("Araç seç", systemImage: "car.2.fill") {
+                            ForEach(vehicles) { item in
+                                Button {
+                                    onSelectVehicle(item)
+                                } label: {
+                                    if item.vin == selectedVin {
+                                        Label(item.isShared ? "\(item.title) · Paylaşılan" : item.title,
+                                              systemImage: item.isShared ? "person.2.fill" : "checkmark")
+                                    } else {
+                                        Text(item.isShared ? "\(item.title) · Paylaşılan" : item.title)
                                     }
                                 }
                             }
-                            Divider()
-                        }
-                        Button("Araç detayı", systemImage: "info.circle") { onOpenDetail() }
-                        Button("Senaryolar rehberi", systemImage: "book") { onOpenScenarioGuide() }
-                        Button("Servis kartı", systemImage: "wrench.and.screwdriver") { onOpenService() }
-                        Button("Seyahatname", systemImage: "chart.xyaxis.line") { onOpenExperience() }
-                        Button("Bildirimler & destek", systemImage: "bell.badge") { onOpenAccount() }
-                        Menu("Bluetooth", systemImage: "dot.radiowaves.left.and.right") {
-                            Button("Bluetooth komutları", systemImage: "key.horizontal") { onOpenCommands() }
-                            Button("Bluetooth taraması", systemImage: "dot.radiowaves.left.and.right") { onOpenDiscovery() }
-                        }
-                        Menu("Görünüm", systemImage: "paintpalette") {
-                            Picker("Renk teması", selection: $themeName) {
-                                ForEach(ToggThemeStyle.selectable) { style in
-                                    Text(style.title).tag(style.rawValue)
-                                }
-                            }
-                            Picker("Yoğunluk", selection: $layoutName) {
-                                Text("Rahat").tag(DashboardLayoutStyle.classic.rawValue)
-                                Text("Sıkı").tag(DashboardLayoutStyle.minimal.rawValue)
-                            }
-                            Button("Tasarım önizleme", systemImage: "square.grid.2x2") { onOpenDesignPreview() }
                         }
                         Divider()
-                        Button("Çıkış yap", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onLogout() }
-                    } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(ToggTheme.text(.lead))
-                            .foregroundStyle(ToggTheme.teal)
-                            .frame(width: 32, height: 32)
                     }
-                    .accessibilityLabel("Menü")
-                    .accessibilityIdentifier("header.menu")
+                    Button("Araç detayı", systemImage: "info.circle") { onOpenDetail() }
+                    Button("Senaryolar rehberi", systemImage: "book") { onOpenScenarioGuide() }
+                    Button("Servis kartı", systemImage: "wrench.and.screwdriver") { onOpenService() }
+                    Button("Seyahatname", systemImage: "chart.xyaxis.line") { onOpenExperience() }
+                    Button("Bildirimler & destek", systemImage: "bell.badge") { onOpenAccount() }
+                    Menu("Bluetooth", systemImage: "dot.radiowaves.left.and.right") {
+                        Button("Bluetooth komutları", systemImage: "key.horizontal") { onOpenCommands() }
+                        Button("Bluetooth taraması", systemImage: "dot.radiowaves.left.and.right") { onOpenDiscovery() }
+                    }
+                    Menu("Görünüm", systemImage: "paintpalette") {
+                        Picker("Renk teması", selection: $themeName) {
+                            ForEach(ToggThemeStyle.selectable) { style in
+                                Text(style.title).tag(style.rawValue)
+                            }
+                        }
+                        Picker("Yoğunluk", selection: $layoutName) {
+                            Text("Rahat").tag(DashboardLayoutStyle.classic.rawValue)
+                            Text("Sıkı").tag(DashboardLayoutStyle.minimal.rawValue)
+                        }
+                        Button("Tasarım önizleme", systemImage: "square.grid.2x2") { onOpenDesignPreview() }
+                    }
+                    Divider()
+                    Button("Çıkış yap", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onLogout() }
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(DSColor.accent)
+                        .frame(width: 40, height: 40)
+                        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surfaceVariant))
                 }
+                .accessibilityLabel("Menü")
+                .accessibilityIdentifier("header.menu")
             }
 
             Button(action: onRefresh) {
-                HStack {
+                HStack(spacing: DSSpace.sm) {
                     HStack(spacing: 6) {
-                        Image(systemName: telemetryIsFresh
-                              ? "sensor.tag.radiowaves.forward.fill"
-                              : "clock.arrow.circlepath")
-                            .font(ToggTheme.text(.body)).foregroundStyle(telemetryColor)
-                        Text(telemetryLabel)
-                            .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(telemetryColor)
-                        Text(updatedText)
-                            .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                        Circle()
+                            .fill(connected ? (telemetryIsFresh ? DSColor.positive : DSColor.warning) : DSColor.negative)
+                            .frame(width: 7, height: 7)
+                        Text(connected ? (telemetryIsFresh ? "Bağlı" : "Son veri") : "Veri yok")
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text("•")
+                            .foregroundStyle(DSColor.muted)
+                        Text(telemetryLabel + " " + updatedText)
+                            .font(ToggTheme.text(.micro))
+                            .foregroundStyle(DSColor.muted)
+                            .lineLimit(1)
                     }
-                    Spacer()
+                    Spacer(minLength: DSSpace.xs)
                     if busy {
-                        ProgressView().tint(ToggTheme.teal).scaleEffect(0.8)
+                        ProgressView().tint(DSColor.accent).scaleEffect(0.75)
                     } else {
                         HStack(spacing: 4) {
                             Image(systemName: "location.fill")
-                                .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.teal)
+                                .font(.system(size: 10))
+                                .foregroundStyle(DSColor.accent)
                             Text(location ?? "Konum yok")
-                                .font(ToggTheme.text(.micro, weight: .medium)).foregroundStyle(.white)
-                                .lineLimit(1).minimumScaleFactor(0.75)
+                                .font(ToggTheme.text(.micro, weight: .medium))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
                     }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                .padding(.horizontal, DSSpace.sm)
+                .padding(.vertical, 10)
+                .dsCard()
             }
             .buttonStyle(.plain)
         }

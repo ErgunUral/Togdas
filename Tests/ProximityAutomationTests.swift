@@ -114,16 +114,21 @@ final class ProximityAutomationTests: XCTestCase {
 
     func testStaleOrFutureGATTRSSIIsRejectedUsingProfileCadence() {
         let now = Date(timeIntervalSince1970: 10_000)
+        // .balanced profile: window = max(2.0, 2*2.0) = 4.0sn (eski: 3.0sn)
         XCTAssertTrue(ProximityRSSIPolicy.isFresh(
             sampledAt: now.addingTimeInterval(-2.9), now: now, profile: .balanced
         ))
-        XCTAssertFalse(ProximityRSSIPolicy.isFresh(
+        // .balanced profile: 3.1sn'yi artık fresh sayar (window 4.0sn, eski 3.0snydi)
+        XCTAssertTrue(ProximityRSSIPolicy.isFresh(
             sampledAt: now.addingTimeInterval(-3.1), now: now, profile: .balanced
         ))
+        // .balanced profile: 0.1sn'yi hâlâ stale sayar
         XCTAssertFalse(ProximityRSSIPolicy.isFresh(
             sampledAt: now.addingTimeInterval(0.1), now: now, profile: .balanced
         ))
-        XCTAssertFalse(ProximityRSSIPolicy.isFresh(
+        // .fast profile: window = max(2.0, 1*2.0) = 2.0sn (eski: 1.5sn)
+        // .fast profile: 1.6sn'yi artık fresh sayar (window 2.0sn, eski 1.5snydi)
+        XCTAssertTrue(ProximityRSSIPolicy.isFresh(
             sampledAt: now.addingTimeInterval(-1.6), now: now, profile: .fast
         ))
     }

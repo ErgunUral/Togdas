@@ -205,11 +205,190 @@
 
 ---
 
+## 17. Watch UI görsel yenileme (plan)
+
+### Epic
+- **EPIC-WUI-01:** Kullanıcı, Apple Watch’ta araç durumunu bir bakışta anlayabilsin; kilit/aç ve kritik bilgiler görsel olarak öne çıksın, mevcut komut/telemetri kuralları korunarak daha kullanıcı dostu bir deneyim sunsun.
+
+### Kapsam / kapsam dışı
+- **Kapsam:** `Watch/ToqdasWatchApp.swift` ana ekranı, durum hiyerarşisi, görsel kartlar, metrik düzeni, komut düğmeleri, boş/yükleniyor/eski/veri-yok durumları, erişilebilirlik, TR lokalizasyonu, mevcut WatchLink/WatchSnapshot akışıyla uyum.
+- **Kapsam dışı (bu epic):** Araca doğrudan BLE bağlantısı (watchOS kısıtı), yeni backend API, VIN/PII loglama, watch üzerinden yeni kritik komut türleri, fotoğrafın WCSession ile tam çözünürlük aktarımı (açık karar).
+
+### Kullanıcı hikayeleri
+
+| ID | Hikaye | Öncelik |
+|---|---|---|
+| US-WUI-01 | Watch kullanıcısı olarak araç kilit durumunu ve bağlantı/tazelik durumunu ilk bakışta görebileyim. | Must |
+| US-WUI-02 | Watch kullanıcısı olarak Kilitle/Aç aksiyonlarını büyük, net ve güvenli şekilde tetikleyebileyim. | Must |
+| US-WUI-03 | Watch kullanıcısı olarak batarya, menzil, sıcaklık, bagaj gibi kritik metrikleri görsel kartlarla hızlı okuyabileyim. | Should |
+| US-WUI-04 | Watch kullanıcısı olarak veri eski/bağlantı yok/anahtar hazır değil durumlarında ne yapacağımı anlayabileyim. | Must |
+| US-WUI-05 | Watch kullanıcısı olarak görsel düzenin VoiceOver/Dynamic Type ile anlaşılır olmasını bekleyeyim. | Should |
+| US-WUI-06 | Watch kullanıcısı olarak iPhone’da seçilen araç görselinin (varsa) saatte sade bir temsili/yer tutucu ile uyumlu görünmesini isteyeyim. | Could |
+
+### Kabul kriterleri (Given/When/Then)
+
+| AC ID | Story | Given | When | Then | Test |
+|---|---|---|---|---|---|
+| AC-WUI-01 | US-WUI-01 | Taze snapshot (`telemetryAge < 45` gösterim, komut için < 15) ve kilit durumu biliniyor | Kullanıcı watch uygulamasını açar | Üst alanda kilit durumu, ikon, renk tonu ve araç adı net görünür; "eski" yanlış etiketi gösterilmez | UI + Snapshot |
+| AC-WUI-02 | US-WUI-01 | Snapshot yok veya telemetri 45 sn+ eski | Ana ekran görüntülenir | "iPhone’dan veri bekleniyor" / "Kilit verisi eski" durumu görsel olarak ayrışır; kullanıcıya yenile/eşitleme yönlendirmesi görünür | UI |
+| AC-WUI-03 | US-WUI-02 | `ready=true`, VIN dolu, kilit durumu biliniyor, telemetri komut için taze | Kullanıcı Kilitle/Aç düğmesine dokunur | Onay akışı korunur; düğmeler büyük dokunma alanına sahiptir; işlem iPhone üzerinden iletilir | UI/Manual |
+| AC-WUI-04 | US-WUI-02 | `ready=false` veya telemetri komut için bayat | Ana ekran görüntülenir | Kilitle/Aç düğmeleri devre dışı veya engel gerekçesi görünür; yanlış "hazır" iddiası yoktur | UI/Unit |
+| AC-WUI-05 | US-WUI-03 | Snapshot’ta batarya/menzil/sıcaklık/bagaj verisi var | Ana ekran görüntülenir | Metrikler görsel kart/ızgara içinde okunur; eksik değerler `—` gösterir, 0 uydurulmaz | UI |
+| AC-WUI-06 | US-WUI-04 | `link.reachable=false` veya `recovering=true` | Bağlantı durumu değişir | Durum bandı kullanıcı dostu metinle gösterilir; arka planda olma normal durumu alarm rengiyle abartılmaz | UI |
+| AC-WUI-07 | US-WUI-05 | VoiceOver açık | Kullanıcı kilit durumu ve komut düğmelerini gezer | Etiketler durum, tazelik ve engel gerekçesini okur; dekoratif ikonlar gizlenir | Manual/A11y |
+| AC-WUI-08 | US-WUI-06 | Araç fotoğrafı özelliği iPhone’da aktif [AC-VPH-*] | Watch UI planı uygulanır | Fotoğraf için watch temsili kararı uygulanır: ya küçük önizleme (boyut limitli) ya görsel yer tutucu; VIN/PII taşınmaz | Design Review |
+
+### Ekran / Navigasyon etkisi
+
+| Ekran | Değişiklik | Navigasyon |
+|---|---|---|
+| `Watch/ToqdasWatchApp.swift` (WatchGarageView) | Hero durum kartı, metrik grid, aksiyon alanı, durum bandı, ayarlar bölümü görsel hiyerarşiyle yeniden düzenlenir | Root (Watch) |
+| `Watch/Widget/ToqdasWatchWidget.swift` | Görsel dil uyumu (renk/ton) gözden geçirilir | Watch complication/widget |
+| iPhone `Shared/WatchLink.swift` | Mevcut snapshot akışı korunur; fotoğraf/thumbnail kararı açık karara bağlı | Veri kanalı |
+
+### Durumlar
+
+| Durum | Davranış |
+|---|---|
+| Loading / no snapshot | "iPhone’dan veri bekleniyor" + nötr görsel |
+| Fresh + ready | Kilit durumu öne çıkar, komutlar etkin, metrikler normal |
+| Fresh + not ready | Kilit durumu gösterilir; komutlar engelli, gerekçe görünür |
+| Stale (>=45 sn) | "Kilit verisi eski"; komut yok; yenile/eşitleme CTA |
+| Offline / unreachable | "Son veri X sn/dk önce"; arka plan normal mesajı, alarm değil |
+| Recovering | "Yeniden bağlanıyor" durumu, eski veriyle karışmaz |
+| Error | Komut sonucu/iletim hatası kısa ve dürüst metinle gösterilir |
+
+### İzinler / Güvenlik / Gizlilik
+- Yeni izin beklenmiyor. Mevcut bildirim izni akışı korunur.
+- WCSession üzerinden token, sertifika, özel anahtar, VIN görünür metin taşınmaz; mevcut WatchSnapshot kısıtları korunur.
+- Loglarda PII/VIN yok.
+
+### Erişilebilirlik / Lokalizasyon
+- VoiceOver: kilit durumu, tazelik, bağlantı, komut engel gerekçesi tek anlamlı etiketlerle okunur.
+- Dynamic Type / watchOS metin boyutu: kritik metrikler kırpılmaz, `minimumScaleFactor` kontrollü kullanılır.
+- Renk tek başına anlam taşımaz; ikon+metin+ton birlikte kullanılır.
+- TR varsayılan; yeni metinler lokalizasyon anahtarlarına taşınabilir olmalı [Karar Açık: localization altyapısı kapsamı].
+
+### Teknik bağımlılıklar
+- F-WGT-02/F-WGT-03 mevcut snapshot/throttle akışı.
+- `WatchSnapshot`, `WatchLink`, `WatchSoundPolicy`, `LockVisual` Core sözleşmeleri.
+- F-VEH-05 araç fotoğrafı (yalnız US-WUI-06 için opsiyonel bağımlılık).
+
+### Riskler
+
+| Risk | Etki | Azaltım |
+|---|---|---|
+| R-WUI-01 Küçük ekranda bilgi yoğunluğu | Okunabilirlik düşer | Glanceable hiyerarşi: hero + 2-4 metrik + 2 ana aksiyon |
+| R-WUI-02 WCSession snapshot boyutu | Fotoğraf/thumbnail aktarımı gecikebilir | [Açık Karar] Fotoğrafı watch’a gönderme; varsayılan görsel yer tutucu |
+| R-WUI-03 Tazelik/ready semantiği bozulması | Yanlış "hazır/bağlı" iddiası | Mevcut `displayStale`, `telemetryFresh`, `canCommand` kuralları korunur |
+| R-WUI-04 WatchOS performans/pil | Sık render/publish maliyeti | Mevcut throttle/timeline politikası korunur |
+
+### Tahmin / Teslim dilimi
+
+| Dilim | İçerik | Tahmin |
+|---|---|---|
+| S1 | Hero durum kartı + bağlantı/tazelik bandı + durum state’leri | 1 gün |
+| S2 | Metrik grid + komut düğmeleri görsel yenileme | 1 gün |
+| S3 | A11y, Dynamic Type, VoiceOver, snapshot/UI test güncellemesi | 1 gün |
+| S4 (opsiyonel) | Araç görseli/placeholder kararı ve uygulama | 0.5-1 gün |
+
+### Definition of Done
+- [ ] AC-WUI-01..07 karşılandı; AC-WUI-08 kararına göre uygulandı veya backlog’a alındı.
+- [ ] Mevcut komut güvenlik kuralları değişmedi (`ready`, taze telemetri, onay akışı).
+- [ ] Watch build yeşil; mevcut testler kırılmıyor.
+- [ ] VoiceOver/Dynamic Type manuel kontrol listesi tamamlandı.
+- [ ] PII/VIN logu yok; snapshot sözleşmesi korunuyor.
+- [ ] Specs/screen-map/traceability güncellendi.
+
+### Açık kararlar
+- **[KARAR-AÇIK-WUI-01]** Araç fotoğrafı watch’a aktarılacak mı? Öneri: ilk dilimde hayır; sadece görsel yer tutucu/ikon. İleride küçük thumbnail (boyut limiti + throttle) değerlendirilebilir.
+- **[KARAR-AÇIK-WUI-02]** Watch metinleri `Localizable` altyapısına taşınacak mı, yoksa mevcut TR string yaklaşımı mı korunacak?
+- **[KARAR-AÇIK-WUI-03]** Watch UI için snapshot test hedefi (SwiftUI PreviewSnapshot / XCUITest screenshot) eklenecek mi?
+
+---
+
+## 18. Ürün keşfi ve iyileştirme planı
+
+### Epic
+- **EPIC-DIS-01:** Mevcut altyapıyla uygulanabilir, kullanıcıya değer sağlayacak yeni özellikler ve iyileştirmeler.
+
+### Kapsam / kapsam dışı
+- **Kapsam:** iOS uygulaması, Apple Watch uygulaması, Siri/Shortcuts, Live Activity PoC, tanı özeti.
+- **Kapsam dışı:** Android ön plan servisi taşıma, arka planda kapı komutu, CarPlay, çevrimdışı komut kuyruğu, LLM komut yürütme, widget/complication komutu.
+
+### Kullanıcı hikayeleri
+
+| ID | Hikaye | Öncelik |
+|---|---|---|
+| US-DIS-01 | Kullanıcı olarak saat kurulum ve eşitleme durumunu iPhone'da görebileyim. | Should |
+| US-DIS-02 | Kullanıcı olarak son komut sonucunu Siri'den sorabileyim. | Could |
+| US-DIS-03 | Kullanıcı olarak şarj veya kilit doğrulama durumunu Live Activity ile görebileyim. | Could |
+| US-DIS-04 | Kullanıcı olarak mevcut tanı olaylarını cihazda düz metin olarak okuyabileyim. | Could |
+
+### Kabul kriterleri (Given/When/Then)
+
+| AC ID | Story | Given | When | Then | Test |
+|---|---|---|---|---|---|
+| AC-DIS-01 | US-DIS-01 | `toqdas.watch.sync.v1` kaydı var | iPhone'da saat durumu ekranı açılır | Kurulu/eşleşmiş/erişilebilir durumu ve son outcome gösterilir | Unit + UI |
+| AC-DIS-02 | US-DIS-01 | Kayıt yok | iPhone'da saat durumu ekranı açılır | "Henüz eşitleme yok" gösterilir | UI |
+| AC-DIS-03 | US-DIS-02 | `VehicleCommandStatusStore` kaydı var | Kullanıcı Siri ile sorar | Son komut ve doğrulama durumu döndürülür | Unit |
+| AC-DIS-04 | US-DIS-02 | Kayıt yok veya 24 saat eski | Kullanıcı Siri ile sorar | "Son komut bulunamadı" döndürülür | Unit |
+| AC-DIS-05 | US-DIS-03 | Şarj hedefi aktif | Live Activity başlatılır | Hedefe kalan yüzde gösterilir | Manual/UI |
+| AC-DIS-06 | US-DIS-04 | Tanı olayları var | Kullanıcı tanı özetini açar | Okunabilir düz metin listesi gösterilir | Unit + UI |
+
+### İyileştirme özellikleri
+
+| ID | Ad | Platform | Açıklama | Problem | Durum |
+|---|---|---|---|---|---|
+| IMP-PRX-01 | Yakınlık döngüsü guard kalıcılığı | iOS | Oturum yenilenmesinde `farSeenInCycle` kaybetmesin | Açma guard'ı yeniden bağlantıda sıfırlanıyor | READY |
+| IMP-PRX-02 | Geçersiz kalibrasyon gerekçesi görünür | iOS | Anahtar neden kilitli sürekli yazılsın | Kullanıcı neden açamadığını anlamıyor | READY |
+| IMP-PRX-03 | ProximityCycleGuard kalıcılığı | iOS | Guard durumunu UserDefaults'a yaz | Döngü kanıtı oturumda kayboluyor | READY |
+
+### Teknik bağımlılıklar
+- FD-WCH-01: WatchLink, UserDefaults (`toqdas.watch.sync.v1`).
+- FD-SIRI-01: VehicleCommandStatusStore, ReadOnlyIntents.
+- FD-LA-01: ActivityKit, WidgetRefreshPolicy.
+- FD-DIAG-01: BLEDiagnosticReport, WatchDiagnostics.
+- IMP-PRX-01: ProximityCycleGuard, ProximityViewModel.
+- IMP-PRX-02: ProximityCalibration, DashboardView+Bluetooth.
+- IMP-PRX-03: ProximityCycleGuard, StorageKeys.
+
+### Riskler
+
+| Risk | Etki | Azaltım |
+|---|---|---|
+| R-DIS-01 Live Activity entitlement | [BAĞIMLILIK] yetki yok | POC ile doğrula |
+| R-DIS-02 Focus Filter API | [POC-GEREKLİ] | Apple dokümantasyonu incele |
+| R-DIS-03 guard kalıcılığı | Döngü kanıtı yanlış kalabilir | Birim test ile doğrula |
+
+### Tahmin / Teslim dilimi
+
+| Dilim | İçerik | Tahmin |
+|---|---|---|
+| S1 | FD-WCH-01 + IMP-PRX-02 | 1 gün |
+| S2 | FD-SIRI-01 + FD-DIAG-01 | 1 gün |
+| S3 | IMP-PRX-01 + IMP-PRX-03 | 1 gün |
+| S4 (opsiyonel) | FD-LA-01 POC | 2 gün |
+
+### Definition of Done
+- [ ] AC-DIS-01..06 karşılandı.
+- [ ] IMP-PRX-01..03 uygulandı ve test edildi.
+- [ ] Mevcut testler kırılmıyor.
+- [ ] PII/VIN logu yok.
+- [ ] Specs/traceability güncellendi.
+
+### Açık kararlar
+- **[KARAR-AÇIK-DIS-01]** Live Activity hangi senaryoda kullanılacak? (Şarj hedefi vs kilit doğrulama)
+- **[KARAR-AÇIK-DIS-02]** Cihaz içi tanı özeti nerede gösterilecek? (Ayarlar vs CommandView)
+- **[KARAR-AÇIK-DIS-03]** Guard kalıcılığı için hangi depolama? (UserDefaults vs dosya)
+
+---
+
 ## Özet
 
-- **Toplam feature:** 63
-- **Must:** 24, **Should:** 27, **Could:** 12
-- **Tamamlanan:** 62/63 (1.0.0 build 2)
-- **Bekleyen:** F-VEH-05 Araç fotoğrafı, Android F0 araç doğrulaması, iOS proximity saha doğrulaması
+- **Toplam feature:** 69 (mevcut 64 + 5 yeni discovery)
+- **Must:** 24, **Should:** 30, **Could:** 15
+- **Tamamlanan:** 62/69
+- **Bekleyen:** F-VEH-05, EPIC-WUI-01, EPIC-DIS-01, Android F0 saha, iOS proximity saha
 EOF
 echo "written"

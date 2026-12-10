@@ -54,20 +54,40 @@ enum DSColor {
 }
 
 extension View {
-    /// Tek kart zemini: yüzey + 1px çizgi + (gerekirse) yumuşak gölge.
+    /// Kokpit panel zemini: koyu yüzey + ince çizgi + hafif derinlik.
     func dsCard(_ elevation: DSElevation = .surface,
                 radius: CGFloat = DSRadius.card) -> some View {
         background(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(elevation == .surface ? DSColor.surface : DSColor.surfaceVariant)
+                .fill(
+                    LinearGradient(
+                        colors: elevation == .surface
+                            ? [DSColor.surface, DSColor.surface.opacity(0.92)]
+                            : [DSColor.surfaceVariant, DSColor.surface],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .stroke(DSColor.outline.opacity(elevation == .surface ? 0.55 : 0.8),
+                        .stroke(DSColor.outline.opacity(elevation == .surface ? 0.75 : 0.95),
                                 lineWidth: 1)
                 )
-                .shadow(color: .black.opacity(elevation == .modal ? 0.35 : 0.12),
-                        radius: elevation == .surface ? 0 : 12,
-                        y: elevation == .surface ? 0 : 6)
+                .overlay(alignment: .top) {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.06), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .padding(1)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(elevation == .modal ? 0.35 : 0.18),
+                        radius: elevation == .surface ? 8 : 14,
+                        y: elevation == .surface ? 4 : 8)
         )
     }
 
@@ -190,6 +210,189 @@ struct SectionHeader: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Butonlar
+
+struct DSPrimaryButtonStyle: ButtonStyle {
+    var tint: Color = DSColor.accent
+    var foreground: Color = .black
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(ToggTheme.text(.body, weight: .bold))
+            .foregroundStyle(isEnabled ? foreground : DSColor.muted)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                    .fill(isEnabled ? tint : DSColor.surfaceVariant)
+            )
+            .opacity(configuration.isPressed ? 0.88 : 1)
+    }
+}
+
+struct DSSecondaryButtonStyle: ButtonStyle {
+    var tint: Color = DSColor.accent
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(ToggTheme.text(.body, weight: .semibold))
+            .foregroundStyle(isEnabled ? tint : DSColor.muted)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                    .fill(DSColor.surfaceVariant)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                    .stroke(isEnabled ? tint.opacity(0.35) : DSColor.outline.opacity(0.4), lineWidth: 1)
+            )
+            .opacity(configuration.isPressed ? 0.88 : 1)
+    }
+}
+
+// MARK: - Kokpit göstergesi
+
+/// Yatay gösterge: premium yüzey + teknik değer okuması.
+struct GaugeBar: View {
+    let label: String
+    let valueText: String
+    /// 0...1; nil ise gösterge boş çizilir (veri yok).
+    let progress: Double?
+    var tint: Color = DSColor.accent
+    var detail: String?
+
+    private var clamped: Double? {
+        guard let progress, progress.isFinite else { return nil }
+        return min(max(progress, 0), 1)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DSSpace.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                    .font(ToggTheme.text(.micro, weight: .semibold))
+                    .foregroundStyle(DSColor.muted)
+                Spacer(minLength: DSSpace.xs)
+                Text(valueText)
+                    .font(ToggTheme.text(.body, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(DSColor.surfaceVariant)
+                    if let clamped {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [tint.opacity(0.75), tint],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: max(geo.size.width * clamped, clamped > 0 ? 6 : 0))
+                    }
+                }
+            }
+            .frame(height: 8)
+
+            if let detail {
+                Text(detail)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityValue(valueText + (detail.map { ", \($0)" } ?? ""))
+    }
+}
+
+/// Büyük kokpit okuması: değer + birim + etiket.
+struct MetricReadout: View {
+    let value: String
+    var unit: String?
+    let label: String
+    var tint: Color = .white
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(ToggTheme.text(.display, weight: .bold).monospacedDigit())
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let unit, !unit.isEmpty {
+                    Text(unit)
+                        .font(ToggTheme.text(.caption, weight: .semibold))
+                        .foregroundStyle(DSColor.muted)
+                }
+            }
+            Text(label)
+                .font(ToggTheme.text(.micro, weight: .semibold))
+                .foregroundStyle(DSColor.muted)
+                .textCase(.uppercase)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Dairesel kokpit göstergesi.
+struct GaugeRing: View {
+    let title: String
+    let valueText: String
+    let progress: Double?
+    var tint: Color = DSColor.accent
+    var subtitle: String?
+
+    private var clamped: Double? {
+        guard let progress, progress.isFinite else { return nil }
+        return min(max(progress, 0), 1)
+    }
+
+    var body: some View {
+        VStack(spacing: DSSpace.xs) {
+            ZStack {
+                Circle()
+                    .stroke(DSColor.surfaceVariant, lineWidth: 10)
+                if let clamped {
+                    Circle()
+                        .trim(from: 0, to: clamped)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                VStack(spacing: 2) {
+                    Text(valueText)
+                        .font(ToggTheme.text(.title, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(ToggTheme.text(.micro))
+                            .foregroundStyle(DSColor.muted)
+                    }
+                }
+                .padding(10)
+            }
+            .frame(width: 112, height: 112)
+            Text(title)
+                .font(ToggTheme.text(.micro, weight: .semibold))
+                .foregroundStyle(DSColor.muted)
+                .textCase(.uppercase)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityValue(valueText)
     }
 }
 
@@ -329,31 +532,38 @@ struct StatusHero: View {
     var primaryAction: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DSSpace.sm) {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(eyebrow)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(eyebrow.uppercased())
                         .font(ToggTheme.text(.micro, weight: .bold))
-                        .foregroundStyle(DSColor.muted)
+                        .foregroundStyle(DSColor.accent)
+                        .tracking(1.4)
                     Text(title)
-                        .font(ToggTheme.text(.display, weight: .bold))
+                        .font(.system(size: 34, weight: .black))
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                     Text(subtitle)
                         .font(ToggTheme.text(.caption))
                         .foregroundStyle(DSColor.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: DSSpace.xs)
                 StatusPill(status: status, detail: statusDetail)
             }
 
             if !metrics.isEmpty {
-                Divider().overlay(DSColor.outline.opacity(0.6))
                 HStack(alignment: .top, spacing: DSSpace.sm) {
                     ForEach(metrics) { metric in
-                        MetricCell(label: metric.label, value: metric.value,
-                                   icon: metric.icon, tint: metric.tint)
+                        VStack(alignment: .leading, spacing: 4) {
+                            MetricCell(label: metric.label, value: metric.value,
+                                       icon: metric.icon, tint: metric.tint)
+                        }
+                        .padding(DSSpace.sm)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surface.opacity(0.55)))
+                        .overlay(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).stroke(DSColor.outline.opacity(0.5), lineWidth: 1))
                     }
                 }
             }
@@ -364,14 +574,9 @@ struct StatusHero: View {
                         Image(systemName: primaryIcon)
                         Text(primaryTitle)
                     }
-                    .font(ToggTheme.text(.body, weight: .bold))
-                    .foregroundStyle(primaryDisabled ? DSColor.muted : .black)
-                    .padding(.vertical, 11)
-                    .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
-                        .fill(primaryDisabled ? DSColor.surfaceVariant : DSColor.accent))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DSPrimaryButtonStyle(tint: primaryDisabled ? DSColor.surfaceVariant : DSColor.accent,
+                                                  foreground: primaryDisabled ? DSColor.muted : .black))
                 .disabled(primaryDisabled)
                 .accessibilityLabel(primaryTitle)
             }

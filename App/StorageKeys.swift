@@ -38,6 +38,9 @@ enum StorageKeys {
         "toqdas.proximity.notice.\(vin).\(kind).\(failure)"
     }
 
+    /// Araç model/renk görünümü: VIN başına son bilinen değer.
+    static func vehicleAppearance(_ vin: String) -> String { VehicleAppearanceStore.key(vin) }
+
     // MARK: Global anahtarlar
 
     static let theme = "toqdas.theme"
@@ -46,4 +49,6 @@ enum StorageKeys {
     static let chargePricePerKWh = "toqdas.chargePricePerKWh"
     static let epdkFetchedAt = "toqdas.epdk.fetchedAt"
     static let epdkNextFetchAt = "toqdas.epdk.nextFetchAt"
+    static let parkReminderEnabled = "toqdas.parkreminder.enabled"
+    static let parkReminderHours = "toqdas.parkreminder.hours"
 }

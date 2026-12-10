@@ -12,14 +12,14 @@ extension DashboardView {
             cloud: vm.updatedAt)
         return HStack(spacing: 12) {
             ZStack {
-                Circle().fill(ToggTheme.teal.opacity(0.18)).frame(width: 34, height: 34)
+                Circle().fill(DSColor.accent.opacity(0.18)).frame(width: 34, height: 34)
                 Image(systemName: "eye")
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Son görülme")
-                    .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 if let summary {
                     Text("\(summary.relativeText) · \(summary.sourceText)")
                         .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
@@ -49,7 +49,7 @@ extension DashboardView {
                         .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                     Text(bleStateTitle)
                         .font(ToggTheme.text(.caption))
-                        .foregroundStyle(ble.state.isReady && !model.silentRecovery ? ToggTheme.green : ToggTheme.muted)
+                        .foregroundStyle(ble.state.isReady && !model.silentRecovery ? DSColor.positive : DSColor.muted)
                 }
                 Spacer()
                 Circle().fill(bleStatusColor).frame(width: 9, height: 9)
@@ -59,23 +59,23 @@ extension DashboardView {
                 if let summary = ble.failureSummary, ble.state.isFailed {
                     Label(summary, systemImage: "exclamationmark.triangle.fill")
                         .font(ToggTheme.text(.caption, weight: .semibold))
-                        .foregroundStyle(ToggTheme.orange)
+                        .foregroundStyle(DSColor.warning)
                         .lineLimit(2)
                 } else if !ble.lastEvent.isEmpty {
                     Text(ble.lastEvent)
-                        .font(.caption2).foregroundStyle(ToggTheme.muted).lineLimit(2)
+                        .font(.caption2).foregroundStyle(DSColor.muted).lineLimit(2)
                 }
             }
 
             if !ble.state.isReady, !model.linkStatus.isEmpty, model.linkStatus != ble.state.description {
                 Text(model.linkStatus)
-                    .font(.caption2).foregroundStyle(ToggTheme.muted).lineLimit(2)
+                    .font(.caption2).foregroundStyle(DSColor.muted).lineLimit(2)
             }
 
             Button { showBLESetupGuide = true } label: {
                 Label("Kurulumu adım adım dinle", systemImage: "speaker.wave.2.fill")
                     .font(ToggTheme.text(.caption, weight: .semibold))
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
             }
             .buttonStyle(.plain)
             // 44 pt dokunma hedefi düğmenin kendisinde (erişilebilirlik denetimi).
@@ -84,19 +84,19 @@ extension DashboardView {
 
             if let rssi = ble.rssi {
                 Text("Bağlantı sinyali: \(rssi) dBm")
-                    .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             }
 
             if ble.needsRepair {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(PairingRecovery.title, systemImage: "exclamationmark.triangle.fill")
-                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(ToggTheme.orange)
+                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(DSColor.warning)
                     Text(PairingRecovery.summary)
-                        .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(PairingRecovery.steps.enumerated()), id: \.offset) { index, step in
                         Text("\(index + 1). \(step)")
-                            .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                            .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button {
@@ -107,13 +107,13 @@ extension DashboardView {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(ToggTheme.orange)
+                    .tint(DSColor.warning)
                     .padding(.top, 4)
                     .accessibilityHint("iPhone ve araç tarafında eşleşmeyi yenilediysen bağlantıyı tekrar dener")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.orange.opacity(0.12)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.warning.opacity(0.12)))
                 .accessibilityElement(children: .contain)
             }
 
@@ -124,7 +124,7 @@ extension DashboardView {
                                color: lockStatusColor(telemetry))
                     statusPill(icon: "car.side.rear.open",
                                text: telemetry.trunkAjar == 1 ? "Bagaj açık" : "Bagaj kapalı",
-                               color: ToggTheme.teal)
+                               color: DSColor.accent)
                 }
 
                 if telemetry.hasDoorReadings {
@@ -139,13 +139,13 @@ extension DashboardView {
                     Image(systemName: "power.circle.fill")
                         .font(ToggTheme.text(.body)).foregroundStyle(powerStateColor(telemetry))
                     Text("Güç durumu")
-                        .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(DSColor.muted)
                     Spacer()
                     Text(telemetry.powerStateText)
                         .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(powerStateColor(telemetry))
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                 .accessibilityElement(children: .combine)
             }
 
@@ -157,7 +157,7 @@ extension DashboardView {
                         .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.teal))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.accent))
                 }
                 .buttonStyle(.plain)
 
@@ -173,7 +173,7 @@ extension DashboardView {
                     .font(ToggTheme.text(.caption, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .disabled(!(ble.state.isCertificate || ble.state.isChallenge) || authBusy)
@@ -182,7 +182,7 @@ extension DashboardView {
             if let line = digitalKeyStatusLine {
                 Label(line, systemImage: "checkmark.seal")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(line)
             }
@@ -191,7 +191,7 @@ extension DashboardView {
                 Button { showRepairConfirm = true } label: {
                     Label("Dijital anahtarı yeniden eşleştir", systemImage: "arrow.triangle.2.circlepath")
                         .font(ToggTheme.text(.caption, weight: .semibold))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -200,7 +200,7 @@ extension DashboardView {
                 Button { showKeyDiscovery = true } label: {
                     Label("Cihaz ortamında aday seç", systemImage: "list.bullet.rectangle")
                         .font(ToggTheme.text(.caption, weight: .semibold))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -226,7 +226,7 @@ extension DashboardView {
                     }
                 }
                 .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
             }
 
             Button { showCommands = true } label: {
@@ -236,7 +236,7 @@ extension DashboardView {
                     Spacer()
                     Image(systemName: "chevron.right").font(ToggTheme.text(.caption))
                 }
-                .foregroundStyle(ToggTheme.teal)
+                .foregroundStyle(DSColor.accent)
             }
             .buttonStyle(.plain)
         }
@@ -258,7 +258,7 @@ extension DashboardView {
                 } label: {
                     Image(systemName: "book")
                         .font(ToggTheme.text(.lead))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Yakınlık senaryoları")
@@ -268,7 +268,7 @@ extension DashboardView {
                 } label: {
                     Image(systemName: "questionmark.circle")
                         .font(ToggTheme.text(.lead))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Yakınlık kalibrasyon rehberi")
@@ -288,13 +288,21 @@ extension DashboardView {
                     }
                 ))
                 .labelsHidden()
-                .tint(ToggTheme.teal)
+                .tint(DSColor.accent)
                 .disabled(!proximity.enabled && calibration?.isValid != true)
             }
 
             Text(proximity.status)
                 .font(ToggTheme.text(.caption, weight: .medium))
-                .foregroundStyle(proximity.enabled ? ToggTheme.teal : ToggTheme.muted)
+                .foregroundStyle(proximity.enabled ? DSColor.accent : DSColor.muted)
+
+            if !proximity.enabled, calibration?.isValid != true {
+                Label("Kalibrasyon geçersiz: yakın ve uzak ölçüm farkı en az 14 dB olmalı. Yakın ve uzak ölçüm yapın.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if let savedAt = proximity.calibrationSavedAt,
                ProximityCalibrationAge.needsRefresh(savedAt) {
@@ -302,7 +310,7 @@ extension DashboardView {
                     days: ProximityCalibrationAge.daysSince(savedAt)),
                       systemImage: "clock.arrow.circlepath")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.orange)
+                    .foregroundStyle(DSColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -312,7 +320,7 @@ extension DashboardView {
                         .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.teal))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.accent))
                 }
                 .buttonStyle(.plain)
                 .disabled(proximity.enabled || !ble.state.isReady || ble.rssi == nil)
@@ -322,7 +330,7 @@ extension DashboardView {
                         .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .disabled(proximity.enabled || !ble.state.isReady || ble.rssi == nil)
@@ -335,18 +343,18 @@ extension DashboardView {
             }
             .pickerStyle(.menu)
             .disabled(proximity.enabled)
-            .tint(ToggTheme.teal)
+            .tint(DSColor.accent)
             Text(proximity.profile.explanation)
                 .font(ToggTheme.text(.micro))
                 .foregroundStyle(proximity.profile == .fast || proximity.profile == .aggressive
-                                 ? ToggTheme.orange : ToggTheme.muted)
+                                 ? DSColor.warning : DSColor.muted)
 
             Toggle("Kilit doğrulandıktan sonra otomasyonu kapat", isOn: Binding(
                 get: { proximity.autoOffEnabled },
                 set: { setProximityAutoOffEnabled($0) }
             ))
             .font(ToggTheme.text(.caption, weight: .medium))
-            .tint(ToggTheme.teal)
+            .tint(DSColor.accent)
 
             if proximity.autoOffEnabled {
                 Picker("Kapatma süresi", selection: $proximity.autoOffMinutes) {
@@ -358,12 +366,12 @@ extension DashboardView {
                     Text("Özel").tag(0)
                 }
                 .pickerStyle(.menu)
-                .tint(ToggTheme.teal)
+                .tint(DSColor.accent)
 
                 if proximity.autoOffMinutes == 0 {
                     HStack {
                         Text("Özel süre (dakika)")
-                            .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                            .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                         TextField("30", text: $proximity.autoOffCustomText)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
@@ -374,54 +382,54 @@ extension DashboardView {
                 if !proximity.autoOffStatus.isEmpty {
                     Text(proximity.autoOffStatus)
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                 }
                 Text("Sayaç ilk doğrulanmış otomatik kilitten sonra başlar. Süre dolunca araca komut gönderilmez; iOS uygulamayı arka planda askıya alırsa kapanma gecikebilir.")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let near = proximity.nearSample, let far = proximity.farSample {
                 Text("Yakın: \(near) dBm · Uzak: \(far) dBm")
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                 if let calibration, calibration.isValid,
                    let nearThreshold = calibration.nearThreshold(margin: proximity.profile.thresholdMargin),
                    let farThreshold = calibration.farThreshold(margin: proximity.profile.thresholdMargin) {
                     Text("Açma eşiği ≥ \(nearThreshold) dBm · Kilitleme eşiği ≤ \(farThreshold) dBm")
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                 } else {
                     Text("Ölçümler arasında en az 14 dB fark olmalı; aynı telefon konumuyla yeniden ölçün.")
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(ToggTheme.orange)
+                        .foregroundStyle(DSColor.warning)
                 }
             } else {
                 Text("Önce araç yanında, sonra araçtan birkaç metre uzakta ölçüm alın.")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
             }
 
             let backgroundLog = ProximityDetectionMonitor.transitionsLog(for: vehicle.vin)
             if !backgroundLog.isEmpty {
                 Text("Son geçişler (arka plan; yalnızca algılama)")
                     .font(ToggTheme.text(.micro, weight: .semibold))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                 ForEach(backgroundLog.suffix(4).reversed()) { entry in
                     Text("\(entry.at.formatted(date: .omitted, time: .shortened)) · \(entry.approached ? "Yaklaşma" : "Uzaklaşma") · \(entry.rssi) dBm")
                         .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                 }
             }
 
             Text("Kilit komutları yalnızca uygulama ekrandayken ve araç bağlantısı ile güncel araç durumu hazırken gönderilir. Arka planda yalnızca algılama yapılır: geçişler günlüğe yazılır, bildirim düşer, araca komut gönderilmez.")
                 .font(ToggTheme.text(.micro))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Tepki profilleri iOS RSSI örnekleme hızına göre uyarlanmıştır; Android filtresinin birebir kopyası değildir.")
                 .font(ToggTheme.text(.micro))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
@@ -437,9 +445,9 @@ extension DashboardView {
                 Spacer()
                 Text(geofenceStatusBadge)
                     .font(ToggTheme.text(.micro, weight: .bold))
-                    .foregroundStyle(model.geofence.enabled ? ToggTheme.green : ToggTheme.muted)
+                    .foregroundStyle(model.geofence.enabled ? DSColor.positive : DSColor.muted)
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Capsule().fill((model.geofence.enabled ? ToggTheme.green : ToggTheme.muted).opacity(0.15)))
+                    .background(Capsule().fill((model.geofence.enabled ? DSColor.positive : DSColor.muted).opacity(0.15)))
             }
 
             Toggle("Geofence aktif", isOn: Binding(
@@ -452,7 +460,7 @@ extension DashboardView {
                     }
                 }
             ))
-            .tint(ToggTheme.teal)
+            .tint(DSColor.accent)
             .disabled(!readiness.canEnable && !model.geofence.enabled)
             .accessibilityHint(readiness.canEnable ? "Bölgeye girince açma, çıkınca kilitleme" : readiness.message)
 
@@ -464,12 +472,12 @@ extension DashboardView {
 
                 if model.geofence.homeCoordinate != nil {
                     Button("Konumu sil") { model.geofence.clearHomeLocation() }
-                        .font(ToggTheme.text(.caption)).buttonStyle(.bordered).tint(ToggTheme.pink)
+                        .font(ToggTheme.text(.caption)).buttonStyle(.bordered).tint(DSColor.negative)
                 }
             }
 
             HStack {
-                Text("Bölge yarıçapı").font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                Text("Bölge yarıçapı").font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 Slider(
                     value: Binding(
                         get: { model.geofence.radiusMeters },
@@ -478,7 +486,7 @@ extension DashboardView {
                     in: GeofencePolicy.minimumRadiusMeters...GeofencePolicy.maximumRadiusMeters,
                     step: 10
                 )
-                .tint(ToggTheme.teal)
+                .tint(DSColor.accent)
                 Text("\(Int(model.geofence.radiusMeters)) m")
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white)
@@ -486,20 +494,20 @@ extension DashboardView {
 
             if let coord = model.geofence.homeCoordinate {
                 Text("Ev: \(coord.latitude, specifier: "%.5f"), \(coord.longitude, specifier: "%.5f")")
-                    .font(.system(size: 10, design: .monospaced)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 10, design: .monospaced)).foregroundStyle(DSColor.muted)
             }
 
             if let error = model.geofence.lastError {
-                Text(error).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.pink)
+                Text(error).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.negative)
             } else if let notice = vm.geofenceNotice ?? (!readiness.canEnable ? readiness.message : nil) {
-                Text(notice).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.orange)
+                Text(notice).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(readiness.message).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                Text(readiness.message).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             }
 
             Text("Konum yalnızca cihazda kullanılır. Arka planda komut gönderilmez; bölgeye girince/çıkınca uygulama uyanır ve komut READY + taze telemetri koşuluna tabidir.")
-                .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18).dsCard()
@@ -538,32 +546,32 @@ extension DashboardView {
                 Label("Sürüş İstatistikleri", systemImage: "chart.bar.fill")
                     .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                 Spacer()
-                Text(monthTitle(stats.month)).font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                Text(monthTitle(stats.month)).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(Int(stats.km.rounded())) km")
-                        .font(ToggTheme.text(.title, weight: .bold)).foregroundStyle(ToggTheme.teal)
+                        .font(ToggTheme.text(.title, weight: .bold)).foregroundStyle(DSColor.accent)
                     Text("Bu ay · \(stats.daysWithData) gün veri")
-                        .font(.caption).foregroundStyle(ToggTheme.muted)
+                        .font(.caption).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(TurkishFormat.decimal(stats.estimatedCostTRY, digits: 0)) ₺")
-                        .font(ToggTheme.text(.title, weight: .bold)).foregroundStyle(ToggTheme.orange)
+                        .font(ToggTheme.text(.title, weight: .bold)).foregroundStyle(DSColor.warning)
                     Text("\(TurkishFormat.decimal(stats.estimatedKWh, digits: 1)) kWh \(stats.consumptionIsMeasured ? "" : "tahmini")")
-                        .font(.caption).foregroundStyle(ToggTheme.muted)
+                        .font(.caption).foregroundStyle(DSColor.muted)
                 }
             }
-            Divider().overlay(ToggTheme.muted.opacity(0.2))
+            Divider().overlay(DSColor.muted.opacity(0.2))
             HStack {
-                Text("Son 7 gün").font(.caption).foregroundStyle(ToggTheme.muted)
+                Text("Son 7 gün").font(.caption).foregroundStyle(DSColor.muted)
                 Spacer()
                 Text(stats.daysWithData > 0 ? "\(Int(weekKm.rounded())) km" : "—")
                     .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
             }
             HStack {
-                Text("Tüketim").font(.caption).foregroundStyle(ToggTheme.muted)
+                Text("Tüketim").font(.caption).foregroundStyle(DSColor.muted)
                 Spacer()
                 Text(consumptionText(stats))
                     .font(ToggTheme.text(.body, weight: .semibold)).foregroundStyle(.white)
@@ -573,7 +581,7 @@ extension DashboardView {
                     ? "Tüketim batarya yüzdesi farkından ölçülür (88,5 kWh batarya). Maliyet \(priceText) varsayımıyla, kayıp yok."
                     : "Tüketim için yeterli batarya ölçümü yok; 17 kWh/100 km varsayılanı kullanılıyor. Maliyet \(priceText) varsayımıyla, kayıp yok.")
                  : "Yeterli veri yok. Birkaç günlük odometer ve batarya okumasından sonra km, tüketim ve maliyet hesaplanır.")
-                .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
         }
         .padding(18).dsCard()
     }
@@ -583,11 +591,11 @@ extension DashboardView {
             HStack {
                 Label("Canlı BLE Tanısı", systemImage: "waveform.path.ecg")
                     .font(ToggTheme.text(.caption, weight: .bold))
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                 Spacer()
                 Text(ble.state.description)
                     .font(ToggTheme.text(.micro, weight: .semibold))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
             }
             HStack(spacing: 12) {
                 technicalMetric("RSSI", ble.rssi.map { "\($0) dBm" } ?? "—")
@@ -599,30 +607,30 @@ extension DashboardView {
             if let telemetry = ble.telemetry {
                 Text("İmzalı telemetri · \(telemetry.receivedAt.formatted(date: .omitted, time: .standard))")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
             }
             if !ble.diagnosticEvents.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Son olaylar").font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                    Text("Son olaylar").font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
                     ForEach(Array(ble.diagnosticEvents.suffix(5).reversed())) { event in
                         HStack(spacing: 6) {
                             Text(event.timestamp.formatted(date: .omitted, time: .standard))
                                 .font(.system(size: 9, design: .monospaced))
-                                .foregroundStyle(ToggTheme.muted)
+                                .foregroundStyle(DSColor.muted)
                             Text(event.message)
                                 .font(ToggTheme.text(.micro, weight: .medium))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(DSColor.surfaceVariant))
                     }
                 }
             }
             if let carProofVerified = ble.telemetry?.isLocked {
                 HStack(spacing: 8) {
                     Image(systemName: carProofVerified ? "checkmark.seal.fill" : "seal")
-                        .foregroundStyle(carProofVerified ? ToggTheme.green : ToggTheme.orange)
+                        .foregroundStyle(carProofVerified ? DSColor.positive : DSColor.warning)
                     Text(carProofVerified ? "Araç kanıtı doğrulandı" : "Araç kanıtı bekleniyor")
                         .font(ToggTheme.text(.micro, weight: .medium))
                         .foregroundStyle(.white)
@@ -635,7 +643,7 @@ extension DashboardView {
 
     func technicalMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+            Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             Text(value).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -656,7 +664,7 @@ extension DashboardView {
     var proximityLatencyReportRow: some View {
         Text(proximityLatencyReportText)
             .font(.system(size: 9, design: .monospaced))
-            .foregroundStyle(ToggTheme.muted)
+            .foregroundStyle(DSColor.muted)
     }
 
     @ViewBuilder
@@ -668,23 +676,23 @@ extension DashboardView {
             VStack(alignment: .leading, spacing: 5) {
                 Label("Araç güvenlik uyarısı", systemImage: "exclamationmark.triangle.fill")
                     .font(ToggTheme.text(.body, weight: .bold))
-                    .foregroundStyle(ToggTheme.pink)
+                    .foregroundStyle(DSColor.negative)
                 Text(warning)
                     .font(ToggTheme.text(.caption, weight: .semibold))
                     .foregroundStyle(.white)
                 Text("Uyarı güncel, imzalı BLE araç durumuna dayanıyor.")
                     .font(ToggTheme.text(.micro))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.pink.opacity(0.14)))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(ToggTheme.pink.opacity(0.35), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.negative.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(DSColor.negative.opacity(0.35), lineWidth: 1))
         }
     }
 
     var bleStatusColor: Color {
-        if ble.state.isReady && model.silentRecovery { return ToggTheme.orange }
+        if ble.state.isReady && model.silentRecovery { return DSColor.warning }
         return ToggTheme.color(for: ble.state.visualTone)
     }
 
@@ -722,15 +730,15 @@ extension DashboardView {
     func doorTile(index: Int, open: Bool) -> some View {
         VStack(spacing: 3) {
             Image(systemName: open ? "door.left.hand.open" : "door.left.hand.closed")
-                .font(ToggTheme.text(.body)).foregroundStyle(open ? ToggTheme.pink : ToggTheme.green)
+                .font(ToggTheme.text(.body)).foregroundStyle(open ? DSColor.negative : DSColor.positive)
             Text("Kapı \(index + 1)")
-                .font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             Text(open ? "Açık" : "Kapalı")
-                .font(ToggTheme.text(.micro, weight: .bold)).foregroundStyle(open ? ToggTheme.pink : ToggTheme.green)
+                .font(ToggTheme.text(.micro, weight: .bold)).foregroundStyle(open ? DSColor.negative : DSColor.positive)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+        .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Kapı \(index + 1)")
         .accessibilityValue(open ? "Açık" : "Kapalı")
@@ -738,18 +746,18 @@ extension DashboardView {
 
     func lockStatusColor(_ telemetry: BleTelemetry) -> Color {
         switch telemetry.isLocked {
-        case true: return ToggTheme.green
-        case false: return ToggTheme.pink
-        case nil: return ToggTheme.muted
+        case true: return DSColor.positive
+        case false: return DSColor.negative
+        case nil: return DSColor.muted
         }
     }
 
     func powerStateColor(_ telemetry: BleTelemetry) -> Color {
         switch telemetry.powerState {
-        case 4: return ToggTheme.green
-        case 3: return ToggTheme.orange
-        case 2: return ToggTheme.teal
-        default: return ToggTheme.muted
+        case 4: return DSColor.positive
+        case 3: return DSColor.warning
+        case 2: return DSColor.accent
+        default: return DSColor.muted
         }
     }
 
@@ -851,7 +859,7 @@ extension DashboardView {
         }
         proximity.enabled = true
         proximity.gate = ProximityGate(calibration: calibration, profile: proximity.profile)
-        proximity.guard_ = ProximityCycleGuard()
+        proximity.resetCycleGuard()
         proximity.latencyMeter = ProximityLatencyMeter()
         proximity.lastLatency = nil
         ble.setProximityRSSIPollInterval(proximity.profile.pollInterval)
@@ -916,7 +924,7 @@ extension DashboardView {
 
         if let calibration = proximityCalibration, calibration.isValid {
             proximity.gate = ProximityGate(calibration: calibration, profile: proximity.profile)
-            proximity.guard_ = ProximityCycleGuard()
+            proximity.resetCycleGuard()
             proximity.latencyMeter = ProximityLatencyMeter()
             proximity.lastLatency = nil
             proximity.suggester.reset()
@@ -963,7 +971,7 @@ extension DashboardView {
         preferences.setProximityEnabled(true, for: vehicle.vin)
         cancelAutoUnlockReverify(clearGrace: true)
         proximity.gate = ProximityGate(calibration: calibration, profile: proximity.profile)
-        proximity.guard_ = ProximityCycleGuard()
+        proximity.resetCycleGuard()
         proximity.latencyMeter = ProximityLatencyMeter()
         proximity.lastLatency = nil
         proximity.rssiSamples.removeAll()

@@ -72,7 +72,7 @@ struct DriveExperienceView: View {
 
     var body: some View {
         ZStack {
-            ToggTheme.background.ignoresSafeArea()
+            DSColor.background.ignoresSafeArea()
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 16) {
@@ -80,7 +80,7 @@ struct DriveExperienceView: View {
                     priceCard
 
                     if summaryBusy && dashboard == nil {
-                        ProgressView().tint(ToggTheme.teal).padding(24)
+                        ProgressView().tint(DSColor.accent).padding(24)
                     }
                     if let summaryError {
                         errorBanner(summaryError)
@@ -109,11 +109,11 @@ struct DriveExperienceView: View {
                     }
 
                     if busy && records.isEmpty {
-                        ProgressView().tint(ToggTheme.teal).padding(28)
+                        ProgressView().tint(DSColor.accent).padding(28)
                     }
                     if records.isEmpty && !busy {
                         Text("Bu dönem için kayıt bulunamadı.")
-                            .font(.footnote).foregroundStyle(ToggTheme.muted)
+                            .font(.footnote).foregroundStyle(DSColor.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
@@ -126,11 +126,11 @@ struct DriveExperienceView: View {
                             Spacer()
                             Text("\(records.count)")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(ToggTheme.muted)
+                                .foregroundStyle(DSColor.muted)
                             Button { prepareExport() } label: {
                                 Label("Dışa aktar", systemImage: "square.and.arrow.up")
                                     .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(ToggTheme.teal)
+                                    .foregroundStyle(DSColor.accent)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Yüklenen \(records.count) kaydı CSV dosyası olarak paylaşır")
@@ -147,7 +147,7 @@ struct DriveExperienceView: View {
                                 .font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(.black)
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.teal))
+                                .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.accent))
                         }
                         .buttonStyle(.plain)
                         .disabled(busy)
@@ -156,7 +156,7 @@ struct DriveExperienceView: View {
                     technicalResponse
 
                     Text("Veriler Togg Drive Experience servisinden alınır. Topluluk karşılaştırması, maliyet ve konum alanları yalnız sunucu değer döndürdüğünde gösterilir; eksik değerler tahmin edilmez.")
-                        .font(.caption2).foregroundStyle(ToggTheme.muted)
+                        .font(.caption2).foregroundStyle(DSColor.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(20)
@@ -230,15 +230,15 @@ struct DriveExperienceView: View {
     private var titleCard: some View {
         HStack(spacing: 12) {
             ZStack {
-                Circle().fill(ToggTheme.teal.opacity(0.2)).frame(width: 40, height: 40)
+                Circle().fill(DSColor.accent.opacity(0.2)).frame(width: 40, height: 40)
                 Image(systemName: "chart.xyaxis.line")
-                    .font(.system(size: 18)).foregroundStyle(ToggTheme.teal)
+                    .font(.system(size: 18)).foregroundStyle(DSColor.accent)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Seyahatname")
                     .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
                 Text(vehicle.title + " • " + (vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate))
-                    .font(.system(size: 12)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 12)).foregroundStyle(DSColor.muted)
                     .lineLimit(1)
             }
             Spacer()
@@ -250,12 +250,12 @@ struct DriveExperienceView: View {
     private func errorBanner(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12)).foregroundStyle(ToggTheme.pink)
-            Text(text).font(.footnote).foregroundStyle(ToggTheme.pink)
+                .font(.system(size: 12)).foregroundStyle(DSColor.negative)
+            Text(text).font(.footnote).foregroundStyle(DSColor.negative)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.pink.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.negative.opacity(0.08)))
     }
 
     // MARK: - Özet
@@ -276,7 +276,7 @@ struct DriveExperienceView: View {
                                     .frame(height: 32)
                                     .background(
                                         Capsule().fill(selectedSummaryID == section.id
-                                                       ? ToggTheme.teal : ToggTheme.surfaceVariant)
+                                                       ? DSColor.accent : DSColor.surfaceVariant)
                                     )
                             }
                             .buttonStyle(.plain)
@@ -315,12 +315,12 @@ struct DriveExperienceView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(section.title)
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(DSColor.muted)
                 Spacer()
                 if let score = section.economyScore {
                     Text("Verim \(ExperienceFormat.whole(score))/100")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(ToggTheme.teal)
+                        .foregroundStyle(DSColor.accent)
                 }
             }
 
@@ -334,10 +334,10 @@ struct DriveExperienceView: View {
                             .lineLimit(1)
                         Text(hero.unit)
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(ToggTheme.muted)
+                            .foregroundStyle(DSColor.muted)
                     }
                     Text(hero.label)
-                        .font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
                 }
             }
 
@@ -346,7 +346,7 @@ struct DriveExperienceView: View {
                     ForEach(stats) { metric in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(metric.label)
-                                .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                                 .lineLimit(1)
                             Text(metric.value)
                                 .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
@@ -358,12 +358,12 @@ struct DriveExperienceView: View {
             }
 
             if !extras.isEmpty {
-                Divider().overlay(ToggTheme.outline.opacity(0.5))
+                Divider().overlay(DSColor.outline.opacity(0.5))
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(extras) { metric in
                         HStack(spacing: 6) {
                             Text(metric.label)
-                                .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                                .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             Text(metric.value)
@@ -379,7 +379,7 @@ struct DriveExperienceView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(notes, id: \.0) { item in
                         HStack(alignment: .top, spacing: 4) {
-                            Text(item.0 + ":").font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                            Text(item.0 + ":").font(.system(size: 10)).foregroundStyle(DSColor.muted)
                             Text(item.1).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                         }
                     }
@@ -466,12 +466,12 @@ struct DriveExperienceView: View {
                             .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                         Spacer()
                         Text(comparison.unit)
-                            .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                     }
                     comparisonRow("Sen", value: comparison.you, unit: comparison.unit,
-                                  maximum: maximum, color: ToggTheme.teal)
+                                  maximum: maximum, color: DSColor.accent)
                     comparisonRow("Topluluk", value: comparison.community, unit: comparison.unit,
-                                  maximum: maximum, color: ToggTheme.muted)
+                                  maximum: maximum, color: DSColor.muted)
                     if comparison.id == "avg_consumption_per_100km",
                        let you = comparison.you, let community = comparison.community, community > 0 {
                         let difference = abs(you - community) / community * 100
@@ -479,7 +479,7 @@ struct DriveExperienceView: View {
                             : (you > community ? "daha yüksek tüketim" : "aynı tüketim")
                         let amount = difference < 1 ? "<1" : ExperienceFormat.whole(difference)
                         Text("\(amount)% \(text)")
-                            .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                     }
                 }
             }
@@ -492,14 +492,14 @@ struct DriveExperienceView: View {
                                maximum: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(title).font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                Text(title).font(.system(size: 10)).foregroundStyle(DSColor.muted)
                 Spacer()
                 Text(comparisonValue(value, unit: unit))
                     .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
             }
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(ToggTheme.outline.opacity(0.35))
+                    Capsule().fill(DSColor.outline.opacity(0.35))
                     Capsule().fill(color)
                         .frame(width: geometry.size.width * (value.map { min(1, max(0, $0 / maximum)) } ?? 0))
                 }
@@ -534,21 +534,21 @@ struct DriveExperienceView: View {
                     Spacer()
                     if highlight.detailID != nil {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 9, weight: .bold)).foregroundStyle(DSColor.muted)
                     }
                 }
                 if !highlight.dateText.isEmpty {
                     Text(highlight.dateText)
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                         .lineLimit(1)
                 }
                 if !highlight.detailText.isEmpty {
                     Text(highlight.detailText)
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(ToggTheme.teal)
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(DSColor.accent)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 } else {
                     Text("Ayrıntı için dokun")
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -577,7 +577,7 @@ struct DriveExperienceView: View {
                             .frame(maxWidth: .infinity).frame(height: 40)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(kind == item ? ToggTheme.teal : ToggTheme.surfaceVariant)
+                                    .fill(kind == item ? DSColor.accent : DSColor.surfaceVariant)
                             )
                     }
                     .buttonStyle(.plain)
@@ -598,7 +598,7 @@ struct DriveExperienceView: View {
                             .frame(maxWidth: .infinity).frame(height: 34)
                             .background(
                                 RoundedRectangle(cornerRadius: 10)
-                                    .fill(period == item.0 ? ToggTheme.teal : ToggTheme.surfaceVariant)
+                                    .fill(period == item.0 ? DSColor.accent : DSColor.surfaceVariant)
                             )
                     }
                     .buttonStyle(.plain)
@@ -611,7 +611,7 @@ struct DriveExperienceView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 32)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Önceki dönem")
@@ -624,7 +624,7 @@ struct DriveExperienceView: View {
                         Image(systemName: "calendar")
                             .font(.system(size: 10, weight: .semibold))
                     }
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                     .frame(minWidth: 92)
                 }
                 .buttonStyle(.plain)
@@ -635,7 +635,7 @@ struct DriveExperienceView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 32)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .disabled(!canMoveForward)
@@ -807,12 +807,12 @@ struct DriveExperienceView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Image(systemName: "bolt.badge.clock")
-                    .font(.system(size: 16)).foregroundStyle(ToggTheme.teal)
+                    .font(.system(size: 16)).foregroundStyle(DSColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Elektrik birim fiyatı")
                         .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                     Text("Sunucu gerçek tutarı döndürürse o gösterilir; dönmezse maliyet bu fiyatla tahmin edilir. Fatura değildir.")
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
@@ -825,12 +825,12 @@ struct DriveExperienceView: View {
                         .foregroundStyle(.white)
                         .frame(width: 64)
                     Text("₺/kWh")
-                        .font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
                 }
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(ToggTheme.surfaceVariant))
+        .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant))
         .onChange(of: pricePerKWh) { value in
             let clamped = EnergyPricing(pricePerKWh: value).pricePerKWh
             if clamped != value { pricePerKWh = clamped }
@@ -906,14 +906,14 @@ struct DriveExperienceView: View {
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 Spacer()
                 Text(anchorLabel)
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(DSColor.muted)
                     .lineLimit(1)
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(metrics) { metric in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(metric.label)
-                            .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                             .lineLimit(1)
                         Text(metric.value)
                             .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
@@ -921,12 +921,12 @@ struct DriveExperienceView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
                 }
             }
             if kind == .charges {
                 Text("Harcama, dönemin eklenen enerjisi × birim fiyat ile tahmin edilir; servis tutarı varsa kayıt detayında gösterilir.")
-                    .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -945,29 +945,29 @@ struct DriveExperienceView: View {
 
     private func costComparisonCard(_ comparison: ChargeCostComparison) -> some View {
         let difference = comparison.differenceTRY
-        let tint = difference > 0 ? ToggTheme.orange : ToggTheme.teal
+        let tint = difference > 0 ? DSColor.warning : DSColor.accent
         let percent = comparison.differenceRatio.map { "\(Int((abs($0) * 100).rounded()))%" }
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Gerçek / tahmin", systemImage: "equal.circle")
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 Spacer()
-                Text("≈ tahmin").font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                Text("≈ tahmin").font(.system(size: 9)).foregroundStyle(DSColor.muted)
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Gerçek (sunucu)")
-                        .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                     Text("\(ExperienceFormat.twoDecimals(comparison.actualTRY)) ₺")
-                        .font(.system(size: 20, weight: .bold)).foregroundStyle(ToggTheme.teal)
+                        .font(.system(size: 20, weight: .bold)).foregroundStyle(DSColor.accent)
                         .monospacedDigit()
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("Tahmin (\(ExperienceFormat.oneDecimal(comparison.assumedPricePerKWh)) ₺/kWh)")
-                        .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                     Text("≈ \(ExperienceFormat.twoDecimals(comparison.estimatedTRY)) ₺")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 16, weight: .bold)).foregroundStyle(DSColor.muted)
                         .monospacedDigit()
                 }
             }
@@ -982,11 +982,11 @@ struct DriveExperienceView: View {
             .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
             if let unit = comparison.actualPricePerKWh {
                 Text("Gerçek birim \(ExperienceFormat.twoDecimals(unit)) ₺/kWh · varsayım \(ExperienceFormat.oneDecimal(comparison.assumedPricePerKWh)) ₺/kWh · \(ExperienceFormat.twoDecimals(comparison.energyKWh)) kWh")
-                    .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text("Tahmin, dönemin enerjisi × seçtiğiniz birim fiyattır; fatura değildir. Gerçek tutar sunucudan gelir ve tahminle değiştirilmez.")
-                .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
@@ -1001,12 +1001,12 @@ struct DriveExperienceView: View {
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 Spacer()
                 if chargeTypesLoading {
-                    ProgressView().controlSize(.mini).tint(ToggTheme.teal)
+                    ProgressView().controlSize(.mini).tint(DSColor.accent)
                 }
             }
             if chargeTypeStats.isEmpty {
                 Text("Dönemdeki şarjlar taranıyor…")
-                    .font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 11)).foregroundStyle(DSColor.muted)
                     .frame(maxWidth: .infinity, minHeight: 40)
             } else {
                 ForEach(chargeTypeStats) { stat in
@@ -1015,11 +1015,11 @@ struct DriveExperienceView: View {
                             Text(stat.type)
                                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                             Text("\(stat.sessions) seans · \(ExperienceFormat.twoDecimals(stat.energyKWh)) kWh")
-                                .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                             if let unitCost = stat.averageCostPerKWh,
                                let perSession = stat.averageCostPerSession {
                                 Text("\(ExperienceFormat.twoDecimals(unitCost)) ₺/kWh · seans \(ExperienceFormat.twoDecimals(perSession)) ₺")
-                                    .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                             }
                         }
                         Spacer(minLength: 4)
@@ -1027,19 +1027,19 @@ struct DriveExperienceView: View {
                              ? "\(stat.hasEstimatedCost ? "≈ " : "")\(ExperienceFormat.twoDecimals(stat.costTRY)) ₺"
                              : "—")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(stat.hasCost ? ToggTheme.teal : ToggTheme.muted)
+                            .foregroundStyle(stat.hasCost ? DSColor.accent : DSColor.muted)
                             .monospacedDigit()
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
                     .accessibilityElement(children: .combine)
                 }
             }
             Text(chargeTypesIncomplete
                  ? "Dönemin tüm kayıtları taranamadı; özet yüklenen şarjlardan. Tutar sunucunun seans toplamıdır."
                  : "Dönemdeki tüm şarj kayıtlarından. Tutar sunucunun seans toplamıdır; eksik tutar varsa birim fiyatla tahmin edilir (≈).")
-                .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
@@ -1058,18 +1058,18 @@ struct DriveExperienceView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(ToggTheme.teal)
+                .tint(DSColor.accent)
                 .accessibilityLabel("Grafik ölçüsü")
             }
             if displayedBars.isEmpty {
                 Text("Bu ölçü için dönem verisi yok.")
-                    .font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 11)).foregroundStyle(DSColor.muted)
                     .frame(maxWidth: .infinity, minHeight: 60)
             } else {
                 ExperienceBarChart(bars: displayedBars)
             }
             Text("Her çubuk bir dönemi gösterir; yalnız sunucu değeri bulunan dönemler kullanılır. Ölçü: \(chartMetric.title.lowercased()).")
-                .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
         }
         .padding(16)
         .dsCard()
@@ -1091,21 +1091,21 @@ struct DriveExperienceView: View {
                     Spacer()
                     if record.detailID != nil {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold)).foregroundStyle(ToggTheme.muted)
+                            .font(.system(size: 10, weight: .bold)).foregroundStyle(DSColor.muted)
                     }
                 }
                 if !record.subtitle.isEmpty {
                     Text(record.subtitle)
-                        .font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
                         .lineLimit(2)
                 }
                 if !record.metrics.isEmpty {
-                    Divider().overlay(ToggTheme.outline.opacity(0.5))
+                    Divider().overlay(DSColor.outline.opacity(0.5))
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                         ForEach(record.metrics) { field in
                             HStack(spacing: 4) {
                                 Text(field.label)
-                                    .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                                     .lineLimit(1)
                                 Spacer(minLength: 4)
                                 Text(field.value)
@@ -1127,12 +1127,12 @@ struct DriveExperienceView: View {
         DisclosureGroup("Teknik yanıt") {
             Text(raw.isEmpty ? rawSummary : raw)
                 .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.caption)
-        .foregroundStyle(ToggTheme.muted)
+        .foregroundStyle(DSColor.muted)
     }
 
     // MARK: - Veri
@@ -1255,12 +1255,12 @@ private struct ExperienceBarChart: View {
             ForEach(bars) { bar in
                 HStack(spacing: 8) {
                     Text(bar.label.isEmpty ? "—" : bar.label)
-                        .font(.system(size: 9)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
                         .frame(width: 62, alignment: .leading).lineLimit(1)
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(ToggTheme.outline.opacity(0.35))
-                            Capsule().fill(ToggTheme.teal)
+                            Capsule().fill(DSColor.outline.opacity(0.35))
+                            Capsule().fill(DSColor.accent)
                                 .frame(width: max(2, geometry.size.width * min(1, bar.value / maximum)))
                         }
                     }
@@ -1332,7 +1332,7 @@ private struct PeriodPickerSheet: View {
                         DatePicker("Hafta", selection: $weekDate, in: weekRange,
                                    displayedComponents: .date)
                             .datePickerStyle(.graphical)
-                            .tint(ToggTheme.teal)
+                            .tint(DSColor.accent)
                     default:
                         yearStepper
                         monthGrid
@@ -1340,7 +1340,7 @@ private struct PeriodPickerSheet: View {
                 }
                 .padding(20)
             }
-            .background(ToggTheme.background.ignoresSafeArea())
+            .background(DSColor.background.ignoresSafeArea())
             .navigationTitle("Dönem seç")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1371,7 +1371,7 @@ private struct PeriodPickerSheet: View {
             }
             .disabled(year >= currentYear)
         }
-        .foregroundStyle(ToggTheme.teal)
+        .foregroundStyle(DSColor.accent)
         .padding(.horizontal, 8)
     }
 
@@ -1384,10 +1384,10 @@ private struct PeriodPickerSheet: View {
                 } label: {
                     Text(months[value - 1])
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(disabled ? ToggTheme.muted : .white)
+                        .foregroundStyle(disabled ? DSColor.muted : .white)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12)
-                            .fill(disabled ? ToggTheme.surfaceVariant.opacity(0.4) : ToggTheme.surfaceVariant))
+                            .fill(disabled ? DSColor.surfaceVariant.opacity(0.4) : DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
                 .disabled(disabled)
@@ -1409,7 +1409,7 @@ private struct PeriodPickerSheet: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
                 }
                 .buttonStyle(.plain)
             }
@@ -1440,28 +1440,28 @@ private struct ExperienceDetailSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                ToggTheme.background.ignoresSafeArea()
+                DSColor.background.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 16) {
                         if busy && detail == nil {
-                            ProgressView().tint(ToggTheme.teal).padding(32)
+                            ProgressView().tint(DSColor.accent).padding(32)
                         }
                         if let error {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 12)).foregroundStyle(ToggTheme.pink)
+                                    .font(.system(size: 12)).foregroundStyle(DSColor.negative)
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(error).font(.footnote).foregroundStyle(ToggTheme.pink)
+                                    Text(error).font(.footnote).foregroundStyle(DSColor.negative)
                                     Button("Tekrar dene") { Task { await load() } }
                                         .font(.system(size: 12, weight: .bold))
                                         .foregroundStyle(.black)
                                         .padding(.horizontal, 12).frame(height: 32)
-                                        .background(Capsule().fill(ToggTheme.teal))
+                                        .background(Capsule().fill(DSColor.accent))
                                 }
                                 Spacer()
                             }
                             .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.pink.opacity(0.08)))
+                            .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.negative.opacity(0.08)))
                         }
                         if let detail {
                             detailHeader(detail)
@@ -1471,12 +1471,12 @@ private struct ExperienceDetailSheet: View {
                             if !detail.notes.isEmpty {
                                 VStack(alignment: .leading, spacing: 6) {
                                     ForEach(detail.notes, id: \.self) { note in
-                                        Text(note).font(.system(size: 11)).foregroundStyle(ToggTheme.muted)
+                                        Text(note).font(.system(size: 11)).foregroundStyle(DSColor.muted)
                                     }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(ToggTheme.surfaceVariant.opacity(0.6)))
+                                .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant.opacity(0.6)))
                             }
                             ForEach(detail.sections) { section in
                                 detailSection(section)
@@ -1486,12 +1486,12 @@ private struct ExperienceDetailSheet: View {
                             DisclosureGroup("Teknik yanıt") {
                                 Text(raw)
                                     .font(.system(size: 9, design: .monospaced))
-                                    .foregroundStyle(ToggTheme.muted)
+                                    .foregroundStyle(DSColor.muted)
                                     .textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .font(.caption)
-                            .foregroundStyle(ToggTheme.muted)
+                            .foregroundStyle(DSColor.muted)
                         }
                     }
                     .padding(20)
@@ -1517,7 +1517,7 @@ private struct ExperienceDetailSheet: View {
                 .font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
             if !detail.subtitle.isEmpty {
                 Text(detail.subtitle)
-                    .font(.system(size: 12)).foregroundStyle(ToggTheme.muted)
+                    .font(.system(size: 12)).foregroundStyle(DSColor.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1530,7 +1530,7 @@ private struct ExperienceDetailSheet: View {
             ForEach(metrics) { metric in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(metric.label)
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                         .lineLimit(1)
                     Text(metric.value)
                         .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
@@ -1538,7 +1538,7 @@ private struct ExperienceDetailSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.surfaceVariant))
+                .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
             }
         }
     }
@@ -1550,7 +1550,7 @@ private struct ExperienceDetailSheet: View {
             ForEach(section.metrics) { metric in
                 HStack(spacing: 6) {
                     Text(metric.label)
-                        .font(.system(size: 10)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
                     Spacer(minLength: 6)
                     Text(metric.value)
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)

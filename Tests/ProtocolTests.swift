@@ -30,6 +30,7 @@ final class ProtocolTests: XCTestCase {
             batteryPercent: 0,
             rangeKM: 0,
             outsideTemperatureC: nil,
+            insideTemperatureC: nil,
             auxiliaryBatteryPercent: 65,
             odometerKM: 1_234.5,
             chargingState: nil,
@@ -61,6 +62,15 @@ final class ProtocolTests: XCTestCase {
         XCTAssertFalse(vehicles[0].isShared)
         XCTAssertTrue(vehicles[2].isShared)
         XCTAssertThrowsError(try Vehicle.parse(Data("{}".utf8)))
+    }
+
+    func testVehiclesKeepPaintFields() throws {
+        let data = Data(#"{"ownedVins":[{"vin":"ABC12345678901234","name":"A","color":"GEMLIK","edition":"Obsidian","vehicleColor":"BLUE","model":"T10X"}]}"#.utf8)
+        let vehicles = try Vehicle.parse(data)
+        XCTAssertEqual(vehicles[0].color, "GEMLIK")
+        XCTAssertEqual(vehicles[0].edition, "Obsidian")
+        XCTAssertEqual(vehicles[0].vehicleColor, "BLUE")
+        XCTAssertEqual(vehicles[0].model, "T10X")
     }
 
     func testFormEncodingProtectsReservedCharacters() {

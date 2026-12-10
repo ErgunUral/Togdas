@@ -17,9 +17,9 @@ struct VehicleVisualCard: View {
 
     private var lockBadge: (text: String, color: Color, icon: String) {
         switch lockState {
-        case true: return ("KİLİTLİ", ToggTheme.green, "lock.fill")
-        case false: return ("KİLİT AÇIK", ToggTheme.pink, "lock.open.fill")
-        case nil: return ("KİLİT BİLİNMİYOR", ToggTheme.muted, "lock.fill")
+        case true: return ("KİLİTLİ", DSColor.positive, "lock.fill")
+        case false: return ("KİLİT AÇIK", DSColor.negative, "lock.open.fill")
+        case nil: return ("KİLİT BİLİNMİYOR", DSColor.muted, "lock.fill")
         }
     }
 
@@ -37,22 +37,22 @@ struct VehicleVisualCard: View {
                 Spacer()
 
                 Text(updatedCaption)
-                    .font(.caption2).foregroundStyle(ToggTheme.muted)
+                    .font(.caption2).foregroundStyle(DSColor.muted)
             }
 
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Image(systemName: "gauge.with.dots.needle.50percent")
-                            .font(.body).foregroundStyle(ToggTheme.teal)
+                            .font(.body).foregroundStyle(DSColor.accent)
                         Text("KALAN MENZİL")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(ToggTheme.muted)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(DSColor.muted)
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(range.map { "\($0)" } ?? "—")
                             .font(.largeTitle.weight(.black)).foregroundStyle(.white)
                         Text("KM")
-                            .font(.body.weight(.bold)).foregroundStyle(ToggTheme.teal)
+                            .font(.body.weight(.bold)).foregroundStyle(DSColor.accent)
                     }
                 }
 
@@ -75,7 +75,7 @@ struct VehicleVisualCard: View {
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(ToggTheme.surfaceVariant)
+                    Capsule().fill(DSColor.surfaceVariant)
                     if let battery {
                         Capsule().fill(batteryColor)
                             .frame(width: geo.size.width * CGFloat(min(max(battery, 0), 100)) / 100)
@@ -87,15 +87,15 @@ struct VehicleVisualCard: View {
             HStack(spacing: 16) {
                 HStack(spacing: 5) {
                     Image(systemName: "gauge")
-                        .font(.footnote).foregroundStyle(ToggTheme.orange)
+                        .font(.footnote).foregroundStyle(DSColor.warning)
                     Text(odometer.map { "\($0.formatted(.number.precision(.fractionLength(0)))) km" } ?? "— km")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(ToggTheme.muted)
+                        .font(.footnote.weight(.semibold)).foregroundStyle(DSColor.muted)
                 }
                 HStack(spacing: 5) {
                     Image(systemName: "thermometer.medium")
-                        .font(.footnote).foregroundStyle(ToggTheme.cyan)
+                        .font(.footnote).foregroundStyle(DSColor.info)
                     Text(outsideTemperature.map { "\(Int($0.rounded()))°C" } ?? "—°C")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(ToggTheme.muted)
+                        .font(.footnote.weight(.semibold)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
             }
@@ -104,12 +104,12 @@ struct VehicleVisualCard: View {
         .background(
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(
-                    LinearGradient(colors: [ToggTheme.surfaceVariant, ToggTheme.surface],
+                    LinearGradient(colors: [DSColor.surfaceVariant, DSColor.surface],
                                    startPoint: .top, endPoint: .bottom)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(ToggTheme.outline.opacity(0.5), lineWidth: 1)
+                        .stroke(DSColor.outline.opacity(0.5), lineWidth: 1)
                 )
         )
         .accessibilityElement(children: .ignore)

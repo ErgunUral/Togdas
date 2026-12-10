@@ -53,17 +53,31 @@ final class ProximityViewModel: ObservableObject {
     @Published var lastAutoUnlockAt: Date?
     @Published var commandCooldownUntil: Date?
     @Published var commandCooldownTask: Task<Void, Never>?
+    /// Yaklaşma doğrulandı, taze imzalı kilit durumu bekleniyor.
+    @Published var pendingApproach: PendingApproach?
+    /// Son ham RSSI örneği ve zamanı (kopma anında uzak kanıtı için).
+    private var lastSample: (rssi: Int, at: Date)?
+    /// Son kopma uzak eşiğinde oldu; uzun kopma sıfırlaması bu kanıtı korur.
+    /// Bir sonraki yaklaşma kararında tüketilir.
+    private var farEvidenceFromLinkLoss = false
+    /// Tanı satırı sönümlemesi: tür başına 30 sn.
+    private var diagnosticThrottle: [String: Date] = [:]
+    static let linkLossEvidenceMaxAge: TimeInterval = 30
 
     // MARK: - Settings
     let proximitySettings = ProximitySettings(store: UserDefaults.standard)
     let climateSettings = ClimateSettings(store: UserDefaults.standard)
     let deferredLockSettings = DeferredLockSettings(store: UserDefaults.standard)
+    let cycleGuardStore = ProximityCycleGuardStore(store: UserDefaults.standard)
 
     // MARK: - Init
     init(ble: BleConnection, vehicle: Vehicle, model: GarageModel) {
         self.ble = ble
         self.vehicle = vehicle
         self.model = model
+        if let restored = cycleGuardStore.load(vin: vehicle.vin) {
+            self.guard_ = restored
+        }
     }
 
     // MARK: - Computed
@@ -109,29 +123,65 @@ final class ProximityViewModel: ObservableObject {
     func processProximityRSSI(_ rssi: Int) {
         if expireProximityAutoOffIfNeeded() { return }
         guard enabled, ble.state.isReady, var gate = gate else { return }
+        lastSample = (rssi, Date())
         guard let sampledAt = ble.rssiUpdatedAt,
               ProximityRSSIPolicy.isFresh(sampledAt: sampledAt, now: Date(), profile: profile) else {
             requireFreshProximityCycle(reason: "GATT RSSI ölçümü eski/geçersiz", resetGuard: false)
             guard_.noteAmbiguity(now: Date())
+            cycleGuardStore.save(guard_, vin: vehicle.vin)
             status = "GATT RSSI ölçümü güncel değil; açma bileti iptal, 30 sn guard."
             ble.recordDiagnostic("gatt_rssi_stale · proximity geçişi ve komut iptal edildi, guard devrede")
             return
         }
+        let wasAwaitingFarBaseline = gate.isAwaitingFarBaseline
         let transition = gate.update(rssi: rssi)
         self.gate = gate
         latencyMeter.noteSample()
-        guard let transition else { return }
+        // Oturum yenilendikten sonra istenen "uzak taban" doğrulandığında gate
+        // bilinçli olarak `departed` geçişi üretmez (kilitleme akışı tekrar
+        // çalışmasın). Ancak bu uzaklaşma, açma guard'ı için geçerli bir
+        // "uzaklaşma kanıtı"dır; sayılmazsa sonraki yaklaşma sürekli
+        // "Yeni uzak-geri yaklaşma kanıtı gerekli" ile reddediliyordu.
+        if wasAwaitingFarBaseline, !gate.isAwaitingFarBaseline, gate.presence == .far {
+            guard_.noteDepartureConfirmed(now: Date())
+            cycleGuardStore.save(guard_, vin: vehicle.vin)
+            ble.recordDiagnostic("proximity_far_baseline · uzak taban doğrulandı; yeni yaklaşma açmaya uygun")
+        }
+        if gate.isAwaitingFarBaseline, gate.isNearSample(rssi) {
+            // Eskiden sessizdi: araç yanında READY olunca açma hiç denenmez.
+            status = "Yakındasınız ama bu oturumda önce uzaklaşma görülmedi; otomatik açma beklemede."
+            recordThrottledDiagnostic("near_ignored_baseline",
+                                      "proximity_near_ignored · uzak taban bekleniyor (\(rssi) dBm)")
+        }
+        guard let transition else {
+            evaluatePendingApproach()
+            return
+        }
         ble.recordDiagnostic(transition == .approached
                              ? "Yakınlık eşiği doğrulandı (\(rssi) dBm)"
                              : "Uzaklaşma eşiği doğrulandı (\(rssi) dBm)")
 
+        if transition == .departed, pendingApproach != nil {
+            pendingApproach = nil
+            ble.recordDiagnostic("proximity_approach_expired · uzaklaşma; bekleyen açma iptal")
+        }
+
         guard let state = ble.telemetry,
-              Date().timeIntervalSince(state.receivedAt) < 15,
+              Date().timeIntervalSince(state.receivedAt) < PendingApproach.telemetryFreshness,
               let isLocked = state.isLocked else {
+            if transition == .approached {
+                // Yaklaşma tüketilmez: taze imzalı durum gelene kadar beklenir.
+                pendingApproach = PendingApproach(startedAt: Date())
+                let age = ble.telemetry.map { "\(Int(Date().timeIntervalSince($0.receivedAt))) sn" } ?? "yok"
+                status = "Yakınlık algılandı; araçtan güncel kilit durumu bekleniyor (en çok 90 sn)."
+                ble.recordDiagnostic("proximity_approach_pending · telemetri bekleniyor (yaş \(age))")
+                return
+            }
             status = "Araç kilit durumu güncel değil; otomatik komut gönderilmedi."
             ble.recordDiagnostic("Yakınlık eylemi atlandı: araç kilit telemetrisi güncel değil")
             return
         }
+        if transition == .approached { pendingApproach = nil }
         if let reason = ProximityPowerGate.blockReason(powerState: state.powerState) {
             status = reason
             ble.recordDiagnostic("Yakınlık eylemi atlandı: power=\(state.powerState) (aksesuar/hazır)")
@@ -147,6 +197,7 @@ final class ProximityViewModel: ObservableObject {
     }
 
     private func handleApproach(isLocked: Bool) {
+        farEvidenceFromLinkLoss = false
         let lastLatency = latencyMeter.noteApproachDecision(now: Date())
         self.lastLatency = lastLatency
         let expected = ProximityLatencyMeter.Reading.expectedInterval(for: profile)
@@ -165,6 +216,7 @@ final class ProximityViewModel: ObservableObject {
                 ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
             } else if ble.unlock() {
                 guard_.noteUnlockIssued()
+                cycleGuardStore.save(guard_, vin: vehicle.vin)
                 AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
                 onSetPendingAutomaticCommand?(.unlock, Date())
                 lastAutoUnlockAt = Date()
@@ -174,6 +226,7 @@ final class ProximityViewModel: ObservableObject {
                 scheduleAutoUnlockReverify()
             } else {
                 guard_.noteAmbiguity(now: Date())
+                cycleGuardStore.save(guard_, vin: vehicle.vin)
                 onPostProximityCommandNotice?(.unlock, .notStarted)
                 status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
                 ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")
@@ -187,6 +240,7 @@ final class ProximityViewModel: ObservableObject {
     private func handleDeparture(isLocked: Bool, doors: [Int], trunkAjar: Int) {
         let now = Date()
         guard_.noteDepartureConfirmed(now: now)
+        cycleGuardStore.save(guard_, vin: vehicle.vin)
         latencyMeter.noteDepartureDecision(now: now)
         guard doors.count == 4, doors.allSatisfy({ $0 == 0 }) else {
             status = "Uzaklık algılandı ancak kapılar kapalı doğrulanmadı; kilitleme yapılmadı."
@@ -233,8 +287,76 @@ final class ProximityViewModel: ObservableObject {
                 ble.recordDiagnostic("Yakınlık otomasyonu kilitleme akışını başlatamadı")
             }
         } else {
-            status = "Uzaklaşma algılandı; kapılar zaten kilitli."
+            status = "Uzaklaşma algılandı; kapılar zaten kilitli. Camlar kapatılıyor."
+            ble.recordDiagnostic("proximity_departure · araç zaten kilitli; cam kapatma darbe dizisi gönderiliyor")
+            ble.closeWindowsOnDeparture()
         }
+    }
+
+    // MARK: - Pending approach
+
+    /// Bekleyen yaklaşmayı yeniden değerlendirir. RSSI örneğinde ve yeni
+    /// imzalı telemetri geldiğinde çağrılır; en fazla bir açma kararı verir.
+    func evaluatePendingApproach() {
+        guard let pending = pendingApproach else { return }
+        guard enabled else { pendingApproach = nil; return }
+        let now = Date()
+        let telemetry = ble.telemetry
+        let decision = pending.decide(
+            now: now,
+            isNear: gate?.presence == .near,
+            telemetryAge: ble.state.isReady ? telemetry.map { now.timeIntervalSince($0.receivedAt) } : nil,
+            isLocked: telemetry?.isLocked
+        )
+        switch decision {
+        case .wait:
+            return
+        case .cancel(let reason):
+            pendingApproach = nil
+            status = reason
+            ble.recordDiagnostic("proximity_approach_expired · \(reason)")
+        case .proceed(let isLocked):
+            pendingApproach = nil
+            ble.recordDiagnostic("proximity_approach_resumed · \(Int(pending.elapsed(now: now))) sn sonra taze kilit durumu geldi")
+            if let reason = ProximityPowerGate.blockReason(powerState: telemetry?.powerState) {
+                status = reason
+                ble.recordDiagnostic("Yakınlık eylemi atlandı: power=\(telemetry?.powerState ?? -1) (aksesuar/hazır)")
+                return
+            }
+            handleApproach(isLocked: isLocked)
+        }
+    }
+
+    /// BLE bağlantısı koptuğunda çağrılır. Son taze RSSI uzak eşiğindeyse
+    /// bu bir uzaklaşma kanıtıdır; dönüşte yeni uzak taban beklenmeden
+    /// yaklaşma açmaya uygun olur. Güçlü sinyalde (aracın olağan oturum
+    /// kapatması) kanıt sayılmaz — tek bilet kuralı korunur.
+    func noteLinkLoss(now: Date = Date()) {
+        if pendingApproach != nil {
+            pendingApproach = nil
+            ble.recordDiagnostic("proximity_approach_expired · bağlantı koptu; bekleyen açma iptal")
+        }
+        guard enabled, var gate = gate,
+              let sample = lastSample,
+              now.timeIntervalSince(sample.at) <= Self.linkLossEvidenceMaxAge,
+              gate.isFarSample(sample.rssi) else {
+            farEvidenceFromLinkLoss = false
+            return
+        }
+        gate.acceptFarBaselineFromLinkLoss()
+        self.gate = gate
+        guard_.noteDepartureConfirmed(now: now)
+        cycleGuardStore.save(guard_, vin: vehicle.vin)
+        lastSample = nil
+        farEvidenceFromLinkLoss = true
+        ble.recordDiagnostic("proximity_far_by_link_loss · bağlantı \(sample.rssi) dBm'de koptu; uzaklaşma kanıtı sayıldı")
+    }
+
+    private func recordThrottledDiagnostic(_ kind: String, _ message: String) {
+        let now = Date()
+        if let last = diagnosticThrottle[kind], now.timeIntervalSince(last) < 30 { return }
+        diagnosticThrottle[kind] = now
+        ble.recordDiagnostic(message)
     }
 
     // MARK: - Reverify / cooldown
@@ -293,6 +415,12 @@ final class ProximityViewModel: ObservableObject {
         }
     }
 
+    /// Guard'ı sıfırla ve store'u temizle.
+    func resetCycleGuard() {
+        guard_ = ProximityCycleGuard()
+        cycleGuardStore.clear(vin: vehicle.vin)
+    }
+
     // MARK: - Fresh cycle
 
     func requireFreshProximityCycle(reason: String, resetGuard: Bool) {
@@ -301,15 +429,26 @@ final class ProximityViewModel: ObservableObject {
               gate.presence != .unknown || !rssiSamples.isEmpty else { return }
         gate.requireFreshCycle()
         self.gate = gate
+        pendingApproach = nil
         cancelAutoUnlockReverify(clearGrace: true)
         if resetGuard {
             guard_ = ProximityCycleGuard()
+            cycleGuardStore.clear(vin: vehicle.vin)
             latencyMeter = ProximityLatencyMeter()
             suggester = ProximityAutoCalibrationSuggester()
         } else {
             latencyMeter.noteBaseline(now: Date())
         }
         rssiSamples.removeAll()
+        if farEvidenceFromLinkLoss, var restored = self.gate {
+            restored.acceptFarBaselineFromLinkLoss()
+            self.gate = restored
+            guard_.noteDepartureConfirmed(now: Date())
+            cycleGuardStore.save(guard_, vin: vehicle.vin)
+            status = "BLE oturumu yenilendi; bağlantı uzakta koptuğu için yeni yaklaşma açmaya uygun."
+            ble.recordDiagnostic("proximity_fresh_cycle · \(reason) · kopma uzakta oldu, uzak taban korundu")
+            return
+        }
         status = "BLE oturumu yenilendi; önce uzak, sonra yeni yaklaşma kanıtı bekleniyor."
         ble.recordDiagnostic("proximity_fresh_cycle · \(reason)")
     }

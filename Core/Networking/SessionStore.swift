@@ -39,10 +39,14 @@ struct SessionStore: SessionStoring {
     func save(_ tokens: SessionTokens) throws {
         let attributes: [String: Any] = [
             kSecValueData as String: try JSONEncoder().encode(tokens),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         ]
+        // Erişilebilirlik özniteliği iOS'ta SecItemUpdate ile değişmeyebilir
+        // (özellikle eski `WhenUnlocked` kayıtlarında). Önce güncelle; başarısızsa
+        // sil+ekle ile AfterFirstUnlock altında yeniden oluştur.
         var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if status == errSecItemNotFound {
+        if status != errSecSuccess {
+            _ = SecItemDelete(query as CFDictionary)
             status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw AppError.message("Oturum kaydedilemedi (\(status)).") }

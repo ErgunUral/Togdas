@@ -27,7 +27,7 @@ struct ScenarioGuideSheet: View {
                     }
                     .padding(16)
                 }
-                .background(ToggTheme.background.ignoresSafeArea())
+                .background(DSColor.background.ignoresSafeArea())
                 .onAppear {
                     guard let section = initialSection else { return }
                     proxy.scrollTo(section.id, anchor: .top)
@@ -42,7 +42,7 @@ struct ScenarioGuideSheet: View {
                 }
             }
         }
-        .tint(ToggTheme.teal)
+        .tint(DSColor.accent)
     }
 
     // MARK: - Canlı durum şeridi
@@ -51,7 +51,7 @@ struct ScenarioGuideSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Anlık durum")
                 .font(ToggTheme.text(.caption, weight: .bold))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
             ForEach(live.badges) { badge in
                 HStack(spacing: 10) {
                     Circle()
@@ -59,7 +59,7 @@ struct ScenarioGuideSheet: View {
                         .frame(width: 8, height: 8)
                     Text(badge.title)
                         .font(ToggTheme.text(.caption, weight: .semibold))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                     Spacer()
                     Text(badge.value)
                         .font(ToggTheme.text(.caption, weight: .bold))
@@ -80,7 +80,7 @@ struct ScenarioGuideSheet: View {
             HStack(spacing: 8) {
                 Image(systemName: group.section.icon)
                     .font(ToggTheme.text(.lead, weight: .bold))
-                    .foregroundStyle(ToggTheme.teal)
+                    .foregroundStyle(DSColor.accent)
                 Text(group.section.title)
                     .font(ToggTheme.text(.lead, weight: .bold))
                     .foregroundStyle(.white)
@@ -89,7 +89,7 @@ struct ScenarioGuideSheet: View {
 
             Text(group.section.summary)
                 .font(ToggTheme.text(.caption))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
 
             ForEach(group.items) { item in
                 itemRows(item)
@@ -105,8 +105,8 @@ struct ScenarioGuideSheet: View {
             Text(item.title)
                 .font(ToggTheme.text(.body, weight: .bold))
                 .foregroundStyle(.white)
-            row(label: "Ne olur", color: ToggTheme.muted, text: item.effect)
-            row(label: "Şartın", color: ToggTheme.teal, text: item.requirement)
+            row(label: "Ne olur", color: DSColor.muted, text: item.effect)
+            row(label: "Şartın", color: DSColor.accent, text: item.requirement)
             row(label: "Aksarsa", color: ToggTheme.color(for: .warning), text: item.onBreak)
         }
         .padding(.top, 4)
@@ -129,7 +129,7 @@ struct ScenarioGuideSheet: View {
     private var footerNote: some View {
         Text("Bu rehber uygulamanın gerçek davranışını anlatır; durum rozetleri anlık koşulu gösterir. Komut gönderimi her zaman aynı güven kapısından geçer.")
             .font(ToggTheme.text(.micro))
-            .foregroundStyle(ToggTheme.muted)
+            .foregroundStyle(DSColor.muted)
             .padding(.top, 2)
     }
 }

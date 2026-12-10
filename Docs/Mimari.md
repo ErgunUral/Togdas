@@ -1038,6 +1038,20 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   kaynağına `deferredLock` eklendi (çift komut koruması). Karar saf ve
   testli (9 yeni test).
 
+- **Yaklaş-aç gecikmesi (2026-12-10, 707 test):** Belirti: yaklaşınca
+  açmıyor / geç açıyor. Kök neden (kod okuması): telemetri ~60 sn'de bir
+  gelirken yaklaşma anında <15 sn şartı sağlanmazsa yaklaşma *tüketiliyor*,
+  uzaklaşıp dönmeden tekrar denenmiyordu; ≥120 sn kopmadan sonra araç
+  yanında READY olunca uzak taban şartı near örneklerini sessizce yok
+  sayıyordu. Düzeltme: `PendingApproach` (Core) yaklaşmayı 90 sn bekletir,
+  taze imzalı durum gelince ve telefon hâlâ yakınsa tek karar verir
+  (taze kilit şartı gevşemedi). Bağlantı son taze RSSI uzak eşiğindeyken
+  koparsa (`proximity_far_by_link_loss`) uzak taban sağlanmış sayılır;
+  güçlü sinyaldeki olağan oturum kapanması sayılmaz (tek bilet korunur).
+  Yeni tanılar: `proximity_approach_pending/resumed/expired`,
+  `proximity_near_ignored`. Araç başı doğrulama bekliyor. Faz 2
+  (arka plan yeniden bağlanma) cihaz kanıtından sonra.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

@@ -1,53 +1,28 @@
 # Toqdas iOS — Smoke Test Suite
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Tarih:** 23.11.2026
 
----
+## Amaç
 
-## 1. Smoke test kapsamı
+Kritik yolun çalıştığını hızlı doğrulamak: açılış, dashboard, BLE durum görünürlüğü, komut kapısı, yerel store temel davranışı.
 
-Uygulamanın temel işlevlerinin çalıştığını doğrular. Her build/deploy sonrası çalıştırılır.
+## Smoke Seti
 
-## 2. Smoke test listesi (XCUITest)
-
-| Test ID | Test Adı | Açıklama | Öncelik | Dosya |
+| ID | Alan | Tür | Otomasyon | Son Durum |
 |---|---|---|---|---|
-| SM-001 | `testAppLaunches` | Uygulama açılıyor, crash yok | P1 | `ToqdasSmokeTests` |
-| SM-002 | `testLoginScreenVisible` | Giriş ekranı görünür | P1 | `ToqdasSmokeTests` |
-| SM-003 | `testDashboardLoads` | Dashboard tab'ları görünür (test fixture ile) | P1 | `ToqdasSmokeTests` |
-| SM-004 | `testQuickActionsVisible` | Hızlı işlem butonları görünür | P1 | `ToqdasSmokeTests` |
-| SM-005 | `testNavigationTabs` | 4 tab geçişi çalışır | P2 | `ToqdasFlowTests` |
-| SM-006 | `testSettingsAccessible` | Ayarlar ekranı açılır | P2 | `ToqdasSettingsTests` |
-| SM-007 | `testAccessibilityAudit` | Erişilebilirlik denetimi 0 ihlal | P2 | `ToqdasAccessibilityAuditTests` |
+| SMK-001 | Uygulama açılış/dashboard yükleme | XCUITest | Evet | Not Run bu tur |
+| SMK-002 | BLE hazır değilken komut kapısı | Unit | Evet | Pass (SPM) |
+| SMK-003 | Komut receipt/history temel akışı | Unit | Evet | Pass (SPM) |
+| SMK-004 | Proximity ayarları varsayılan/kalıcılık | Unit | Evet | Pass (SPM) |
+| SMK-005 | F-VEH-05 yerel fotoğraf save/load/remove | Unit | Evet | Pass (6/6) |
+| SMK-006 | Watch snapshot/widget refresh temel policy | Unit | Evet | Pass (SPM) |
 
-## 3. Smoke test çalıştırma
+## Çalıştırma
 
 ```bash
+swift test --no-parallel
+# UI smoke:
 xcodebuild test -project Toqdas.xcodeproj -scheme Toqdas \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
-  -derivedDataPath build \
-  -only-testing:ToqdasUITests/ToqdasSmokeTests \
-  -only-testing:ToqdasUITests/ToqdasFlowTests
+  -destination 'platform=iOS Simulator,id=74A815FB-9E0D-4259-ADDC-49DF02AF950C' \
+  -derivedDataPath build-sim -only-testing:ToqdasUITests/ToqdasSmokeTests
 ```
-
-## 4. Başarı kriterleri
-
-- Tüm smoke testler yeşil.
-- Uygulama 3 sn içinde açılıyor.
-- Crash yok.
-- Temel ekranlar render ediliyor.
-
-## 5. Smoke test planı (Xcode Test Plan)
-
-Dosya: `ToqdasSmoke.xctestplan` (oluşturulacak)
-
-```json
-{
-  "testTargets": [
-    { "target": { "name": "ToqdasUITests" }, "selectedTests": ["ToqdasSmokeTests", "ToqdasFlowTests"] }
-  ]
-}
-```
-EOF
-echo "written"

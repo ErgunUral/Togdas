@@ -50,6 +50,7 @@ struct QuickStartView: View {
                 }
                 .padding(20)
             }
+            .background(DSColor.background.ignoresSafeArea())
             .navigationTitle("Hızlı Çalıştır")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,18 +103,18 @@ struct QuickStartView: View {
             ForEach(Array(QuickStartPolicy.stageTitles.enumerated()), id: \.offset) { index, title in
                 HStack(spacing: 10) {
                     Image(systemName: stageSymbol(index))
-                        .foregroundStyle(index < completedStages ? .green : ToggTheme.muted)
+                        .foregroundStyle(index < completedStages ? .green : DSColor.muted)
                     Text(title)
                         .font(.callout)
                     Spacer()
                     Text(stageStatus(index))
                         .font(.caption)
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                 }
                 .padding(10)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(ToggTheme.outline.opacity(0.45))
+                        .stroke(DSColor.outline.opacity(0.45))
                 )
             }
         }
@@ -162,7 +163,7 @@ struct QuickStartView: View {
             Text("Araçtan imzalı durum gelmezse \"hazır\" denmez; istek onayı hazır moda geçiş değildir.")
         }
         .font(.caption)
-        .foregroundStyle(ToggTheme.muted)
+        .foregroundStyle(DSColor.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -170,7 +171,7 @@ struct QuickStartView: View {
         DisclosureGroup("Hızlı Çalıştır tanısı") {
             VStack(alignment: .leading, spacing: 4) {
                 if trace.isEmpty {
-                    Text("Kayıt yok.").font(.caption2).foregroundStyle(ToggTheme.muted)
+                    Text("Kayıt yok.").font(.caption2).foregroundStyle(DSColor.muted)
                 }
                 ForEach(Array(trace.enumerated()), id: \.offset) { _, line in
                     Text(line)

@@ -1,4 +1,8 @@
-# Playwright Test Planı — Togg KeySharing Web UX — 2026-11-12
+# Togg KeySharing — Web UX Durumları Playwright Test Planı — 2026-12-05 (rev. 2)
+
+> **Rev. 2 (2026-12-05):** K1–K6 testleri 7/7 passed (4,2 sn, 2026-12-05). K7 (geçerli link UX'i) saha doğrulaması, Playwright dışı.
+> **Rev. 1 (2026-11-12):** Orijinal plan; K2–K5 "[doğrulanmadı]" olarak işaretlendi.
+> Uygulama: `playwright/tests/key-sharing.spec.ts` · Kapsam: `Docs/Playwright-kapsam.md`.
 
 ## 1. Amaç ve kapsam
 
@@ -15,19 +19,20 @@ Playwright ile doğrulamak.
 
 | # | Senaryo (tek cümle) | Beklenen sonuç | Durum |
 |---|---|---|---|
-| K1 | Geçersiz `seId` (kısa/base64 dışı) içeren link tarayıcıda açılır | 4xx; render edilebilir bir hata sayfası ya da hatasız boş yanıt; çökme/5xx yok | **keşifte doğrulandı** (ERR_HTTP_RESPONSE_CODE_FAILURE, 4xx) |
+| K1 | Geçersiz `seId` (kısa/base64 dışı) içeren link tarayıcıda açılır | 4xx; render edilebilir bir hata sayfası ya da hatasız boş yanıt; çökme/5xx yok | **testli** (commit e8b1c56, 2026-12-05) |
 | K2 | Mükerrer `seId` parametresi (`seId=A&seId=A&no=B`) | 4xx; iOS URL doğrulayıcıyla aynı reddetme mantığı [doğrulanmadı — sunucu davranışı] | plan |
 | K3 | Link sonunda `#fragment` olduğunda | Fragment yoksayılır ya da 4xx; iOS parite: fragment'lı URL reddedilir [doğrulanmadı] | plan |
 | K4 | `userinfo@` içeren URL (`https://user@share.togg.cloud/...`) | 4xx / reddetme; iOS parite ile tutarlılık [doğrulanmadı] | plan |
-| K5 | Yanlış host varyantı (`togg.cloud.evil.example`, `http://` düşürülmüş TLS) | Bağlantı kurulamaz ya da 4xx; iOS tarafı zaten reddediyor (KeySharingTests) | plan |
-| K6 | Yanlış yol (`/notKeySharing`) | 4xx; doğru yol yalnız `/KeySharing` | plan |
-| K7 | **Geçerli link** (gerçek cihaz oturumundan) açıldığında paylaşım/onay UX'i render edilir | Sayfa görünür, token/seId değeri DOM/log/ekran görüntüsünde **geçmez** | **saha doğrulaması** — Playwright dışı |
+| K5 | Sahte host (`togg.cloud.evil.example`) | Bağlantı kurulamaz ya da 4xx; iOS KeySharingTests paritesi | plan |
+| K5b | TLS düşürme (`http://share.togg.cloud/...`) | http istek https yönlendirilmeli veya 3xx/4xx reddedilir; http içerik sunulmamalı | plan |
+| K6 | Yanlış yol (`/notKeySharing`) | 4xx; doğru yol yalnız `/KeySharing` | testli |
+| K7 | Geçerli link (gerçek cihaz oturumundan) açıldığında paylaşım/onay UX'i render edilir | Sayfa görünür, token/seId değeri DOM/log/ekran görüntüsünde **geçmez** | **saha doğrulaması** — Playwright dışı; `Docs/Playwright-K7-saha-test-kaydi.md` şablonu var, doldurulmadı |
 
 ## 3. Veri kuralları (Invariants)
 
-- Test malzemesi yalnızca **dummy** değerler (ToqdasIOS `Tests/KeySharingTests.swift` örnekleri: `seId=AQIDBAUG&no=BwgJCgsM`).
+- Test malzemesi **sadece dummy** değerler: `seId=AQIDBAUG&no=BwgJCgsM` (ve `seId=AQID&no=BwgJCgsM`).
   Gerçek VIN, token, cihaz kimliği **kullanılmaz**; test çıktısı, isimler, ekran görüntüsü adları da aynı kurala tabi.
-- Konum senaryoları plana konulmadı — telefon konumu hiçbir yüzeyle paylaşılmaz (iOS kuralı).
+- Konum senaryoları planlanmadı — telefon konumu hiçbir yüzeyle paylaşılmaz (iOS invariant).
 - Eksik/boş yanıt `0`'a çevrilmez; hata kodu + boş render ayrı bir UX durumu olarak kaydedilir (K1'de kanıtlandı).
 
 ## 4. Ortam ve önkoşullar
@@ -39,11 +44,12 @@ Playwright ile doğrulamak.
 
 ## 5. Riskler ve bilinmeyenler
 
-- **[onay gerekli]** Sunucunun (share.togg.cloud) negatif durumlar için HTML hata sayfası mı yoksa salt HTTP
-  status mu döndüreceği — keşifte tarayıcı render yapmadı; UX hedefi (kullanıcıya anlamlı hata ekranı) için
-  ürün tarafıyla konuşulmalı.
 - **[doğrulanmadı]** K2–K5'te iOS doğrulayıcı paritesinin sunucu tarafında da geçerli olup olmadığı.
+- **[onay gerekli]** Sunucunun (share.togg.cloud) negatif durumlar için HTML hata sayfası mı yoksa salt HTTP
+  status mu döndüğü — keşifte tarayıcı render yapmadı; UX hedefi (kullanıcıya anlamlı hata ekranı) için
+  ürün tarafıyla konuşulmalı.
 - **[doğrulanmadı]** Geçerli linkin ömrü, tek kullanımlık olup olmadığı, süresi dolan linkin UX'i (K7 alt senaryosu).
+- **[onay gerekli]** Canlı link üretimi ve saha doğrulaması için ürün tarafı onayı gerektirilir.
 - Sunucu tarafı davranış değişikliği iOS sözleşme sürümüyle (1.0.24.42 paritesi) senkron kontrol edilmeli —
   iOS `refresh` akışı `VehicleTelemetry(data:)` ayrımı bu yüzeye dokunmaz.
 
@@ -53,3 +59,7 @@ Playwright ile doğrulamak.
 - K1 keşif bulgusu kanıt olarak plana işlenmiştir (4xx + boş render).
 - K7 saha doğrulaması için ayrı test kaydı açılır; Playwright kapsamı bu maddeyi "saha" olarak raporlar.
 - Hiçbir test çıktısında VIN/token/kimlik malzemesi geçmez (koşu log'u denetimiyle).
+
+---
+
+**Plan güncellemesi (2026-12-05):** K1–K6 testleri yürütüldü ve tamamlandı; K7 saha doğrulaması için kullanıcı/üye onayı bekleniyor. K2–K5 "[doğrulanmadı]" olarak kalıyor; K3–K5'in iOS paritesi sunucu tarafında da geçerli mi sorusu ürün tarafına aittir.

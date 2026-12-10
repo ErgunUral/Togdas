@@ -1,69 +1,26 @@
 # Toqdas iOS — Test Improvement Plan
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
+**Tarih:** 23.11.2026
 
----
+## P0 / P1
 
-## 1. Kısa vadeli (1–2 hafta)
-
-| # | Görev | Etki | Maliyet | Öncelik |
-|---|---|---|---|---|
-| 1 | App birim test target'ı ekle (Xcode) | Yüksek | 1 gün | P1 |
-| 2 | ToggAPI mock HTTP testleri (20+ test) | Yüksek | 2 gün | P1 |
-| 3 | BLE mock peripheral testleri (15+ test) | Orta | 3 gün | P2 |
-| 4 | Smoke test planı (Xcode Test Plan) oluştur | Orta | 0.5 gün | P2 |
-| 5 | CI/CD pipeline (GitHub Actions) | Orta | 1 gün | P2 |
-
-## 2. Orta vadeli (1 ay)
-
-| # | Görev | Etki | Maliyet | Öncelik |
-|---|---|---|---|---|
-| 6 | Proximity saha testi otomasyonu (mock RSSI) | Orta | 2 gün | P2 |
-| 7 | Widget snapshot testi | Düşük | 1 gün | P3 |
-| 8 | XCUITest kritik akışlar (komut, proximity) | Orta | 2 gün | P2 |
-| 9 | Test coverage raporu (xccov) | Düşük | 0.5 gün | P3 |
-| 10 | Flaky test izleme (CI'da 3 koşu) | Orta | 0.5 gün | P2 |
-
-## 3. Uzun vadeli (3+ ay)
-
-| # | Görev | Etki | Maliyet | Öncelik |
-|---|---|---|---|---|
-| 11 | Swift Testing'e geçiş (Xcode 16+) | Orta | 3 gün | P3 |
-| 12 | Property-based testing (SwiftCheck) | Düşük | 2 gün | P3 |
-| 13 | Performance regression testleri (Instruments) | Düşük | 3 gün | P3 |
-| 14 | Android paritesi testleri (Espresso) | Yüksek | 5 gün | P2 |
-
----
-
-## 4. Hızlı kazanımlar (hemen yapılabilir)
-
-1. **App test target'ı:** Xcode → File → New → Target → Unit Testing Bundle. 30+ ViewModel/UseCase testi ekle.
-2. **MockAPIClient:** Zaten `DIContainer.swift`'te mevcut. ToggAPI testlerinde kullan.
-3. **MockBLEService:** Zaten `DIContainer.swift`'te mevcut. BLE testlerinde kullan.
-4. **Test izolasyonu:** `UserDefaults(suiteName: UUID)` + `NotificationCenter()` pattern'ı mevcut.
-
----
-
-## 5. Test yazma öncelikleri
-
-| Öncelik | Alan | Gerekçe |
+| Madde | Aksiyon | Beklenen Fayda |
 |---|---|---|
-| P1 | App birim testleri (ViewModel, UseCase) | 0 test, regresyon riski yüksek |
-| P1 | API entegrasyon testleri (mock HTTP) | Ağ hataları yakalanamıyor |
-| P2 | BLE handshake simülasyonu | Donanım bağımlılığı |
-| P2 | Proximity saha testi otomasyonu | Manuel, tekrarlanamaz |
-| P3 | Widget/Watch snapshot | Düşük risk |
+| F-VEH-05 UI smoke | XCUITest’e PhotosPicker mock/launch-argument destekli senaryo ekle; en az placeholder→fotoğraf→kaldır akışı | UI regresyon yakalama |
+| ToggAPI integration | URLProtocol stub ile `vehicles/details/climateStatus` başarı/hata/timeout testleri | Ağ katmanı güveni |
+| ToqdasUITests koşumu | CI/simülatörde düzenli smoke koşusu, `.xcresult` arşivi | Otomatik geri bildirim |
 
----
+## P2
 
-## 6. Başarı kriterleri
+| Madde | Aksiyon | Beklenen Fayda |
+|---|---|---|
+| ViewModel UI binding | DashboardViewModel/ClimateViewModel için snapshot/state testlerini genişlet | Davranış regresyonu azaltma |
+| Accessibility audit | Kritik ekranlarda VoiceOver/Dynamic Type XCUITest denetimi | Erişilebilirlik güvencesi |
+| Flaky izleme | XCUITest için tekrar koşu ve quarantine etiketi | Güvenilir CI |
 
-- [ ] App birim test target'ı mevcut (30+ test)
-- [ ] API mock testleri (20+ test)
-- [ ] CI/CD pipeline (GitHub Actions) yeşil
-- [ ] Flaky test sayısı: 0
-- [ ] Test coverage: Core %90+, App %60+
-- [ ] Smoke test süresi < 5 dk
-EOF
-echo "written"
+## P3
+
+| Madde | Aksiyon | Beklenen Fayda |
+|---|---|---|
+| Performans/baseline | Launch, scroll, fotoğraf yükleme basit ölçümleri | Regresyon görünürlüğü |
+| Test data factory | Sentetik Vehicle/Telemetry/Photo fixture yardımcıları | Test okunabilirliği |

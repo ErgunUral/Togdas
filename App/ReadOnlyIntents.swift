@@ -69,3 +69,23 @@ struct ChargingSpendIntent: AppIntent {
         )
     }
 }
+
+struct LastCommandIntent: AppIntent {
+    static let title: LocalizedStringResource = "Son araç komutu"
+    static let description = IntentDescription(
+        "Son gönderilen araç komutunun sonucunu ve doğrulama durumunu salt okunur gösterir."
+    )
+    static let openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let status = VehicleCommandStatusStore.load()
+        guard let status, !status.isStale else {
+            return .result(dialog: "Son komut bulunamadı veya 24 saatten eski. Toqdas'ı açıp bir komut gönderin.")
+        }
+
+        let noteText = status.note.map { " · \($0)" } ?? ""
+        return .result(
+            dialog: "\(status.actionLabel) · \(status.verificationText)\(noteText) · \(TurkishFormat.date(status.sentAt, format: "HH:mm")). Bu bilgi yalnız okuma içindir."
+        )
+    }
+}

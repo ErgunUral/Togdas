@@ -49,7 +49,7 @@ struct ToqdasVehicleStatusWidget: Widget {
             VehicleStatusView(snapshot: entry.snapshot, command: entry.command)
         }
         .configurationDisplayName("Toqdas Araç Durumu")
-        .description("Kilit, batarya, menzil ve bu ayın şarj harcamasını gösterir. Komut göndermez.")
+        .description("Kilit, batarya, menzil ve bu ayın şarj harcamasını gösterir. Kilitle/aç kısayolu içerir.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -120,20 +120,44 @@ private struct VehicleStatusView: View {
     @Environment(\.widgetFamily) private var contextFamily
 
     private func smallContent(_ snapshot: VehicleWidgetSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            header(snapshot.vehicleName, extra: snapshot.displayVehicleCountBadge)
-            Label(snapshot.displayLock, systemImage: snapshot.locked == true ? "lock.fill" : "lock.open.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(lockTint)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                metric("Battery.100", snapshot.displayBattery)
-                metric("road.lanes", snapshot.displayRange)
+        VStack(alignment: .leading, spacing: 3) {
+            header(snapshot.vehicleName, extra: snapshot.displayVehicleCountBadge, plate: snapshot.plate)
+            HStack(spacing: 3) {
+                if let lockURL = URL(string: "toqdas://command?action=lock") {
+                    Link(destination: lockURL) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color(hex: 0x00D2C8))
+                            .frame(width: 24, height: 18)
+                            .background(Color(hex: 0x00D2C8).opacity(0.2))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                if let unlockURL = URL(string: "toqdas://command?action=unlock") {
+                    Link(destination: unlockURL) {
+                        Image(systemName: "lock.open.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color(hex: 0xFF9100))
+                            .frame(width: 24, height: 18)
+                            .background(Color(hex: 0xFF9100).opacity(0.2))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(snapshot.displayLock)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(lockTint)
+                    .lineLimit(1)
             }
-            metric("car.battery", snapshot.displayAuxiliaryBattery, tint: auxiliaryTint(snapshot))
-            metric("bolt.car.fill", "Bu ay \(snapshot.displayChargeSpend)")
+            HStack(spacing: 3) {
+                metric("battery.100", snapshot.displayBattery, label: "Batarya")
+                metric("road.lanes", snapshot.displayRange, label: "Menzil")
+            }
             freshness(snapshot)
+            Text("Son erişim: \(snapshot.displayLastAccess)")
+                .font(.system(size: 8, weight: .medium))
+                .foregroundStyle(.white.opacity(0.5))
+                .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -141,24 +165,47 @@ private struct VehicleStatusView: View {
     private func mediumContent(_ snapshot: VehicleWidgetSnapshot) -> some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                header(snapshot.vehicleName, extra: snapshot.displayVehicleCountBadge)
-                Label(snapshot.displayLock, systemImage: snapshot.locked == true ? "lock.fill" : "lock.open.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(lockTint)
-                    .lineLimit(1)
+                header(snapshot.vehicleName, extra: snapshot.displayVehicleCountBadge, plate: snapshot.plate)
+                HStack(spacing: 4) {
+                    if let lockURL = URL(string: "toqdas://command?action=lock") {
+                        Link(destination: lockURL) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0x00D2C8))
+                                .frame(width: 24, height: 18)
+                                .background(Color(hex: 0x00D2C8).opacity(0.15))
+                                .clipShape(RoundedRectangle(cornerRadius: 3))
+                        }
+                    }
+                    if let unlockURL = URL(string: "toqdas://command?action=unlock") {
+                        Link(destination: unlockURL) {
+                            Image(systemName: "lock.open.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0xFF9100))
+                                .frame(width: 24, height: 18)
+                                .background(Color(hex: 0xFF9100).opacity(0.15))
+                                .clipShape(RoundedRectangle(cornerRadius: 3))
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Label(snapshot.displayLock, systemImage: snapshot.locked == true ? "lock.fill" : "lock.open.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(lockTint)
+                        .lineLimit(1)
+                }
                 freshness(snapshot)
+                Text("Son erişim: \(snapshot.displayLastAccess)")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .lineLimit(1)
             }
             Spacer(minLength: 4)
             VStack(alignment: .leading, spacing: 10) {
-                metric("Battery.100", snapshot.displayBattery)
-                metric("car.battery", snapshot.displayAuxiliaryBattery, tint: auxiliaryTint(snapshot))
-                if !snapshot.auxiliaryHistoryPercents.isEmpty {
-                    auxiliaryHistoryChart(snapshot)
-                }
-                metric("road.lanes", snapshot.displayRange)
-                metric("bolt.car.fill", "Bu ay \(snapshot.displayChargeSpend)")
-                metric("gauge", snapshot.displayOdometer)
-                metric("thermometer.medium", snapshot.displayOutsideTemperature)
+                metric("battery.100", snapshot.displayBattery, label: "Batarya")
+                metric("battery.50", snapshot.displayAuxiliaryBattery, tint: auxiliaryTint(snapshot), label: "12V")
+                metric("road.lanes", snapshot.displayRange, label: "Menzil")
+                metric("thermometer.high", snapshot.displayOutsideTemperature, label: "Dış")
+                metric("thermometer", snapshot.displayInsideTemperature, label: "İç")
                 if let commandText = command?.displayText {
                     Text(commandText)
                         .font(.system(size: 9, design: .monospaced))
@@ -184,28 +231,44 @@ private struct VehicleStatusView: View {
         }
     }
 
-    private func header(_ name: String, extra: String?) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(Color(hex: 0x00D2C8)).frame(width: 6, height: 6)
-            Text(name.isEmpty ? "Toqdas" : name)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(1)
-            if let extra {
-                Text("· \(extra)")
-                    .font(.system(size: 9, weight: .medium))
+    private func header(_ name: String, extra: String?, plate: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 5) {
+                Circle().fill(Color(hex: 0x00D2C8)).frame(width: 6, height: 6)
+                Text(name.isEmpty ? "Toqdas" : name)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+                if let extra {
+                    Text("· \(extra)")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+            }
+            if let plate, !plate.isEmpty {
+                Text(plate)
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.5))
                     .lineLimit(1)
             }
         }
     }
 
-    private func metric(_ icon: String, _ value: String, tint: Color? = nil) -> some View {
+    private func metric(_ icon: String, _ value: String, tint: Color? = nil, label: String? = nil) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon).font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(tint ?? Color(hex: 0x00D2C8))
-            Text(value).font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(tint ?? .white).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                if let label {
+                    Text(label)
+                        .font(.system(size: 7, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+                Text(value).font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundStyle(tint ?? .white).lineLimit(1)
+            }
         }
     }
 

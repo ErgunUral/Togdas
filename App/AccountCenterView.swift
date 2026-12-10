@@ -58,9 +58,9 @@ struct AccountCenterView: View {
 
     var body: some View {
         ZStack {
-            ToggTheme.background.ignoresSafeArea()
+            DSColor.background.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: DSSpace.md) {
                     header
                     tabs
                     state
@@ -78,7 +78,7 @@ struct AccountCenterView: View {
                     }
                     footer
                 }
-                .padding(20)
+                .padding(DSSpace.md)
             }
             .refreshable { await load() }
         }
@@ -88,21 +88,27 @@ struct AccountCenterView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(ToggTheme.teal.opacity(0.2)).frame(width: 40, height: 40)
-                Image(systemName: "bell.badge.fill")
-                    .font(.system(size: 18)).foregroundStyle(ToggTheme.teal)
-                    .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: DSSpace.sm) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                        .fill(DSColor.accentSoft)
+                        .frame(width: 44, height: 44)
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 18)).foregroundStyle(DSColor.accent)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("HESAP MERKEZİ")
+                        .font(ToggTheme.text(.micro, weight: .bold))
+                        .foregroundStyle(DSColor.accent)
+                        .tracking(1.2)
+                    Text("Bildirimler, destek, paketler")
+                        .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(.white)
+                }
+                Spacer()
+                if loading { ProgressView().tint(DSColor.accent) }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Hesap Merkezi")
-                    .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                Text("Bildirimler, destek talepleri ve paketler")
-                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
-            }
-            Spacer()
-            if loading { ProgressView().tint(ToggTheme.teal) }
         }
         .padding(DSSpace.md)
         .dsCard(.raised)
@@ -137,12 +143,12 @@ struct AccountCenterView: View {
         VStack(spacing: 4) {
             Text(Self.versionText)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
                 .accessibilityLabel("Uygulama sürümü")
                 .accessibilityValue(Self.versionText)
             Text("Reklam ve izleme yok · Ses kaydı saklanmaz")
                 .font(.caption2)
-                .foregroundStyle(ToggTheme.muted)
+                .foregroundStyle(DSColor.muted)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -189,7 +195,7 @@ struct AccountCenterView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 if item.isUnread {
-                    Circle().fill(ToggTheme.teal).frame(width: 7, height: 7).padding(.top, 5)
+                    Circle().fill(DSColor.accent).frame(width: 7, height: 7).padding(.top, 5)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title)
@@ -204,7 +210,7 @@ struct AccountCenterView: View {
                 Spacer(minLength: 4)
                 if item.ticketID != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(ToggTheme.muted)
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(DSColor.muted)
                         .accessibilityHidden(true)
                 }
             }

@@ -16,6 +16,8 @@ struct WatchSnapshot: Codable {
     let batteryPercent: Double?
     let rangeKM: Double?
     let outsideTemperatureC: Double?
+    /// Kabin sıcaklığı (bulut). Sunucu döndürmediyse nil; saat 0 göstermez.
+    let insideTemperatureC: Double?
     let auxiliaryBatteryPercent: Double?
     let odometerKM: Double?
     /// Ham sunucu değeri ("Charging" vb.); saat yalnızca "charging" eşleşmesine rozet basar.
@@ -45,7 +47,7 @@ struct WatchSnapshot: Codable {
     private enum CodingKeys: String, CodingKey {
         case vin, vehicleName, locked, doorCount, openDoors, trunkAjar, powerState
         case ready, bleState, updatedAt, telemetryAge
-        case batteryPercent, rangeKM, outsideTemperatureC
+        case batteryPercent, rangeKM, outsideTemperatureC, insideTemperatureC
         case auxiliaryBatteryPercent, odometerKM, chargingState, proximityEnabled
         case recovering, lastCommandText
         case lastSeenText, sessionQualityText
@@ -56,6 +58,7 @@ struct WatchSnapshot: Codable {
          trunkAjar: Bool?, powerState: Int?, ready: Bool, bleState: String,
          updatedAt: TimeInterval, telemetryAge: TimeInterval?,
          batteryPercent: Double?, rangeKM: Double?, outsideTemperatureC: Double?,
+         insideTemperatureC: Double? = nil,
          auxiliaryBatteryPercent: Double? = nil, odometerKM: Double? = nil,
          chargingState: String? = nil, proximityEnabled: Bool = false,
          recovering: Bool? = nil, lastCommandText: String? = nil,
@@ -76,6 +79,7 @@ struct WatchSnapshot: Codable {
         self.batteryPercent = batteryPercent
         self.rangeKM = rangeKM
         self.outsideTemperatureC = outsideTemperatureC
+        self.insideTemperatureC = insideTemperatureC
         self.auxiliaryBatteryPercent = auxiliaryBatteryPercent
         self.odometerKM = odometerKM
         self.chargingState = chargingState
@@ -104,6 +108,7 @@ struct WatchSnapshot: Codable {
         batteryPercent = try c.decodeIfPresent(Double.self, forKey: .batteryPercent)
         rangeKM = try c.decodeIfPresent(Double.self, forKey: .rangeKM)
         outsideTemperatureC = try c.decodeIfPresent(Double.self, forKey: .outsideTemperatureC)
+        insideTemperatureC = try c.decodeIfPresent(Double.self, forKey: .insideTemperatureC)
         auxiliaryBatteryPercent = try c.decodeIfPresent(Double.self, forKey: .auxiliaryBatteryPercent)
         odometerKM = try c.decodeIfPresent(Double.self, forKey: .odometerKM)
         chargingState = try c.decodeIfPresent(String.self, forKey: .chargingState)
@@ -133,10 +138,13 @@ extension WatchSnapshot {
                       updatedAt: updatedAt, telemetryAge: telemetryAge,
                       batteryPercent: batteryPercent, rangeKM: rangeKM,
                       outsideTemperatureC: outsideTemperatureC,
+                      insideTemperatureC: insideTemperatureC,
                       auxiliaryBatteryPercent: auxiliaryBatteryPercent,
                       odometerKM: odometerKM, chargingState: chargingState,
                       proximityEnabled: proximityEnabled, recovering: recovering,
-                      lastCommandText: lastCommandText)
+                      lastCommandText: lastCommandText,
+                      chargingActive: chargingActive,
+                      chargingTargetPercent: chargingTargetPercent)
     }
 }
 
@@ -158,6 +166,7 @@ extension WatchSnapshot {
         parts.append(batteryPercent.map { String($0) } ?? "n")
         parts.append(rangeKM.map { String($0) } ?? "n")
         parts.append(outsideTemperatureC.map { String($0) } ?? "n")
+        parts.append(insideTemperatureC.map { String($0) } ?? "n")
         parts.append(auxiliaryBatteryPercent.map { String($0) } ?? "n")
         parts.append(odometerKM.map { String($0) } ?? "n")
         parts.append(chargingState ?? "n")
@@ -185,6 +194,10 @@ extension WatchSnapshot {
         // darboğaza takılır, sonra da parmak izi değerler sabitlenince
         // hiç değişmez → saat "eski / süre bilinmiyor" gösterir.
         parts.append(locked.map { String($0) } ?? "unknown")
+        // Şarj başlangıcı/bitişi saatte anında görünmeli: kartın açılıp
+        // kapanması 30 sn darboğaza takılırsa "şarj bitti ama saat hâlâ
+        // şarjda gösteriyor" durumu oluşur.
+        parts.append(chargingActive.map { String($0) } ?? "n")
         return parts.joined(separator: "|")
     }
 }

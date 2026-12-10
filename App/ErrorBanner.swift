@@ -10,10 +10,10 @@ struct ErrorBanner: View {
 
     private var accent: Color {
         switch error.kind {
-        case .network, .server, .vehicleAsleep: return ToggTheme.orange
-        case .authentication, .permission, .certificate: return ToggTheme.pink
-        case .bleNotReady: return ToggTheme.teal
-        case .cancelled, .unknown: return ToggTheme.muted
+        case .network, .server, .vehicleAsleep: return DSColor.warning
+        case .authentication, .permission, .certificate: return DSColor.negative
+        case .bleNotReady: return DSColor.accent
+        case .cancelled, .unknown: return DSColor.muted
         }
     }
 
@@ -43,7 +43,7 @@ struct ErrorBanner: View {
                         .foregroundStyle(.white)
                     Text(error.message)
                         .font(.system(size: 11))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -51,7 +51,7 @@ struct ErrorBanner: View {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(ToggTheme.muted)
+                            .foregroundStyle(DSColor.muted)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Hatayı kapat")
@@ -61,7 +61,7 @@ struct ErrorBanner: View {
             if let recovery = error.recovery {
                 Text(recovery)
                     .font(.system(size: 10))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -78,14 +78,14 @@ struct ErrorBanner: View {
                     }
                     .font(.system(size: 10))
                     .buttonStyle(.plain)
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                 }
             }
 
             if showDetail, let detail = error.technicalDetail {
                 Text(detail)
                     .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .textSelection(.enabled)
             }
         }

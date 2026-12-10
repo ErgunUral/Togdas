@@ -1,5 +1,1718 @@
 {
   "sourceLanguage" : "tr",
-  "strings" : {},
+  "strings" : {
+    "" : {
+
+    },
+    "—" : {
+
+    },
+    "— dBm" : {
+
+    },
+    "— km" : {
+
+    },
+    "— PSI" : {
+
+    },
+    "—°C" : {
+
+    },
+    "/ %@" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %lld dBm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · %3$lld dBm"
+          }
+        }
+      }
+    },
+    "%@ · %@%@ · %@. Bu bilgi yalnız okuma içindir." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@%3$@ · %4$@. Bu bilgi yalnız okuma içindir."
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ • %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ • %2$@"
+          }
+        }
+      }
+    },
+    "%@ ₺" : {
+
+    },
+    "%@ ₺/kWh · seans %@ ₺" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ ₺/kWh · seans %2$@ ₺"
+          }
+        }
+      }
+    },
+    "%@ bakımını sil" : {
+
+    },
+    "%@ bakımını tamamlandı olarak işaretle" : {
+
+    },
+    "%@ km" : {
+
+    },
+    "%@ kWh %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ kWh %2$@"
+          }
+        }
+      }
+    },
+    "%@ PSI" : {
+
+    },
+    "%@ sekmesi" : {
+
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: pil %@, menzil %@, kilit %@. %@ Bu bilgi yalnız okuma içindir." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: pil %2$@, menzil %3$@, kilit %4$@. %5$@ Bu bilgi yalnız okuma içindir."
+          }
+        }
+      }
+    },
+    "%@. Ne olur: %@. Şartın: %@. Aksarsa: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Ne olur: %2$@. Şartın: %3$@. Aksarsa: %4$@"
+          }
+        }
+      }
+    },
+    "%@%@ ₺" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@ ₺"
+          }
+        }
+      }
+    },
+    "%@%@ ₺%@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@ ₺%3$@"
+          }
+        }
+      }
+    },
+    "%@%% %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%% %2$@"
+          }
+        }
+      }
+    },
+    "%@°C" : {
+
+    },
+    "%%%lld" : {
+
+    },
+    "%50" : {
+
+    },
+    "%80" : {
+
+    },
+    "%90" : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld dBm" : {
+
+    },
+    "%lld istasyon gösteriliyor · EPDK kayıt verisi" : {
+
+    },
+    "%lld km" : {
+
+    },
+    "%lld m" : {
+
+    },
+    "%lld oturum kayıtlı" : {
+
+    },
+    "%lld PSI" : {
+
+    },
+    "%lld seans · %@ kWh" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld seans · %2$@ kWh"
+          }
+        }
+      }
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "%lld°C" : {
+
+    },
+    "+%lld soket daha" : {
+
+    },
+    "≈ %@ ₺" : {
+
+    },
+    "≈ tahmin" : {
+
+    },
+    "₺/kWh" : {
+
+    },
+    "1 saat" : {
+
+    },
+    "1. Araç ekranında dijital anahtar / telefon eşleştirme bölümünü aç.\n2. Bu iPhone’u seç ve eşleştirmeyi başlat.\n3. Araçta onay kodu görünürse iPhone’daki kodla karşılaştır.\n4. Bu ekranda bağlantıyı açık tut; araç doğrulama anahtarı gelince oturum READY olur." : {
+
+    },
+    "1. iPhone: Ayarlar > Bluetooth > araç kaydını unut.\n2. Araç ekranı: telefonu/eşleşmeyi kaldır.\n3. İki cihazı yeniden başlat.\n4. Bu ekrandan yeniden bağlan." : {
+
+    },
+    "5 dakika" : {
+
+    },
+    "5 km" : {
+
+    },
+    "10" : {
+
+    },
+    "10 km" : {
+
+    },
+    "12 V akü %%%lld. Uzun parklarda araç açılmayabilir; en kısa sürede şarj/bakım kontrolü önerilir." : {
+
+    },
+    "12 V akü %%%lld. Yakında şarj/bakım kontrolü önerilir." : {
+
+    },
+    "12 V Akü Kritik Düşük" : {
+
+    },
+    "12 V Akü Zayıf" : {
+
+    },
+    "12 V akü: %@" : {
+
+    },
+    "15 dakika" : {
+
+    },
+    "25 km" : {
+
+    },
+    "30" : {
+
+    },
+    "30 dakika" : {
+
+    },
+    "40 km" : {
+
+    },
+    "45 dakika" : {
+
+    },
+    "100 km" : {
+
+    },
+    "AC" : {
+
+    },
+    "Aç" : {
+
+    },
+    "AC + DC" : {
+
+    },
+    "Açık" : {
+
+    },
+    "Açma eşiği ≥ %lld dBm · Kilitleme eşiği ≤ %lld dBm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Açma eşiği ≥ %1$lld dBm · Kilitleme eşiği ≤ %2$lld dBm"
+          }
+        }
+      }
+    },
+    "Aday Seç" : {
+
+    },
+    "ADIM %lld / %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "ADIM %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Adımlar" : {
+
+    },
+    "Adımları tamamladım, yeniden dene" : {
+
+    },
+    "Aktif anahtar: %@…" : {
+
+    },
+    "Akü yüzde %lld" : {
+
+    },
+    "Anahtar hazır" : {
+
+    },
+    "Analizi yenile" : {
+
+    },
+    "Anlık durum" : {
+
+    },
+    "Anlık soket uygunluğu EPDK kataloğunda yer almıyor" : {
+
+    },
+    "Apple Maps üzerinden Trugo ve elektrikli araç şarj noktalarını haritada bul." : {
+
+    },
+    "Arabamı aç" : {
+
+    },
+    "Arabamı kilitle" : {
+
+    },
+    "Araç" : {
+
+    },
+    "Araç anahtarı: %@…" : {
+
+    },
+    "Araç API'sinde açma/kapama yok" : {
+
+    },
+    "Araç bağlantısı hazır değil. Ölçüm için BLE bağlantısının READY olması gerekir." : {
+
+    },
+    "Araç bilgileri" : {
+
+    },
+    "Araç bilgilerini yenile" : {
+
+    },
+    "Araç detayı" : {
+
+    },
+    "Araç durumu" : {
+
+    },
+    "Araç durumu (Bluetooth)" : {
+
+    },
+    "Araç eski telefon anahtarına bağlı. Sahip anahtarını bu iPhone'a taşımak, eski telefonun dijital anahtarını geçersiz kılar." : {
+
+    },
+    "Araç eşleştirmesi gerekiyor" : {
+
+    },
+    "Araç fotoğrafı" : {
+
+    },
+    "Araç Fotoğrafı" : {
+
+    },
+    "Araç fotoğrafı ekle" : {
+
+    },
+    "Araç fotoğrafını değiştir" : {
+
+    },
+    "Araç fotoğrafını kaldır" : {
+
+    },
+    "Araç güvenlik uyarısı" : {
+
+    },
+    "Araç henüz görülmedi" : {
+
+    },
+    "Araç kanıtı bekleniyor" : {
+
+    },
+    "Araç kanıtı doğrulandı" : {
+
+    },
+    "Araç komutları" : {
+
+    },
+    "Araç listesi boş" : {
+
+    },
+    "Araç protokolünde komut yok" : {
+
+    },
+    "Araç Sağlığı & Lastik Basınçları" : {
+
+    },
+    "Araç sahipliği bu telefona taşınır ve araç anahtarı yeniden alınır. Araçta dijital anahtar eşleştirmesi açık olmalı." : {
+
+    },
+    "Araç şarjı uygulamadan durdurulmaz; hedefe ulaşıldığında bildirim alırsın, gerekirse uygulamadan veya şarj ünitesinden durdurursun." : {
+
+    },
+    "Araç seç" : {
+
+    },
+    "Araç servisine bağlan" : {
+
+    },
+    "Araç servisini tara" : {
+
+    },
+    "Araç verisi yok. Toqdas'ı açıp bir kez yenileyin." : {
+
+    },
+    "Araç, dijital anahtar yanındayken kilit komutunu uygulamıyor. Bilet, sinyal zayıfladığında tek kilitleme komutu gönderir (en çok 10 dk). Arka planda sinyal örneği ~1 dk gecikebilir." : {
+
+    },
+    "Araç, telefon yakındayken kendi kendine kilit açar. Kilitli tutmak için telefonu uzaklaştırın." : {
+
+    },
+    "Aracım Bağlı" : {
+
+    },
+    "Aracına özel bir fotoğraf ekle" : {
+
+    },
+    "Aracınıza bağlanmak için Togg ID ile giriş yapın." : {
+
+    },
+    "Araçlarınız yüklendiğinde burada görünecek." : {
+
+    },
+    "Araçtan imzalı durum gelmezse \"hazır\" denmez; istek onayı hazır moda geçiş değildir." : {
+
+    },
+    "Atla" : {
+
+    },
+    "Ayarları aç" : {
+
+    },
+    "Aylık limit" : {
+
+    },
+    "Aylık şarj bütçesi limiti" : {
+
+    },
+    "Ayrıntı" : {
+
+    },
+    "Ayrıntı için dokun" : {
+
+    },
+    "Ayrıntılı komutlar ve kanallar" : {
+
+    },
+    "Ayrıntıyı gizle" : {
+
+    },
+    "Bagaj" : {
+
+    },
+    "Bagaj aç" : {
+
+    },
+    "Bagaj kapat" : {
+
+    },
+    "Bagajı aç" : {
+
+    },
+    "Bagajı kapat" : {
+
+    },
+    "Bağlan ve anahtar öğren" : {
+
+    },
+    "Bağlantı sinyali: %lld dBm" : {
+
+    },
+    "Bağlantı sırasında yenilenmeye çalışılır; yenilenemezse süresi dolana kadar kullanılır." : {
+
+    },
+    "Bağlantı tanısı" : {
+
+    },
+    "Bağlantı ve güncel araç durumu hazır olduğunda yerel bildirim gönderilir; uygulama kapalıysa bildirim gelmez." : {
+
+    },
+    "Bağlantıyı kes" : {
+
+    },
+    "Bakım adı" : {
+
+    },
+    "Bakım ekle" : {
+
+    },
+    "Bakım Hatırlatıcıları" : {
+
+    },
+    "Bakım km'sine 500 km kalınca uygulama açıkken bildirim gönderilir." : {
+
+    },
+    "Başla" : {
+
+    },
+    "Baştan dinle" : {
+
+    },
+    "Batarya yüzde %lld" : {
+
+    },
+    "Bildirimler & destek" : {
+
+    },
+    "Bildirimler & Destek" : {
+
+    },
+    "Bildirimler, destek talepleri ve paketler" : {
+
+    },
+    "bilgi yok" : {
+
+    },
+    "Bitti" : {
+
+    },
+    "BLE tanı günlüğü · son %lld" : {
+
+    },
+    "BLE tanı özeti · son 60 dk" : {
+
+    },
+    "BLE tanısı, olaylar" : {
+
+    },
+    "Bluetooth" : {
+
+    },
+    "Bluetooth Dijital Anahtar" : {
+
+    },
+    "Bluetooth kapalı veya hazırlanıyor." : {
+
+    },
+    "Bluetooth komutlar (kilit, bagaj, sürüş)" : {
+
+    },
+    "Bluetooth komutları" : {
+
+    },
+    "Bluetooth taraması" : {
+
+    },
+    "Bölge yarıçapı" : {
+
+    },
+    "Bu adımı seslendir" : {
+
+    },
+    "Bu ay · %lld gün veri" : {
+
+    },
+    "Bu ay %@ şarj harcaması var.%@ Bu bilgi yalnız okuma içindir." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bu ay %1$@ şarj harcaması var.%2$@ Bu bilgi yalnız okuma içindir."
+          }
+        }
+      }
+    },
+    "Bu ay harcama verisi yok. Seyahatname → Şarj → Bu ay görünümü açıldığında sunucudan gelen gerçek tutar buraya işlenir." : {
+
+    },
+    "Bu ay için kayıtlı şarj harcaması yok. Seyahatname'de bu ayın şarjlarını açtığınızda güncellenir." : {
+
+    },
+    "Bu ay şarj harcamam" : {
+
+    },
+    "Bu ayın gerçek şarj harcamasını ve varsa bütçe durumunu salt okunur söyler." : {
+
+    },
+    "Bu dönem için kayıt bulunamadı." : {
+
+    },
+    "Bu filtrelerle istasyon bulunamadı." : {
+
+    },
+    "Bu işlem için önce araca bağlanın." : {
+
+    },
+    "Bu ölçü için dönem verisi yok." : {
+
+    },
+    "Bu rehber uygulamanın gerçek davranışını anlatır; durum rozetleri anlık koşulu gösterir. Komut gönderimi her zaman aynı güven kapısından geçer." : {
+
+    },
+    "Bu tarama yakın cihazları gösterir; sahiplik veya mesafe kanıtı değildir." : {
+
+    },
+    "Bu tarama yalnızca yakın BLE cihazlarını gösterir. My T-SAS adı ve servis UUID'leri sahiplik veya yetkilendirme kanıtı değildir. VIN-ad eşleşmesi, bond durumu ve servis UUID'leri yalnızca tanı amaçlıdır." : {
+
+    },
+    "Bütçe yalnız uyarı amaçlıdır; ödeme veya otomatik kesinti yapılmaz. %80 ve %100 eşiklerinde ayda bir bildirim gönderilir." : {
+
+    },
+    "Cam konumu imzalı telemetride yok: komutun araca ulaştığını görürüz, camın gerçekten kapandığını doğrulayamayız. Tek dokunuş birkaç kısa komut gönderir; cam kademeli kapanır, tam kapanmazsa yeniden dokunun. \"Kilitle\" sonrası camlar otomatik kapatılmaya çalışılır. Açık cam bırakmak yağmur ve hırsızlık riski taşır." : {
+
+    },
+    "Cam ve Güvenlik" : {
+
+    },
+    "Canlı API • %@" : {
+
+    },
+    "Canlı BLE Tanısı" : {
+
+    },
+    "Canlı şarj gözlemi" : {
+
+    },
+    "Canlı sinyal" : {
+
+    },
+    "Canlı veri bekleniyor" : {
+
+    },
+    "Cihaz içi tanı özeti" : {
+
+    },
+    "Cihaz ortamında aday seç" : {
+
+    },
+    "Cihaz üstü Türkçe · internete gönderilmez" : {
+
+    },
+    "Cihazları Tara" : {
+
+    },
+    "Çıkış yap" : {
+
+    },
+    "Çoklu cihaz ortamında doğru aracı seçmek için 12 saniyelik bir tarama yapılır. Aday seçimi hiçbir araç komutu göndermez; bağlantıyı ayrıca onaylarsın." : {
+
+    },
+    "Daha fazla yükle" : {
+
+    },
+    "Davet gönderiliyor…" : {
+
+    },
+    "dBm" : {
+
+    },
+    "DC" : {
+
+    },
+    "Destek notları" : {
+
+    },
+    "Destek notları (ticket ID gerekli)" : {
+
+    },
+    "Desteklenmiyor" : {
+
+    },
+    "Devam" : {
+
+    },
+    "Dijital anahtar" : {
+
+    },
+    "Dijital anahtar kurulumu" : {
+
+    },
+    "Dijital anahtarı yeniden eşleştir" : {
+
+    },
+    "Dijital anahtarı yeniden eşleştir?" : {
+
+    },
+    "Dinlemeyi durdur" : {
+
+    },
+    "Dışa aktar" : {
+
+    },
+    "Dönem grafiği" : {
+
+    },
+    "Dönem Özeti" : {
+
+    },
+    "Dönem seç" : {
+
+    },
+    "Dönem seç: %@" : {
+
+    },
+    "Dönemdeki şarjlar taranıyor…" : {
+
+    },
+    "Dönemdeki tüm şarj kayıtlarından. Tutar sunucunun seans toplamıdır; eksik tutar varsa birim fiyatla tahmin edilir (≈)." : {
+
+    },
+    "Dönemin tüm kayıtları taranamadı; özet yüklenen şarjlardan. Tutar sunucunun seans toplamıdır." : {
+
+    },
+    "Durdur" : {
+
+    },
+    "Durum doğrulanıyor" : {
+
+    },
+    "Durum: %@" : {
+
+    },
+    "Durum: %@ · görülen %lld çevrebirim" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Durum: %1$@ · görülen %2$lld çevrebirim"
+          }
+        }
+      }
+    },
+    "Durum: %@ · tahmin ve geçmiş" : {
+
+    },
+    "Elektrik birim fiyatı" : {
+
+    },
+    "En Yakın Trugo Şarj İstasyonları" : {
+
+    },
+    "Enerji (kWh) telemetrisi gelmediği için yalnız süre, yüzde değişimi ve gözlemlenen hız gösterilir; ölçülemeyen değer — olur. Oturumlar yalnız uygulama açıkken ölçülür." : {
+
+    },
+    "Enerji (kWh/kW) telemetrisi gelmediği için gösterilmez; hız ve bitiş, gözlemlenen yüzde değişiminden hesaplanır. Geçen süre yalnız uygulama açıkken ölçülür." : {
+
+    },
+    "EPDK · %@ kayıt · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "EPDK · %1$@ kayıt · %2$@"
+          }
+        }
+      }
+    },
+    "EPDK kataloğu alınıyor…" : {
+
+    },
+    "EPDK kataloğunu yenile" : {
+
+    },
+    "EPDK Şarj İstasyonları" : {
+
+    },
+    "Eşik" : {
+
+    },
+    "Eski katalog" : {
+
+    },
+    "Eşleşme sıfırlanmalı" : {
+
+    },
+    "Eşleştir" : {
+
+    },
+    "Etkinleştir" : {
+
+    },
+    "Ev konumunu ayarla" : {
+
+    },
+    "Ev konumunu güncelle" : {
+
+    },
+    "Ev: %.5f, %.5f" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ev: %1$.5f, %2$.5f"
+          }
+        }
+      }
+    },
+    "Fotoğraf Ekle" : {
+
+    },
+    "Fotoğrafı Değiştir" : {
+
+    },
+    "Geçerli aday yok. Ad eşleşmesi için aracın yakınında ol; T-SAS servisi yayınlayan cihazlar da aday olarak sayılır." : {
+
+    },
+    "Geçmiş ve araçlar" : {
+
+    },
+    "Geçmiş, hesaplama, istasyonlar" : {
+
+    },
+    "Geofence (Ev/iş)" : {
+
+    },
+    "Geofence aktif" : {
+
+    },
+    "Gerçek (sunucu)" : {
+
+    },
+    "Gerçek / tahmin" : {
+
+    },
+    "Gerçek birim %@ ₺/kWh · varsayım %@ ₺/kWh · %@ kWh" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gerçek birim %1$@ ₺/kWh · varsayım %2$@ ₺/kWh · %3$@ kWh"
+          }
+        }
+      }
+    },
+    "Gerçek tutar daha düşük" : {
+
+    },
+    "Gerçek tutar daha yüksek" : {
+
+    },
+    "Gizle" : {
+
+    },
+    "Gönder" : {
+
+    },
+    "Görünüm" : {
+
+    },
+    "Grafik ölçüsü" : {
+
+    },
+    "Güç durumu" : {
+
+    },
+    "Güncelleme: %@" : {
+
+    },
+    "Hafta" : {
+
+    },
+    "Harcama, dönemin eklenen enerjisi × birim fiyat ile tahmin edilir; servis tutarı varsa kayıt detayında gösterilir." : {
+
+    },
+    "Haritada aç" : {
+
+    },
+    "Haritayı aç" : {
+
+    },
+    "Hata" : {
+
+    },
+    "Hata: %@" : {
+
+    },
+    "Hatayı kapat" : {
+
+    },
+    "Hazır olunca bildir" : {
+
+    },
+    "Hazır olunca haber vereceğim" : {
+
+    },
+    "Hedef %%%lld" : {
+
+    },
+    "Hedef Sıcaklık" : {
+
+    },
+    "Henüz bakım kaydı yok. Aşağıdan ekleyin." : {
+
+    },
+    "Her çubuk bir dönemi gösterir; yalnız sunucu değeri bulunan dönemler kullanılır. Ölçü: %@." : {
+
+    },
+    "Hesap Merkezi" : {
+
+    },
+    "Hesaplanan eşikler" : {
+
+    },
+    "Hızlı Çalıştır" : {
+
+    },
+    "Hızlı Çalıştır tanısı" : {
+
+    },
+    "https://…/KeySharing?seId=…&no=…" : {
+
+    },
+    "İmzalı BLE komutu · onay ister" : {
+
+    },
+    "İmzalı davet kabul isteği gönder" : {
+
+    },
+    "İmzalı kabul isteği gönder" : {
+
+    },
+    "İmzalı telemetri · %@" : {
+
+    },
+    "iPhone ve araç tarafında eşleşmeyi yenilediysen bağlantıyı tekrar dener" : {
+
+    },
+    "İptal" : {
+
+    },
+    "İpucu: “Evet” veya “tamam” deme; doğrudan komutunu söyle." : {
+
+    },
+    "İşletmeci: %@" : {
+
+    },
+    "İstasyon, marka, işletmeci veya adres" : {
+
+    },
+    "KALAN MENZİL" : {
+
+    },
+    "Kaldır" : {
+
+    },
+    "Kalibrasyon geçersiz: yakın ve uzak ölçüm farkı en az 14 dB olmalı. Yakın ve uzak ölçüm yapın." : {
+
+    },
+    "Kalibrasyon telefon modeline ve kılıfa göre değişir. Telefonu her ölçümde aynı yerde (ör. ön cep) tutun." : {
+
+    },
+    "Kanallar (%lld)" : {
+
+    },
+    "Kapalı" : {
+
+    },
+    "Kapasite ve fiyat varsayımdır" : {
+
+    },
+    "Kapasite ve fiyat varsayımdır; şarj kayıpları hesaba katılmaz. Araçta şarj başlatmaz." : {
+
+    },
+    "Kapat" : {
+
+    },
+    "Kapatma süresi" : {
+
+    },
+    "Kapı %lld" : {
+
+    },
+    "Kapı 1–4, telemetrideki door1–door4 alanlarıdır; fiziksel kapı konumları henüz doğrulanmadı." : {
+
+    },
+    "Kapılar" : {
+
+    },
+    "Kayıt yok." : {
+
+    },
+    "Kayıtlar" : {
+
+    },
+    "Kilidi aç" : {
+
+    },
+    "Kilit" : {
+
+    },
+    "Kilit doğrulandıktan sonra otomasyonu kapat" : {
+
+    },
+    "Kilit durumu henüz okunmuyor" : {
+
+    },
+    "Kilit komutları yalnızca uygulama ekrandayken ve araç bağlantısı ile güncel araç durumu hazırken gönderilir. Arka planda yalnızca algılama yapılır: geçişler günlüğe yazılır, bildirim düşer, araca komut gönderilmez." : {
+
+    },
+    "Kilitle" : {
+
+    },
+    "Klima" : {
+
+    },
+    "Klima & İklimlendirme" : {
+
+    },
+    "Klima açılırken hedef %@°C uygulanır." : {
+
+    },
+    "Klima, cam, yakınlık, güvenlik" : {
+
+    },
+    "Klimayı açar veya kapatır" : {
+
+    },
+    "km" : {
+
+    },
+    "KM" : {
+
+    },
+    "Komut geçmişini temizle" : {
+
+    },
+    "Komut gönderilsin mi?" : {
+
+    },
+    "Komut onay sorulduktan sonra araca gönderilir" : {
+
+    },
+    "Komut Togg uzaktan kontrol servisine gönderilir; araç durumu ayrıca doğrulanır." : {
+
+    },
+    "Komutlar" : {
+
+    },
+    "Komutlar gerçek araca gönderilir. Yalnızca aracın yanındayken ve gerektiğinde kullanın." : {
+
+    },
+    "Komutlar hazır değil: %@" : {
+
+    },
+    "Konum izni kapalı" : {
+
+    },
+    "Konum yalnızca cihazda kullanılır. Arka planda komut gönderilmez; bölgeye girince/çıkınca uygulama uyanır ve komut READY + taze telemetri koşuluna tabidir." : {
+
+    },
+    "Konumu sil" : {
+
+    },
+    "Konumu yenile" : {
+
+    },
+    "Kopyala" : {
+
+    },
+    "Kritik eşik otomatik olarak %lld PSI olur. Değerler PSI'dır." : {
+
+    },
+    "Kurulumu adım adım dinle" : {
+
+    },
+    "Lastik basınç/sıcaklıkları, 12 V akü, şarj durumu, iç sıcaklık, sürüş modu ve fren/motor uyarıları VehicleInfo API'sinden gösterilir. Lastik basıncı kPa'dan PSI'ye çevrilir; uyarı alanları yalnızca API'de dolu geldiğinde gösterilir. Batarya, menzil, kilometre ve dış sıcaklık üst araç kartındadır." : {
+
+    },
+    "Lastik basıncı verisi şu an gelmiyor. Araç uyanıkken tekrar deneyin; eksik değer 0 PSI olarak gösterilmez." : {
+
+    },
+    "Lastik Basınçları (TPMS - PSI)" : {
+
+    },
+    "Menü" : {
+
+    },
+    "My T-SAS adayı; VIN-ad eşleşmesi ve servis UUID'leri yalnızca tanı amaçlıdır." : {
+
+    },
+    "Nelere dikkat etmeli" : {
+
+    },
+    "Nöbetçi (Sentry) güvenlik" : {
+
+    },
+    "Notları yenile" : {
+
+    },
+    "Ölçüm sürüyor" : {
+
+    },
+    "Ölçümler arasında en az 14 dB fark olmalı; aynı telefon konumuyla yeniden ölçün." : {
+
+    },
+    "Ölçümleri sıfırla" : {
+
+    },
+    "Onay ister" : {
+
+    },
+    "Onay sonrası sertifikayı oku" : {
+
+    },
+    "Önce araç yanında, sonra araçtan birkaç metre uzakta ölçüm alın." : {
+
+    },
+    "Önce Toqdas'ta bir araç seçin." : {
+
+    },
+    "Önceki" : {
+
+    },
+    "Önceki dönem" : {
+
+    },
+    "Örnek komutlar" : {
+
+    },
+    "Özel" : {
+
+    },
+    "Özel süre (dakika)" : {
+
+    },
+    "Özet son bir saatteki, bu iPhone’da tutulan en fazla 500 olaydan hesaplanır. VIN redakte edilir; anahtarlar ve ham paketler rapora eklenmez." : {
+
+    },
+    "Panoramik cam tavan" : {
+
+    },
+    "Park hâlinde açık cam bırakmak risklidir; komut onay sorulduktan sonra gönderilir." : {
+
+    },
+    "Paylaşılan anahtar daveti" : {
+
+    },
+    "Paylaşılan anahtar daveti kabul edilsin mi?" : {
+
+    },
+    "Paylaşılan araç · sahip devri yok" : {
+
+    },
+    "Paylaşım durumunu sıfırla" : {
+
+    },
+    "Pil, menzil ve kilit durumunu salt okunur gösterir; hiçbir komut göndermez." : {
+
+    },
+    "Profil: %@" : {
+
+    },
+    "Rahat" : {
+
+    },
+    "Reklam ve izleme yok · Ses kaydı saklanmaz" : {
+
+    },
+    "Renk teması" : {
+
+    },
+    "Saat eşitleme durumu" : {
+
+    },
+    "Saat uygulaması saate kurulu değil. Saatte Toqdas'ı açın." : {
+
+    },
+    "Sahip anahtarını iPhone'a taşı" : {
+
+    },
+    "Şarj ayrıntısı" : {
+
+    },
+    "Şarj başlatma/durdurma ve limit değiştirme araca bağlı değil. Enerji/ücret tahmini aşağıdaki hesaplayıcıdadır." : {
+
+    },
+    "Şarj Bütçesi" : {
+
+    },
+    "Şarj geçmişi" : {
+
+    },
+    "Şarj harcaması" : {
+
+    },
+    "Şarj hedefi" : {
+
+    },
+    "Şarj Hesaplama" : {
+
+    },
+    "Şarj İstasyonları" : {
+
+    },
+    "Şarj oturumu bekleniyor" : {
+
+    },
+    "Şarj sırasında bu kart süre ve tahmini bitişi izler." : {
+
+    },
+    "Şarj ve istasyonlar" : {
+
+    },
+    "Sayaç ilk doğrulanmış otomatik kilitten sonra başlar. Süre dolunca araca komut gönderilmez; iOS uygulamayı arka planda askıya alırsa kapanma gecikebilir." : {
+
+    },
+    "Seç" : {
+
+    },
+    "Seçili" : {
+
+    },
+    "Senaryolar" : {
+
+    },
+    "Senaryolar rehberi" : {
+
+    },
+    "Sertifika" : {
+
+    },
+    "Sertifika araca sunuldu ancak araç doğrulama anahtarı henüz gelmedi." : {
+
+    },
+    "Sertifika durumu" : {
+
+    },
+    "Sertifika sorgulanıyor…" : {
+
+    },
+    "Sertifikayı hazırla ve araca sun" : {
+
+    },
+    "Sertifikayı sun" : {
+
+    },
+    "Servis kartı" : {
+
+    },
+    "Servis kartını yenile" : {
+
+    },
+    "Servis verisi gecikmeli olabilir. Bu saat, verinin araçta ölçüldüğü zaman değildir." : {
+
+    },
+    "Ses cihazda üretilir. Mikrofon açılmaz; ses kaydı veya transkript gönderilmez." : {
+
+    },
+    "Ses kaydı saklanmaz. Kilit, bagaj ve cam komutları onay ister; kilit açma Face ID ile doğrulanır. Bagaj ve cam araçta doğrulanmadı (önizleme); klima durumu sesli sorulabilir, komutu panodaki klima kartından verilir." : {
+
+    },
+    "Sesli Asistan" : {
+
+    },
+    "Sesli asistan ekranını açar" : {
+
+    },
+    "Sesli komut" : {
+
+    },
+    "Sesli komut söyle" : {
+
+    },
+    "Seyahatname" : {
+
+    },
+    "Sinyal ölçümü eski. Araç uyanıkken birkaç saniye bekleyin." : {
+
+    },
+    "Sinyali yenile" : {
+
+    },
+    "Sıcaklığı artır" : {
+
+    },
+    "Sıcaklığı azalt" : {
+
+    },
+    "Sıcaklığı Uygula" : {
+
+    },
+    "Sıkı" : {
+
+    },
+    "Soket" : {
+
+    },
+    "Soket bilgisi bulunmuyor" : {
+
+    },
+    "Son 7 gün" : {
+
+    },
+    "Son 7 gün: %@" : {
+
+    },
+    "Son 20 komut bu iPhone’da saklanır; anahtar, imza ve ham paket kaydedilmez." : {
+
+    },
+    "Son 60 dakikada sınıflandırılmış kopma/hata yok." : {
+
+    },
+    "Son 500 olay bu iPhone’da tutulur; erişim anahtarı ve ham imza kaydedilmez." : {
+
+    },
+    "Son araç komutu" : {
+
+    },
+    "Son geçişler (arka plan; yalnızca algılama)" : {
+
+    },
+    "Son gönderilen araç komutunun sonucunu ve doğrulama durumunu salt okunur gösterir." : {
+
+    },
+    "Son görülme" : {
+
+    },
+    "Son güncelleme: %@. Harcama sunucunun gerçek şarj toplamıdır; tahmin değildir." : {
+
+    },
+    "Son komut" : {
+
+    },
+    "Son komut bulunamadı veya 24 saatten eski. Toqdas'ı açıp bir komut gönderin." : {
+
+    },
+    "Son komut: %@" : {
+
+    },
+    "Son komutlar" : {
+
+    },
+    "Son olay" : {
+
+    },
+    "Son olaylar" : {
+
+    },
+    "Son oturum: %@ – %@ · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Son oturum: %1$@ – %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "Son outcome: %@ · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Son outcome: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Son sorgu: %@" : {
+
+    },
+    "Son Veri" : {
+
+    },
+    "Son yedi gün 12 volt akü trendi" : {
+
+    },
+    "Son: %@°C" : {
+
+    },
+    "Sonraki" : {
+
+    },
+    "Sonraki · dinle" : {
+
+    },
+    "Sonraki dönem" : {
+
+    },
+    "Start/Stop ve fren işlemlerini siz yaparsınız. Kapatmak, araçta kabul edilmiş yetkiyi geri almaz." : {
+
+    },
+    "Sunucu gerçek tutarı döndürürse o gösterilir; dönmezse maliyet bu fiyatla tahmin edilir. Fatura değildir." : {
+
+    },
+    "Sürüş & Şarj" : {
+
+    },
+    "Sürüş İstatistikleri" : {
+
+    },
+    "Sürüş yetkilendir" : {
+
+    },
+    "Tahmin (%@ ₺/kWh)" : {
+
+    },
+    "Tahmin, dönemin enerjisi × seçtiğiniz birim fiyattır; fatura değildir. Gerçek tutar sunucudan gelir ve tahminle değiştirilmez." : {
+
+    },
+    "Tahmini enerji" : {
+
+    },
+    "Tahmini ücret" : {
+
+    },
+    "Tam tanı raporu CommandView'dan paylaşılabilir." : {
+
+    },
+    "Tamam" : {
+
+    },
+    "Tamamlanan ilk oturum burada listelenir; şarj sırasında canlı gözlem üstteki kartta izlenir." : {
+
+    },
+    "Tanı" : {
+
+    },
+    "Tanı günlüğünü paylaş (%lld olay)" : {
+
+    },
+    "Tanı kaydı yok. BLE bağlantısı kurulduğunda kayıtlar burada görünür." : {
+
+    },
+    "Tanı kaydını temizle" : {
+
+    },
+    "Tanı özetini paylaş" : {
+
+    },
+    "Tanı ve bağlantı" : {
+
+    },
+    "Tarama: %lld dBm • Bağlanmak için dokun" : {
+
+    },
+    "Taranıyor… (12 sn)" : {
+
+    },
+    "Tasarım önizleme" : {
+
+    },
+    "Teknik servis yanıtı" : {
+
+    },
+    "Teknik yanıt" : {
+
+    },
+    "Tekrar dene" : {
+
+    },
+    "Telefon anahtarı: %@…" : {
+
+    },
+    "Tepki profili" : {
+
+    },
+    "Tepki profilleri iOS RSSI örnekleme hızına göre uyarlanmıştır; Android filtresinin birebir kopyası değildir." : {
+
+    },
+    "Togg dijital anahtar ve araç kontrolü" : {
+
+    },
+    "Togg ID Aktif" : {
+
+    },
+    "Togg ID ile giriş yap" : {
+
+    },
+    "Togg ID ve araç bilgileri üretim servislerini kullanır." : {
+
+    },
+    "Toplulukla karşılaştırma" : {
+
+    },
+    "Toqdas" : {
+
+    },
+    "Toqdas ile aracı kilitler." : {
+
+    },
+    "Toqdas ile aracın kilidini açar." : {
+
+    },
+    "Toqdas ile bagajı açar." : {
+
+    },
+    "Toqdas ile bagajı kapatır." : {
+
+    },
+    "Trend için yeterli gün yok; günler doldukça belirir." : {
+
+    },
+    "Trugo Akıllı Şarj Yönetimi" : {
+
+    },
+    "TRUMORE" : {
+
+    },
+    "Trumore'dan aldığın KeySharing bağlantısını ve davetteki VIN'i gir. Bu işlem sahiplik devretmez; araç sahibinin Trumore onayı gerekir." : {
+
+    },
+    "Tüketim" : {
+
+    },
+    "Tüketim batarya yüzdesi farkından ölçülür (88,5 kWh batarya). Maliyet %@ varsayımıyla, kayıp yok." : {
+
+    },
+    "Tüketim için yeterli batarya ölçümü yok; 17 kWh/100 km varsayılanı kullanılıyor. Maliyet %@ varsayımıyla, kayıp yok." : {
+
+    },
+    "Tüm kontroller" : {
+
+    },
+    "Türkiye kataloğu · anlık doluluk bilgisi içermez" : {
+
+    },
+    "Türlere göre maliyet" : {
+
+    },
+    "Tutarlar aynı" : {
+
+    },
+    "Uyarı" : {
+
+    },
+    "Uyarı eşiği" : {
+
+    },
+    "Uyarı güncel, imzalı BLE araç durumuna dayanıyor." : {
+
+    },
+    "uyarı var" : {
+
+    },
+    "Uyarı var" : {
+
+    },
+    "uyarı yok" : {
+
+    },
+    "Uyarı: 12 volt akü kritik düşük" : {
+
+    },
+    "Uyarı: 12 volt akü zayıf" : {
+
+    },
+    "Uygulama ekrandayken yeni yaklaşma algılanırsa kilit açılır. Uzaklaşınca, tüm kapılar kapalı ve araç beklemedeyse kilitleme komutu gönderilir; kilit onaylanınca camlar da kapatılmaya çalışılır. Cam konumu telemetride yok, bu yüzden sonuç doğrulanamaz. Arka planda araç komutu gönderilmez." : {
+
+    },
+    "Uygulama sürümü" : {
+
+    },
+    "Uzaklaşınca kilitle" : {
+
+    },
+    "Uzaklaşma bekleniyor" : {
+
+    },
+    "Uzakta ölç" : {
+
+    },
+    "Varsayılana dön (%lld PSI)" : {
+
+    },
+    "Vazgeç" : {
+
+    },
+    "Veri yok" : {
+
+    },
+    "Veriler Togg Drive Experience servisinden alınır. Topluluk karşılaştırması, maliyet ve konum alanları yalnız sunucu değer döndürdüğünde gösterilir; eksik değerler tahmin edilmez." : {
+
+    },
+    "Verim %@/100" : {
+
+    },
+    "VIN (17 karakter)" : {
+
+    },
+    "Yakın %lld dBm · Uzak %lld dBm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Yakın %1$lld dBm · Uzak %2$lld dBm"
+          }
+        }
+      }
+    },
+    "Yakın: %lld dBm · Uzak: %lld dBm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Yakın: %1$lld dBm · Uzak: %2$lld dBm"
+          }
+        }
+      }
+    },
+    "Yakında ölç" : {
+
+    },
+    "Yakındaki istasyonları gör" : {
+
+    },
+    "Yakınımda · %lld km" : {
+
+    },
+    "Yakınlık filtresi için konum izni ver. İzin olmadan tüm katalogda metin araması kullanılabilir." : {
+
+    },
+    "Yakınlık kalibrasyon rehberi" : {
+
+    },
+    "Yakınlık Kalibrasyonu" : {
+
+    },
+    "Yakınlık otomasyonu açılsın mı?" : {
+
+    },
+    "Yakınlık senaryoları" : {
+
+    },
+    "Yakınlıkla Kapı Kilidi" : {
+
+    },
+    "Yalnız halka açık" : {
+
+    },
+    "Yalnızca bu VIN için telefon açık anahtarı ve davet imzası gönderilir. Araç sahipliği değişmez; Trumore araç sahibinin onayı beklenir. Aynı davet otomatik tekrarlanmaz." : {
+
+    },
+    "Yan cam komutları onay ister; araç cam konumunu BLE ile doğrulamıyor. Panoramik tavan ve sentry bu uygulamada komut olarak sunulmaz." : {
+
+    },
+    "Yan camları aç" : {
+
+    },
+    "Yan camları kapat" : {
+
+    },
+    "Yarıçap" : {
+
+    },
+    "Yenile" : {
+
+    },
+    "Yeterli veri yok. Birkaç günlük odometer ve batarya okumasından sonra km, tüketim ve maliyet hesaplanır." : {
+
+    },
+    "Yetkinin kalan süresi araçtan doğrulanamaz; yukarıdaki sayaç yalnız istek anından itibaren yerel ölçümdür." : {
+
+    },
+    "Yoğunluk" : {
+
+    },
+    "Yok" : {
+
+    },
+    "Yol tarifi" : {
+
+    },
+    "Yolculuk ayrıntısı" : {
+
+    },
+    "Yolculuk, şarj ve karşılaştırma kayıtları" : {
+
+    },
+    "Yüklenen %lld kaydı CSV dosyası olarak paylaşır" : {
+
+    }
+  },
   "version" : "1.0"
 }

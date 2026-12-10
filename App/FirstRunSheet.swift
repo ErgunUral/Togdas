@@ -1,99 +1,104 @@
 import SwiftUI
 
-/// İlk açılış tanıtımı: 3 adım, atlanabilir, bir kez gösterilir.
-///
-/// Neden gerekli: gezinme değişti (Araç / Enerji / Bakım / Hesap) ve
-/// "Güncel · Bekleniyor · Eski veri · Doğrulanamadı" dili ilk bakışta
-/// anlaşılmalı. Ağ erişimi yok, komut göndermez, veri toplamaz.
 struct FirstRunSheet: View {
     @Environment(\.dismiss) private var dismiss
-
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = 0
 
     private struct Page {
         let icon: String
+        let eyebrow: String
         let title: String
         let message: String
     }
 
     private let pages: [Page] = [
         Page(icon: "car.side.fill",
+             eyebrow: "ARAÇ",
              title: "Tek bakışta araç",
              message: "Araç sekmesi durumu, en fazla üç öncelikli başlığı ve hızlı kontrolleri gösterir. Klima, cam, yakınlık ve güvenlik ayarları \"Tüm kontroller\" altında."),
         Page(icon: "checkmark.seal",
+             eyebrow: "DURUM DİLİ",
              title: "Dürüst durum dili",
              message: "Güncel · Bekleniyor · Eski veri · Doğrulanamadı. \"Hazır\" yalnız araçtan gelen imzalı telemetriden gelir; komut onayı (ack) uygulandı anlamına gelmez."),
         Page(icon: "bolt.car.fill",
+             eyebrow: "ENERJİ / BAKIM",
              title: "Enerji ve bakım ayrı",
              message: "Şarj, hedef ve geçmiş Enerji'de; 12 V, lastik ve servis Bakım'da. Widget ve saat aynı veriyi gösterir, kendi başına komut göndermez.")
     ]
 
     var body: some View {
-        VStack(spacing: DSSpace.lg) {
-            HStack {
-                Text("Toqdas")
-                    .font(ToggTheme.text(.caption, weight: .bold))
-                    .foregroundStyle(DSColor.accent)
-                Spacer()
-                Button("Atla") { finish() }
-                    .font(ToggTheme.text(.caption, weight: .bold))
-                    .foregroundStyle(DSColor.muted)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("onboarding.skip")
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: pages[page].icon)
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(DSColor.accent)
-                .accessibilityHidden(true)
-
-            Text(pages[page].title)
-                .font(ToggTheme.text(.display, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-
-            Text(pages[page].message)
-                .font(ToggTheme.text(.body))
-                .foregroundStyle(DSColor.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: DSSpace.xxs) {
-                ForEach(pages.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(index == page ? DSColor.accent : DSColor.outline)
-                        .frame(width: index == page ? 18 : 6, height: 6)
+        ZStack {
+            DSColor.background.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: DSSpace.lg) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("TOQDAS KURULUM")
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.accent)
+                            .tracking(1.6)
+                        Text("Adım \(page + 1) / \(pages.count)")
+                            .font(ToggTheme.text(.micro))
+                            .foregroundStyle(DSColor.muted)
+                    }
+                    Spacer()
+                    Button("Atla") { finish() }
+                        .font(ToggTheme.text(.caption, weight: .bold))
+                        .foregroundStyle(DSColor.muted)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("onboarding.skip")
                 }
-            }
-            .accessibilityHidden(true)
 
-            Spacer(minLength: 0)
+                ProgressView(value: Double(page + 1), total: Double(pages.count))
+                    .tint(DSColor.accent)
 
-            Button {
-                if page + 1 < pages.count {
-                    withAnimation(.easeInOut(duration: 0.2)) { page += 1 }
-                } else {
-                    finish()
+                Spacer(minLength: 0)
+
+                VStack(alignment: .leading, spacing: DSSpace.md) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: DSRadius.card, style: .continuous)
+                            .fill(DSColor.accentSoft)
+                            .frame(width: 72, height: 72)
+                        Image(systemName: pages[page].icon)
+                            .font(.system(size: 30, weight: .semibold))
+                            .foregroundStyle(DSColor.accent)
+                    }
+                    .accessibilityHidden(true)
+
+                    Text(pages[page].eyebrow)
+                        .font(ToggTheme.text(.micro, weight: .bold))
+                        .foregroundStyle(DSColor.accent)
+                        .tracking(1.2)
+                    Text(pages[page].title)
+                        .font(.system(size: 34, weight: .black))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(pages[page].message)
+                        .font(ToggTheme.text(.body))
+                        .foregroundStyle(DSColor.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } label: {
-                Text(page + 1 < pages.count ? "Devam" : "Başla")
-                    .font(ToggTheme.text(.body, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
-                        .fill(DSColor.accent))
+                .padding(DSSpace.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .dsCard()
+
+                Spacer(minLength: 0)
+
+                Button {
+                    if page + 1 < pages.count {
+                        if reduceMotion { page += 1 } else { withAnimation(.easeInOut(duration: 0.2)) { page += 1 } }
+                    } else {
+                        finish()
+                    }
+                } label: {
+                    Text(page + 1 < pages.count ? "Devam" : "Panele geç")
+                }
+                .buttonStyle(DSPrimaryButtonStyle())
+                .accessibilityIdentifier("onboarding.continue")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("onboarding.continue")
+            .padding(DSSpace.lg)
         }
-        .padding(DSSpace.lg)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DSColor.background.ignoresSafeArea())
     }
 
-    private func finish() {
-        dismiss()
-    }
+    private func finish() { dismiss() }
 }

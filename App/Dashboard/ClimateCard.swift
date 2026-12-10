@@ -13,6 +13,8 @@ struct ClimateCard: View {
     let note: String?
     let onToggle: () -> Void
     let onApplyTemperature: () -> Void
+    /// Önceden seçilen / hafızalanmış hedef sıcaklık (opsiyel)
+    let lastTemperature: Double?
 
     /// Hero sıcaklık sayısı: 38pt sabit boyut ölçek tablosuna girmeyecek
     /// kadar büyük; `@ScaledMetric` ile Dynamic Type'a oranlı büyür.
@@ -24,30 +26,66 @@ struct ClimateCard: View {
         return isOn ? "Otomatik iklimlendirme aktif" : "Kapalı"
     }
 
+    /// Tek bakışta okunan durum rozeti. Renk tek başına anlam taşımasın diye
+    /// metin her zaman yazılır (renk körlüğü + Dynamic Type).
+    private var badgeText: String {
+        if busy { return "İŞLENİYOR" }
+        if !known { return "BİLİNMİYOR" }
+        return isOn ? "AÇIK" : "KAPALI"
+    }
+
+    private var badgeColor: Color {
+        if busy || !known { return DSColor.warning }
+        return isOn ? DSColor.info : DSColor.muted
+    }
+
+    private var badgeBackground: Color {
+        if busy || !known { return DSColor.warning.opacity(0.16) }
+        return isOn ? DSColor.info.opacity(0.18) : DSColor.surfaceVariant
+    }
+
+    private var statusBadge: some View {
+        Text(badgeText)
+            .font(ToggTheme.text(.micro, weight: .bold))
+            .tracking(0.6)
+            .lineLimit(1)
+            .foregroundStyle(badgeColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(badgeBackground))
+            .overlay(Capsule().stroke(badgeColor.opacity(0.35), lineWidth: 1))
+            // Durum zaten toggle'ın accessibilityValue'sinde ve alt yazıda var.
+            .accessibilityHidden(true)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 HStack(spacing: 12) {
                     ZStack {
                         Circle()
-                            .fill(isOn ? ToggTheme.cyan.opacity(0.2) : ToggTheme.surfaceVariant)
+                            .fill(isOn ? DSColor.info.opacity(0.2) : DSColor.surfaceVariant)
                             .frame(width: 36, height: 36)
                         Image(systemName: "snowflake")
                             .font(ToggTheme.text(.headline))
-                            .foregroundStyle(isOn ? ToggTheme.cyan : ToggTheme.muted)
+                            .foregroundStyle(isOn ? DSColor.info : DSColor.muted)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Klima & İklimlendirme")
                             .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
-                        Text(subtitle)
-                            .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                        HStack(spacing: 6) {
+                            statusBadge
+                            Text(subtitle)
+                                .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
+                                .lineLimit(2)
+                        }
                     }
                 }
                 Spacer()
                 Button(action: onToggle) {
                     ZStack(alignment: isOn ? .trailing : .leading) {
                         Capsule()
-                            .fill(isOn ? ToggTheme.cyan : ToggTheme.outline.opacity(0.5))
+                            .fill(isOn ? DSColor.info : DSColor.outline.opacity(0.5))
                             .frame(width: 52, height: 30)
                         Circle()
                             .fill(.white)
@@ -74,9 +112,13 @@ struct ClimateCard: View {
                 VStack(spacing: 2) {
                     Text("\(TurkishFormat.decimal(temperature, digits: 1))°C")
                         .font(.system(size: heroTemperatureSize, weight: .black))
-                        .foregroundStyle(isOn ? ToggTheme.cyan : ToggTheme.muted)
+                        .foregroundStyle(isOn ? DSColor.info : DSColor.muted)
+                    if let lastTemp = lastTemperature {
+                        Text("Son: \(TurkishFormat.decimal(lastTemp, digits: 1))°C")
+                            .font(.caption2).foregroundStyle(DSColor.muted)
+                    }
                     Text("Hedef Sıcaklık")
-                        .font(ToggTheme.text(.caption)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
                 circleButton("plus") { temperature = min(30, temperature + 0.5) }
@@ -91,25 +133,25 @@ struct ClimateCard: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(ToggTheme.cyan)
+                                .fill(DSColor.info)
                         )
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
             } else {
                 Text("Klima açılırken hedef \(TurkishFormat.decimal(temperature, digits: 1))°C uygulanır.")
-                    .font(.caption2).foregroundStyle(ToggTheme.muted)
+                    .font(.caption2).foregroundStyle(DSColor.muted)
             }
 
             if let note {
                 Text(note)
                     .font(.caption2)
-                    .foregroundStyle(ToggTheme.muted)
+                    .foregroundStyle(DSColor.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Text("Komut Togg uzaktan kontrol servisine gönderilir; araç durumu ayrıca doğrulanır.")
-                .font(.caption2).foregroundStyle(ToggTheme.muted)
+                .font(.caption2).foregroundStyle(DSColor.muted)
         }
         .padding(20)
         .dsCard()
@@ -121,7 +163,7 @@ struct ClimateCard: View {
                 .font(ToggTheme.text(.headline, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
-                .background(Circle().fill(ToggTheme.surfaceVariant))
+                .background(Circle().fill(DSColor.surfaceVariant))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(icon == "minus" ? "Sıcaklığı azalt" : "Sıcaklığı artır")

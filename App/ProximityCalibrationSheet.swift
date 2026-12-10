@@ -36,11 +36,11 @@ struct ProximityCalibrationSheet: View {
                     }
                     Text("Kalibrasyon telefon modeline ve kılıfa göre değişir. Telefonu her ölçümde aynı yerde (ör. ön cep) tutun.")
                         .font(.footnote)
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                 }
                 .padding(20)
             }
-            .background(ToggTheme.background.ignoresSafeArea())
+            .background(DSColor.background.ignoresSafeArea())
             .navigationTitle("Yakınlık Kalibrasyonu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -52,38 +52,36 @@ struct ProximityCalibrationSheet: View {
     }
 
     private var liveSignalCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Canlı sinyal")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(ToggTheme.muted)
+        VStack(alignment: .leading, spacing: DSSpace.sm) {
+            SectionHeader(title: "Canlı sinyal", subtitle: "BLE RSSI")
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(currentRSSI.map { "\($0)" } ?? "—")
                     .font(.system(size: 38, weight: .black, design: .rounded))
-                    .foregroundStyle(isRSSIFresh ? ToggTheme.teal : ToggTheme.muted)
+                    .foregroundStyle(isRSSIFresh ? DSColor.accent : DSColor.muted)
                 Text("dBm")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.caption, weight: .semibold))
+                    .foregroundStyle(DSColor.muted)
                 Spacer()
                 signalBadge
             }
 
             Text(signalDescription)
-                .font(.system(size: 11))
-                .foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
 
             if !bleReady {
                 Text("Araç bağlantısı hazır değil. Ölçüm için BLE bağlantısının READY olması gerekir.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(ToggTheme.orange)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.warning)
             } else if !isRSSIFresh {
                 Text("Sinyal ölçümü eski. Araç uyanıkken birkaç saniye bekleyin.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(ToggTheme.orange)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.warning)
             }
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(ToggTheme.surfaceVariant))
+        .padding(DSSpace.md)
+        .dsCard()
     }
 
     private var signalBadge: some View {
@@ -91,22 +89,22 @@ struct ProximityCalibrationSheet: View {
         let color: Color
         if !isRSSIFresh {
             text = "Veri yok"
-            color = ToggTheme.muted
+            color = DSColor.muted
         } else if let currentRSSI, currentRSSI >= -60 {
             text = "Çok yakın"
-            color = ToggTheme.green
+            color = DSColor.positive
         } else if let currentRSSI, currentRSSI >= -72 {
             text = "Yakın"
-            color = ToggTheme.teal
+            color = DSColor.accent
         } else if let currentRSSI, currentRSSI >= -85 {
             text = "Orta"
-            color = ToggTheme.orange
+            color = DSColor.warning
         } else {
             text = "Uzak"
-            color = ToggTheme.muted
+            color = DSColor.muted
         }
         return Text(text)
-            .font(.system(size: 11, weight: .bold))
+            .font(ToggTheme.text(.micro, weight: .bold))
             .foregroundStyle(color)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(color.opacity(0.16)))
@@ -127,10 +125,8 @@ struct ProximityCalibrationSheet: View {
     }
 
     private var stepsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Adımlar")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(ToggTheme.muted)
+        VStack(alignment: .leading, spacing: DSSpace.md) {
+            SectionHeader(title: "Adımlar", subtitle: "Ölçüm için araç yakınında BLE READY gerekir")
 
             step(
                 number: 1,
@@ -162,8 +158,8 @@ struct ProximityCalibrationSheet: View {
                     .font(.system(size: 12))
             }
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(ToggTheme.surfaceVariant))
+        .padding(DSSpace.md)
+        .dsCard()
     }
 
     private func step(
@@ -177,7 +173,7 @@ struct ProximityCalibrationSheet: View {
         HStack(alignment: .top, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(done ? ToggTheme.green : ToggTheme.outline.opacity(0.35))
+                    .fill(done ? DSColor.positive : DSColor.outline.opacity(0.35))
                     .frame(width: 26, height: 26)
                 if done {
                     Image(systemName: "checkmark")
@@ -191,17 +187,17 @@ struct ProximityCalibrationSheet: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(ToggTheme.text(.body, weight: .semibold))
                     .foregroundStyle(.white)
                 Text(detail)
-                    .font(.system(size: 11))
-                    .foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let actionTitle, let action {
                     Button(actionTitle, action: action)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(ToggTheme.text(.micro, weight: .semibold))
                         .buttonStyle(.bordered)
-                        .tint(ToggTheme.teal)
+                        .tint(DSColor.accent)
                         .disabled(!bleReady || !isRSSIFresh)
                 }
             }
@@ -210,47 +206,43 @@ struct ProximityCalibrationSheet: View {
     }
 
     private var tipsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Nelere dikkat etmeli")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(ToggTheme.muted)
+        VStack(alignment: .leading, spacing: DSSpace.xs) {
+            SectionHeader(title: "Nelere dikkat etmeli")
             tip("Ölçüm sırasında telefonu elinizde sallamayın; vücut sinyali keser.")
             tip("Araç uyurken RSSI okunamaz; ölçümden önce bağlantının READY olması gerekir.")
             tip("Kılıf, el ve araç gövdesi 5–10 dB fark yaratabilir. Aynı koşullarda ölçün.")
             tip("Eşikler otomatik hesaplanır; profili değiştirerek tepki hızını ayarlayabilirsiniz.")
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(ToggTheme.surfaceVariant))
+        .padding(DSSpace.md)
+        .dsCard()
     }
 
     private func tip(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
                 .font(.system(size: 11))
-                .foregroundStyle(ToggTheme.teal)
+                .foregroundStyle(DSColor.accent)
             Text(text)
-                .font(.system(size: 11))
-                .foregroundStyle(ToggTheme.muted)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var thresholdsCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Hesaplanan eşikler")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(ToggTheme.muted)
+        VStack(alignment: .leading, spacing: DSSpace.xs) {
+            SectionHeader(title: "Hesaplanan eşikler")
             if let nearSample, let farSample {
                 Text("Yakın \(nearSample) dBm · Uzak \(farSample) dBm")
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(ToggTheme.text(.body, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
                 Text("Profil: \(profile.title)")
-                    .font(.system(size: 11))
-                    .foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18).fill(ToggTheme.surfaceVariant))
+        .background(RoundedRectangle(cornerRadius: 18).fill(DSColor.surfaceVariant))
     }
 }

@@ -15,7 +15,7 @@ import Foundation
 ///   doğrulanmaya devam eder.
 ///
 /// Bu tip komut göndermez, ağ çağırmaz; `ProximityAction` döndürür.
-struct ProximityCycleGuard: Equatable {
+struct ProximityCycleGuard: Equatable, Codable {
     enum Action: Equatable {
         case sendUnlock
         case deny(reason: String)

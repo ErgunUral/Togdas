@@ -2,6 +2,7 @@ import SwiftUI
 import Combine
 import UIKit
 import WidgetKit
+import UserNotifications
 
 @MainActor
 final class GarageModel: ObservableObject {
@@ -181,7 +182,10 @@ final class GarageModel: ObservableObject {
         // Arka plan yakınlık algısı: yalnızca izleme; komut göndermez.
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
-                Task { @MainActor in self?.proximityMonitor.appDidEnterBackground() }
+                Task { @MainActor in
+                    self?.proximityMonitor.appDidEnterBackground()
+                    self?.publishWatchSnapshot()
+                }
             }
             .store(in: &watchCancellables)
         NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
@@ -189,6 +193,7 @@ final class GarageModel: ObservableObject {
                 Task { @MainActor in
                     self?.proximityMonitor.appWillEnterForeground()
                     self?.link.handleForeground()
+                    self?.publishWatchSnapshot()
                 }
             }
             .store(in: &watchCancellables)
@@ -252,7 +257,10 @@ final class GarageModel: ObservableObject {
         ble.$telemetry
             .throttle(for: .seconds(3), scheduler: RunLoop.main, latest: true)
             .sink { [weak self] _ in
-                Task { @MainActor in self?.publishWatchSnapshot() }
+                Task { @MainActor in
+                    self?.publishWatchSnapshot()
+                    self?.evaluateParkReminder()
+                }
             }
             .store(in: &watchCancellables)
 
@@ -290,6 +298,10 @@ final class GarageModel: ObservableObject {
 
     private func load() async throws {
         vehicles = try await api.vehicles()
+        let appearanceStore = VehicleAppearanceStore()
+        for vehicle in vehicles {
+            appearanceStore.applyListMetadata(vehicle)
+        }
         let previousVin = selectedVin
         if let selectedVin, !vehicles.contains(where: { $0.vin == selectedVin }) {
             self.selectedVin = vehicles.first?.vin
@@ -316,6 +328,7 @@ final class GarageModel: ObservableObject {
         cloud.batteryPercent = telemetry.batteryPercent
         cloud.rangeKM = telemetry.rangeKM
         cloud.outsideTemperatureC = telemetry.outsideTemperatureC
+        cloud.insideTemperatureC = telemetry.insideTemperatureC
         cloud.auxiliaryBatteryPercent = telemetry.auxiliaryBatteryPercent
         cloud.odometerKM = telemetry.odometerKM
         cloud.chargingState = telemetry.chargingState
@@ -326,6 +339,7 @@ final class GarageModel: ObservableObject {
                     batteryPercent: telemetry.batteryPercent,
                     rangeKM: telemetry.rangeKM,
                     outsideTemperatureC: telemetry.outsideTemperatureC,
+                    insideTemperatureC: telemetry.insideTemperatureC,
                     auxiliaryBatteryPercent: telemetry.auxiliaryBatteryPercent,
                     odometerKM: telemetry.odometerKM,
                     chargingState: telemetry.chargingState,
@@ -568,6 +582,81 @@ final class GarageModel: ObservableObject {
         requestWidgetReload(contentChanged: true)
     }
 
+    // MARK: - Park hatırlatıcısı (NF-16)
+
+    @Published var parkReminderEnabled: Bool =
+        UserDefaults.standard.object(forKey: StorageKeys.parkReminderEnabled) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(parkReminderEnabled, forKey: StorageKeys.parkReminderEnabled) }
+    }
+
+    @Published var parkReminderHours: Int = {
+        let raw = UserDefaults.standard.integer(forKey: StorageKeys.parkReminderHours)
+        return ParkReminderPolicy.clampedHours(raw == 0 ? ParkReminderPolicy.defaultHours : raw)
+    }() {
+        didSet { UserDefaults.standard.set(ParkReminderPolicy.clampedHours(parkReminderHours), forKey: StorageKeys.parkReminderHours) }
+    }
+
+    private var parkReminderSessionKey: String {
+        "toqdas.parkreminder.session.\(selectedVin ?? "")"
+    }
+
+    private var parkReminderIdentifier: String {
+        "toqdas.parkreminder.\(selectedVin ?? "")"
+    }
+
+    /// Park halindeyse (kilitli + şarj yok + standby) ve bu oturum için daha
+    /// önce bildirim planlanmadıysa, seçilen süre sonra yerel bildirim planla.
+    /// Park bittiğinde planlanan bildirimi iptal et.
+    func evaluateParkReminder() {
+        guard parkReminderEnabled, let vin = selectedVin, !vin.isEmpty else { return }
+        guard let telemetry = ble.telemetry, let isLocked = telemetry.isLocked else { return }
+        let charging = chargingLive?.charging == true
+        let parked = ParkReminderPolicy.isParked(locked: isLocked, charging: charging, powerState: telemetry.powerState)
+        guard parked else {
+            cancelParkReminder()
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        let sessionStart = telemetry.receivedAt
+        let stored = UserDefaults.standard.double(forKey: parkReminderSessionKey)
+        guard stored != sessionStart.timeIntervalSince1970 else { return } // zaten planlandı
+
+        // İzin iste (ilk seferde); reddedilirse sessizce çık.
+        center.getNotificationSettings { settings in
+            let schedule = {
+                Task { @MainActor in
+                    let hours = self.parkReminderHours
+                    let content = UNMutableNotificationContent()
+                    content.title = "Park hatırlatıcısı"
+                    content.body = "Araç \(hours) saattir park halinde. 12 V aküyü ve şarj durumunu kontrol edin."
+                    content.sound = .default
+                    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(hours) * 3600, repeats: false)
+                    let request = UNNotificationRequest(identifier: self.parkReminderIdentifier, content: content, trigger: trigger)
+                    UNUserNotificationCenter.current().add(request) { _ in
+                        UserDefaults.standard.set(sessionStart.timeIntervalSince1970, forKey: self.parkReminderSessionKey)
+                    }
+                }
+            }
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                schedule()
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                    guard granted else { return }
+                    schedule()
+                }
+            default:
+                return
+            }
+        }
+    }
+
+    private func cancelParkReminder() {
+        guard let vin = selectedVin, !vin.isEmpty else { return }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [parkReminderIdentifier])
+        UserDefaults.standard.removeObject(forKey: parkReminderSessionKey)
+    }
+
     func publishWatchSnapshot() {
         publishWidgetSnapshot()
         guard let vin = selectedVin,
@@ -599,6 +688,7 @@ final class GarageModel: ObservableObject {
             batteryPercent: cloud.batteryPercent,
             rangeKM: cloud.rangeKM,
             outsideTemperatureC: cloud.outsideTemperatureC,
+            insideTemperatureC: cloud.insideTemperatureC,
             auxiliaryBatteryPercent: cloud.auxiliaryBatteryPercent,
             odometerKM: cloud.odometerKM,
             chargingState: cloud.chargingState,
@@ -665,6 +755,7 @@ final class GarageModel: ObservableObject {
             .numericValues(count: 7, today: Date())
         let snapshot = VehicleWidgetSnapshot(
             vehicleName: vehicle.title,
+            plate: vehicle.plate,
             locked: ble.telemetry?.isLocked,
             batteryPercent: cloud.batteryPercent,
             rangeKM: cloud.rangeKM,
@@ -675,6 +766,7 @@ final class GarageModel: ObservableObject {
             savedAt: Date(),
             odometerKM: cloud.odometerKM,
             outsideTemperatureC: cloud.outsideTemperatureC,
+            insideTemperatureC: cloud.insideTemperatureC,
             auxiliaryBatteryPercent: cloud.auxiliaryBatteryPercent,
             vehicleCount: vehicles.count,
             auxiliaryHistoryPercents: auxiliaryHistory
@@ -688,6 +780,7 @@ final class GarageModel: ObservableObject {
     static func widgetContentChanged(previous: VehicleWidgetSnapshot?, current: VehicleWidgetSnapshot?) -> Bool {
         guard let previous, let current else { return true }
         return previous.vehicleName != current.vehicleName
+            || previous.plate != current.plate
             || previous.locked != current.locked
             || previous.auxiliaryBatteryPercent != current.auxiliaryBatteryPercent
             || previous.batteryPercent != current.batteryPercent
@@ -696,6 +789,7 @@ final class GarageModel: ObservableObject {
             || previous.bleReady != current.bleReady
             || previous.odometerKM != current.odometerKM
             || previous.outsideTemperatureC != current.outsideTemperatureC
+            || previous.insideTemperatureC != current.insideTemperatureC
             || previous.vehicleCount != current.vehicleCount
             || previous.auxiliaryHistoryPercents != current.auxiliaryHistoryPercents
     }
@@ -705,6 +799,7 @@ final class GarageModel: ObservableObject {
         var batteryPercent: Double?
         var rangeKM: Double?
         var outsideTemperatureC: Double?
+        var insideTemperatureC: Double?
         var auxiliaryBatteryPercent: Double?
         var odometerKM: Double?
         var chargingState: String?
@@ -715,6 +810,7 @@ final class GarageModel: ObservableObject {
             batteryPercent = nil
             rangeKM = nil
             outsideTemperatureC = nil
+            insideTemperatureC = nil
             auxiliaryBatteryPercent = nil
             odometerKM = nil
             chargingState = nil
@@ -742,6 +838,8 @@ struct ToqdasApp: App {
     @StateObject private var model = GarageModel()
 
     init() {
+        // Ön planda da bildirim banner'ı gösterilsin (ör. "Klima açıldı").
+        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-seedCertificate"),
            arguments.indices.contains(index + 1) {
@@ -776,7 +874,9 @@ struct GarageView: View {
             }
             .background((ToggThemeStyle(rawValue: themeName)?.backgroundColor ?? ToggTheme.background).ignoresSafeArea())
             .task {
+                appLog("[APP] garage signedIn=\(model.signedIn) vehicles=\(model.vehicles.count) vin=…\(model.selectedVin?.suffix(4) ?? "yok")")
                 if model.signedIn && model.vehicles.isEmpty { await model.refresh() }
+                appLog("[APP] after refresh vehicles=\(model.vehicles.count) vin=…\(model.selectedVin?.suffix(4) ?? "yok") error=\(model.facingError?.title ?? "yok")")
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-e2e") {
                     await E2EHarness.run(model: model)

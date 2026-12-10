@@ -100,4 +100,34 @@ final class WatchSnapshotStalenessTests: XCTestCase {
         XCTAssertNotEqual(known.importantFingerprint, unlocked.importantFingerprint)
     }
 
+    /// Şarj aktif/pasif geçişi ÖNEMLİ sayılır: saatteki şarj kartı anında
+    /// açılıp kapanmalı, 30 sn darboğazını beklememeli.
+    func testChargingTransitionIsImportant() {
+        let idle = WatchSnapshot(vin: "VIN123", vehicleName: "T10X", locked: true,
+                                 doorCount: 4, openDoors: 0, trunkAjar: false,
+                                 powerState: 1, ready: true, bleState: "ready",
+                                 updatedAt: 100, telemetryAge: 0.5,
+                                 batteryPercent: 70, rangeKM: nil,
+                                 outsideTemperatureC: nil,
+                                 chargingActive: false)
+        let charging = WatchSnapshot(vin: "VIN123", vehicleName: "T10X", locked: true,
+                                     doorCount: 4, openDoors: 0, trunkAjar: false,
+                                     powerState: 1, ready: true, bleState: "ready",
+                                     updatedAt: 102, telemetryAge: 0.5,
+                                     batteryPercent: 71, rangeKM: nil,
+                                     outsideTemperatureC: nil,
+                                     chargingActive: true)
+        XCTAssertNotEqual(idle.importantFingerprint, charging.importantFingerprint)
+        // Bilinmeyen şarj durumu (nil) aktif şarjdan ayrışmalı; "bilgi yok"
+        // ile "şarj etmiyor" aynı şey değildir.
+        let unknown = WatchSnapshot(vin: "VIN123", vehicleName: "T10X", locked: true,
+                                    doorCount: 4, openDoors: 0, trunkAjar: false,
+                                    powerState: 1, ready: true, bleState: "ready",
+                                    updatedAt: 104, telemetryAge: 0.5,
+                                    batteryPercent: 71, rangeKM: nil,
+                                    outsideTemperatureC: nil,
+                                    chargingActive: nil)
+        XCTAssertNotEqual(charging.importantFingerprint, unknown.importantFingerprint)
+    }
+
 }

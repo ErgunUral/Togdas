@@ -44,4 +44,56 @@ final class ClimateSettingsTests: XCTestCase {
         settings.setTarget(20, vin: "V1")
         XCTAssertNil(settings.target(vin: "V2"))
     }
+
+    // MARK: - Son seçilen sıcaklık hafızası
+
+    /// Anahtar biçimi `ClimateViewModel` içindeki eski literalle aynı kalmalı;
+    /// değişirse mevcut kullanıcıların hafızası sessizce kaybolur.
+    func testLastTargetKeyFormatMatchesPreviousLiteral() {
+        let settings = ClimateSettings(store: MemoryStore())
+        settings.saveLastTargetTemperature(24, vin: "V1")
+        XCTAssertEqual(settings.lastTargetTemperature(vin: "V1"), 24)
+        XCTAssertTrue(settings.hasSavedTarget(vin: "V1"))
+        // Anahtar sabit literal olarak da doğrulanır.
+        XCTAssertEqual(
+            (settings.store.object(forKey: "toqdas.climateLastTarget.V1") as? NSNumber)?.doubleValue,
+            24
+        )
+    }
+
+    func testMissingLastTargetIsNil() {
+        let settings = ClimateSettings(store: MemoryStore())
+        XCTAssertNil(settings.lastTargetTemperature(vin: "V1"))
+        XCTAssertFalse(settings.hasSavedTarget(vin: "V1"))
+    }
+
+    func testLastTargetRoundTripOverwrites() {
+        let settings = ClimateSettings(store: MemoryStore())
+        settings.saveLastTargetTemperature(23.5, vin: "V1")
+        settings.saveLastTargetTemperature(26, vin: "V1")
+        XCTAssertEqual(settings.lastTargetTemperature(vin: "V1"), 26)
+        XCTAssertTrue(settings.hasSavedTarget(vin: "V1"))
+    }
+
+    /// Hafıza "son tercih", `target` ise "araçtaki ayarlı hedef"tir; birbirine
+    /// karışmamalı (araç 22°C'deyken kullanıcı 24°C seçmiş olabilir).
+    func testLastTargetIsIndependentFromCurrentTarget() {
+        let settings = ClimateSettings(store: MemoryStore())
+        settings.setTarget(22, vin: "V1")
+        XCTAssertNil(settings.lastTargetTemperature(vin: "V1"))
+
+        settings.saveLastTargetTemperature(24, vin: "V1")
+        XCTAssertEqual(settings.target(vin: "V1"), 22)
+        XCTAssertEqual(settings.lastTargetTemperature(vin: "V1"), 24)
+
+        settings.setTarget(nil, vin: "V1")
+        XCTAssertEqual(settings.lastTargetTemperature(vin: "V1"), 24)
+    }
+
+    func testLastTargetVinsAreIsolated() {
+        let settings = ClimateSettings(store: MemoryStore())
+        settings.saveLastTargetTemperature(24, vin: "V1")
+        XCTAssertNil(settings.lastTargetTemperature(vin: "V2"))
+        XCTAssertFalse(settings.hasSavedTarget(vin: "V2"))
+    }
 }

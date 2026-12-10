@@ -7,23 +7,24 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */; };
-		038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */; };
-		21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */; };
-		7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */; };
-		F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */; };
 		0062635A8B24E32231FAE0F0 /* Core/EnergyPricing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDCAC4C8F3596E99B43B8E6 /* Core/EnergyPricing.swift */; };
 		00D259AB3EE47C81D03D7D4C /* GRPCProto.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A6D5A34D02E0858EF62F82 /* GRPCProto.swift */; };
 		01D2482999D0569E46DDFF10 /* ChargingEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C656C463F5F07112DFBC2398 /* ChargingEstimate.swift */; };
 		02285C5AD352AD6649DAF2D7 /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85040453788C961DCF9A0558 /* ShareSheet.swift */; };
+		038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */; };
+		7F3B5D9C1E2A4B6C8D0E2F31 /* VehicleAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2A4C8B0D1F3A5B7C9D1E2F /* VehicleAppearance.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* ParkReminderPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* ParkReminderPolicy.swift */; };
+		9B5D7F1E3A4C6D8E0F2A3B4C /* VehicleRenderAsset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4C6E0D2F3B5C7D9E1F2A3B /* VehicleRenderAsset.swift */; };
+		BD7F9B3A5C6E8A0B1C2D3E4F /* vehicle-colors in Resources */ = {isa = PBXBuildFile; fileRef = AC6E8A2F4B5D7E9F0A1B2C3D /* vehicle-colors */; };
 		0458E095B333ACDFBC5ED61F /* ToqdasWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E78CC5BA15E8412DB097101 /* ToqdasWatchApp.swift */; };
+		C1A2B3C4D5E6071829304151 /* ToqdasWatchFaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6071829304152 /* ToqdasWatchFaceView.swift */; };
 		06F1A723038A48755E84F117 /* TurkishFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC000EFC9F6259DC15B3CDA /* TurkishFormat.swift */; };
 		071C233F41A984EDEE0CA4EF /* VoiceAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA6278A026A65A776D46227 /* VoiceAssistant.swift */; };
-		091D4C4330EAF0B4686D85AB /* VisualTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93132EE0BE79231520AA581A /* VisualTone.swift */; };
 		0A1BA7EB98D1CA3AC13C7E03 /* KeySharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225E7DB7A647E687C254D937 /* KeySharing.swift */; };
 		0C9D3E4F5A6B7C8D9E0F1A2B /* KeyValueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7B1C2D3E4F5A6B7C8D9E0F /* KeyValueStore.swift */; };
 		0D1E2F3A4B5C6D7E8F9A0B1C /* DashboardHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D0E1F2A3B4C5D6E7F8A9B0C /* DashboardHeader.swift */; };
 		0E38E0360A699B6A77485B81 /* BleConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116E891E8D1E2CBDE901BDC5 /* BleConnection.swift */; };
+		0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7612A260246D443E828B3274 /* DashboardView+Proximity.swift */; };
 		104A62617E10CDC2B0B03B56 /* BLEProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = E11854A761FC25AD5CF9F967 /* BLEProtocol.swift */; };
 		119EAD8F111DE7DE3BF64BA3 /* BLECommandHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11BB6FCCA03B6B8BD132B1CF /* BLECommandHistoryStore.swift */; };
 		17BB4A312D672A325B161295 /* BLETransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F06C7FDD9F07822CEB4D3FA /* BLETransport.swift */; };
@@ -37,10 +38,13 @@
 		1EBB22A653623BA4FA7983B9 /* KeySharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225E7DB7A647E687C254D937 /* KeySharing.swift */; };
 		204E8BAA0F4896339DCED951 /* CommandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2259D07012A3A5E766C38E4 /* CommandView.swift */; };
 		218779AE463755A88DD8DD23 /* VisualTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93132EE0BE79231520AA581A /* VisualTone.swift */; };
+		21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */; };
 		2668B4DB93142EAD2CF5563E /* ProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC9E78D87168C951A60BEB0 /* ProtocolModels.swift */; };
 		27987F3A56B769117E3CE13A /* ChargingEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7473E4E29DEF8580E34774A4 /* ChargingEstimate.swift */; };
+		2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */; };
 		2BC29DA791506A09A071A7BB /* VoiceCommandParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9EB3AE99CA2F29A0F4ED1B7 /* VoiceCommandParser.swift */; };
 		2BF1CD9C45EF795C8AECF7E4 /* ChargingBudgetNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A42FB182A4519BD0CEAC78 /* ChargingBudgetNotifier.swift */; };
+		C1A2B3C4D5E6071829304161 /* ClimateNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6071829304162 /* ClimateNotifier.swift */; };
 		2F3A4B5C6D7E8F9A0B1C2D3E /* QuickActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2A3B4C5D6E7F8A9B0C1D2E /* QuickActionButton.swift */; };
 		2FFCEF6B7245489DA25310B1 /* BLECommandReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05046024F855B991FC795F0F /* BLECommandReceipt.swift */; };
 		30081546A962723BE62A13C6 /* BleTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */; };
@@ -61,6 +65,7 @@
 		41A2B3C4D5E6F708192A3B4C /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2B3C4D5E6F708192A3B4D /* DesignSystem.swift */; };
 		41A2B3C4D5E6F708192A3B4E /* DesignPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A2B3C4D5E6F708192A3B4F /* DesignPreviewView.swift */; };
 		4317E884109146BF8BB94813 /* VoiceCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E3943ADA53E9864A4A558C3 /* VoiceCommand.swift */; };
+		4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */; };
 		49808D4581BF8AB41A118BD0 /* BLEProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916E3FFCE5A36274CE3483A4 /* BLEProtocol.swift */; };
 		4A200B0668C4514398BB6591 /* MaintenanceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80908C7EBEE8D40DBD5416C3 /* MaintenanceCard.swift */; };
 		4A203732746C6FC1B91CB47D /* VoiceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E45DE33039E4153D8937E37 /* VoiceSession.swift */; };
@@ -69,8 +74,8 @@
 		4C5D6E7F8A9B0C1D2E3F0A1B /* ProximityCycleGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3B4C5D6E7F8A9B0C1D2E3F /* ProximityCycleGuard.swift */; };
 		4DD16715A4D136BCF499E5AB /* LoginCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED85292C3B4DC74E070D4819 /* LoginCoordinator.swift */; };
 		4DDADFEE2BF3E364DA14765C /* ExperienceFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11A721D89663BA3DDF6D624 /* ExperienceFormat.swift */; };
+		4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */; };
 		4FBCCB8EB4D6B9AE4F5EC73E /* ProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B2F569158F2E67568D3968 /* ProtocolModels.swift */; };
-		5388D332E99F90EE69BCD74E /* ToqdasWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 8428BFAC48F08C28AD7042E3 /* ToqdasWatch.app */; };
 		576615B3E04219C9B996F314 /* VoiceCommandPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77C813FDF07671FEDDAE0CE /* VoiceCommandPolicy.swift */; };
 		581B9421808A6D80F4F43422 /* ExperienceFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55695E170544648784C555E6 /* ExperienceFormat.swift */; };
 		5A1B2C3D4E5F60718293A4B5 /* Core/DashboardPriorityEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1B2C3D4E5F60718293A4B6 /* Core/DashboardPriorityEngine.swift */; };
@@ -94,12 +99,14 @@
 		75D7F622F4CCA6F3E070A9E5 /* BLEIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B401D4137AF270012CEBA2 /* BLEIssue.swift */; };
 		76475D2E0285CC3A1895A043 /* BleAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB38BAF3BBC341BD7A379E7 /* BleAuth.swift */; };
 		768BE458489998C0C6392676 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B8E453F271AC262C7B58756 /* WatchLink.swift */; };
+		76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */; };
 		78635F3C036060F244481CA3 /* App/MaintenanceNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962EAB5F4FCFF9ABEB3F0D6E /* App/MaintenanceNotifier.swift */; };
 		78B95720E4FE860F8E25C1EC /* Core/GaragePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A90646A8F064CC74B8E1653 /* Core/GaragePreferences.swift */; };
 		7C1D2E3F405162738495A6B7 /* Core/WatchSoundPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1D2E3F405162738495A6B8 /* Core/WatchSoundPolicy.swift */; };
 		7C4D5E6F708192A3B4C5D6E7 /* Core/VehicleStateSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4D5E6F708192A3B4C5D6E8 /* Core/VehicleStateSnapshot.swift */; };
 		7C8D9E0F1A2B3C4D5E6F0A1B /* ProximityLatencyMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A6B7C8D9E0F1A2B3C4D5E6F /* ProximityLatencyMeter.swift */; };
 		7D50C27DD106E59017D5D52D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F5804F9E0A1E3B61CB06D137 /* PrivacyInfo.xcprivacy */; };
+		7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */; };
 		7E875253402EDC3321B82860 /* Core/DrivingStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC006C81C7126BBE30BCB1B1 /* Core/DrivingStats.swift */; };
 		7E8F9A0B1C2D3E4F5A6B7C8D /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47F8A9B0C1D2E3F4A5B6C7D /* LoginView.swift */; };
 		7F07DCC632694FBA974C45D4 /* Core/WidgetRefreshPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A726A6BC8538C30D64031109 /* Core/WidgetRefreshPolicy.swift */; };
@@ -112,30 +119,23 @@
 		8395345A30A6507700C9AE4B /* WatchComplicationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5061728394A11 /* WatchComplicationStore.swift */; };
 		8395345B30A6507700C9AE4B /* WatchSnapshotThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE54B172EFC4782ADC217C1 /* WatchSnapshotThrottle.swift */; };
 		8395345C30A6507700C9AE4B /* VisualTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93132EE0BE79231520AA581A /* VisualTone.swift */; };
+		83A44EA130B77AE0009CC7BA /* VehiclePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */; };
 		83E8280330B1009600531D5C /* NotificationPoster.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01F02A03B04C05D06A70801 /* NotificationPoster.swift */; };
 		83F4F96E9B37426E2E33EF7E /* PhoneKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6DDC24EBF5668BCBD8BEED /* PhoneKeyStore.swift */; };
+		8457DD75C0114052A1CD22DB /* ProximityCycleGuardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD993A7DE842440B9DD71B3C /* ProximityCycleGuardStore.swift */; };
+		8B3D5F7A9C1E2B3C4D5E6F70 /* ProximitySessionSplitPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A2C4E6B8D0F1A2B3C4D5E6F /* ProximitySessionSplitPolicy.swift */; };
 		84C01423028B7B78968A0D58 /* Core/UserFacingError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7779420C66BEEB0F9F0F67E1 /* Core/UserFacingError.swift */; };
 		84EC9E4A9D7717FE89ABB007 /* CarShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */; };
 		86D0885E4002411D6A889565 /* ChargingStationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */; };
+		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
 		8B9C0D1E2F3A4B5C6D7E8F9A /* BleStatusWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8B9C0D1E2F3A4B5C6D7E8F /* BleStatusWatchdog.swift */; };
 		8C228C7F0ECBB433F549135B /* CertificateLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBE1205A21B8B73285145929 /* CertificateLifecycle.swift */; };
+		8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D653CD436674487B901E551 /* DashboardView+Commands.swift */; };
 		8D9E0F1A2B3C4D5E6F0A1B2C /* BleRestorePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9E0F1A2B3C4D5E6F0A1B2C /* BleRestorePlan.swift */; };
 		8F6091A2B3C4D5E6F7A8B9C0 /* App/ScenarioGuideSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5F8091A2B3C4D5E6F7A8B9 /* App/ScenarioGuideSheet.swift */; };
 		92A3B4C5D6E7F8091A2B3C4E /* KeyAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B4C5D6E7F8091A2B3C4D5E /* KeyAudit.swift */; };
 		940D0BCBB340B016F1FFC382 /* WatchSnapshotThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE54B172EFC4782ADC217C1 /* WatchSnapshotThrottle.swift */; };
 		9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */; };
-		ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */; };
-		A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */; };
-		4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */; };
-		ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */; };
-		2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */; };
-		F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */; };
-		76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */; };
-		AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */; };
-		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
-		8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D653CD436674487B901E551 /* DashboardView+Commands.swift */; };
-		0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7612A260246D443E828B3274 /* DashboardView+Proximity.swift */; };
-		76BB05F5B38542329F951D4C /* DashboardView+Proximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */; };
 		94FE6F5C1DDA16FEC6B03FB1 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9628B0944C04A12BD08FD196 /* AppIcon.icon */; };
 		9B8C2D3E4F5A6B7C8D9E0F1A /* KeyValueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7B1C2D3E4F5A6B7C8D9E0F /* KeyValueStore.swift */; };
 		9C0D1E2F3A4B5C6D7E8F9A0B /* AuxiliaryBatteryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E6F0A1728394A5B1C /* AuxiliaryBatteryPolicy.swift */; };
@@ -162,10 +162,12 @@
 		A2B3C4D5E6F708192021A2 /* NoticeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C4D5E6F708192021A2B3C /* NoticeThrottle.swift */; };
 		A2B3C4D5E6F708192021B2 /* NoticeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C4D5E6F708192021A2B3C /* NoticeThrottle.swift */; };
 		A3B4C5D6E7F8091A2B3C4D5F /* KeyAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B4C5D6E7F8091A2B3C4D5E /* KeyAudit.swift */; };
+		A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */; };
 		A5CDF76839DDCD594CF8BD6E /* ChargingBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B6B8B65CC65D8E84FA3C40 /* ChargingBudget.swift */; };
 		A698B0565F64FB462C00F9EF /* DashboardTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E9AD0C3188E52B427A89BA /* DashboardTheme.swift */; };
 		A7B8C9D0E1F2031425364758 /* Core/BleReconnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25AE24F767FA57184C0C3002 /* Core/BleReconnectPolicy.swift */; };
 		A9B8C7D6E5F40312A9B8C7D6 /* PairingRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C7D6E5F40312A9B8C7D6E5 /* PairingRecovery.swift */; };
+		AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */; };
 		AB34A63EA6D2DD32ACDFE977 /* BluetoothDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61B0937BFEE69314B58DD6FD /* BluetoothDiscovery.swift */; };
 		AC2161870B64999080BB67E4 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411E3E4ABBC6C73898F4546D /* SessionStore.swift */; };
 		AE2F3A4B5C6D7E8F9A0B1C2D /* NotificationDedupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9D0E1F2A3B4C5D6E7F8A9B /* NotificationDedupe.swift */; };
@@ -241,7 +243,10 @@
 		EA21F0AA0268A3D3B6D7A24C /* NetworkRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42BF300A56D86B042AD1554F /* NetworkRetryPolicy.swift */; };
 		EAA0C16D8CE47F8D226A1670 /* ReadOnlyIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */; };
 		EC6E5B55A7F7268C579915A6 /* VisualTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93132EE0BE79231520AA581A /* VisualTone.swift */; };
-		ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */; };
+		ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */; };
+		ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */; };
+		ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */; };
+		C1D2E3F4A5B60718293A4B5C /* ToqdasWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 8428BFAC48F08C28AD7042E3 /* ToqdasWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EE230E39862FB025B45615E3 /* ToqdasWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C2152C155718D7560834660 /* ToqdasWidget.swift */; };
 		F01E02A03B04C05D06A70802 /* KeyDiscoveryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01E02A03B04C05D06A70801 /* KeyDiscoveryPolicy.swift */; };
 		F0370C47E8BC908E55A8CD79 /* VoiceIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86BB1886720C1FA14C0827B /* VoiceIntent.swift */; };
@@ -249,9 +254,11 @@
 		F113B013EF4020CF9D1E24AA /* VoiceChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078320CBB05152234D17A51F /* VoiceChat.swift */; };
 		F1A2B3C4D5E6061728394A02 /* KeyDiscoverySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E6061728394A01 /* KeyDiscoverySession.swift */; };
 		F1A2B3C4D5E6061728394A04 /* KeyDiscoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E6061728394A03 /* KeyDiscoveryView.swift */; };
+		F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */; };
 		F5A60718293A4B5C6D7E8F90 /* KeyIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5E6F708192A3B4C5D6E7F8 /* KeyIdentity.swift */; };
 		F5D5C31BD023B399FEE9614C /* VoiceCommandPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77C813FDF07671FEDDAE0CE /* VoiceCommandPolicy.swift */; };
 		F5F0D21B12E85F377E6A18B7 /* VoiceChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078320CBB05152234D17A51F /* VoiceChat.swift */; };
+		F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */; };
 		FD593741F80E5D1BCB317F2D /* BLECommandPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19744B31775E323987033834 /* BLECommandPolicy.swift */; };
 		FE316FB93C1BDE077C180F54 /* ToqdasSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C03C4E5036E16BC226F6839 /* ToqdasSmokeTests.swift */; };
 /* End PBXBuildFile section */
@@ -271,7 +278,7 @@
 			remoteGlobalIDString = 0518DA72115DA8E8C7707B3D;
 			remoteInfo = Toqdas;
 		};
-		89C1C04C117C1C922E0B62E8 /* PBXContainerItemProxy */ = {
+		A7C3E91B4D2F6081A5B6C7D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 61A0D0F4C66BB5A92FE3675B /* Project object */;
 			proxyType = 1;
@@ -295,32 +302,21 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		04C60C1477D647F86B40F2ED /* Embed App Extensions */ = {
+		04C60C1477D647F86B40F2ED /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed App Extensions */,
+				ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed Foundation Extensions */,
 			);
-			name = "Embed App Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1BAFBC24B63F0B9A5D47C502 /* Embed Watch Content */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
-			dstSubfolderSpec = 16;
-			files = (
-				5388D332E99F90EE69BCD74E /* ToqdasWatch.app in Embed Watch Content */,
-			);
-			name = "Embed Watch Content";
+			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0A1B2C3D4E5061728394A0A /* Embed Watch Widgets */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/Extension";
+			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
 				C0A1B2C3D4E5061728394A02 /* ToqdasWatchWidget.appex in Embed Watch Widgets */,
@@ -328,14 +324,21 @@
 			name = "Embed Watch Widgets";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D2E3F4A5B6C708192A3B4C5D /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				C1D2E3F4A5B60718293A4B5C /* ToqdasWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
-		82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "VehiclePhotoCard.swift"; path = "App/Dashboard/VehiclePhotoCard.swift"; sourceTree = "<group>"; };
-		CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "VehiclePhotoStore.swift"; path = "Core/VehiclePhotoStore.swift"; sourceTree = "<group>"; };
-		D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardViewModel.swift"; path = "App/DashboardViewModel.swift"; sourceTree = "<group>"; };
-		BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "ClimateViewModel.swift"; path = "App/ClimateViewModel.swift"; sourceTree = "<group>"; };
+		00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Computed.swift"; path = "App/DashboardView+Computed.swift"; sourceTree = "<group>"; };
 		02AC29F97B99B77107E2C112 /* GRPCProto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GRPCProto.swift; path = Core/GRPCProto.swift; sourceTree = "<group>"; };
 		03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ToqdasWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		05046024F855B991FC795F0F /* BLECommandReceipt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLECommandReceipt.swift; path = Core/BLECommandReceipt.swift; sourceTree = "<group>"; };
@@ -343,6 +346,7 @@
 		078320CBB05152234D17A51F /* VoiceChat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceChat.swift; path = Core/VoiceChat.swift; sourceTree = "<group>"; };
 		08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingStationsView.swift; path = App/ChargingStationsView.swift; sourceTree = "<group>"; };
 		0B29D2BCA49ABA1DEE358044 /* DriveExperienceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DriveExperienceView.swift; path = App/DriveExperienceView.swift; sourceTree = "<group>"; };
+		0D653CD436674487B901E551 /* DashboardView+Commands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Commands.swift"; path = "App/DashboardView+Commands.swift"; sourceTree = "<group>"; };
 		0E45DE33039E4153D8937E37 /* VoiceSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceSession.swift; path = Core/VoiceSession.swift; sourceTree = "<group>"; };
 		0E5B168E2FCE69E64569A1F8 /* Toqdas.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Toqdas.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0EA6278A026A65A776D46227 /* VoiceAssistant.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceAssistant.swift; path = App/VoiceAssistant.swift; sourceTree = "<group>"; };
@@ -360,28 +364,19 @@
 		225E7DB7A647E687C254D937 /* KeySharing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeySharing.swift; path = Core/KeySharing.swift; sourceTree = "<group>"; };
 		25AE24F767FA57184C0C3002 /* Core/BleReconnectPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/BleReconnectPolicy.swift; sourceTree = "<group>"; };
 		266AF5BEEDC756597FF5C07D /* PhoneKeyStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PhoneKeyStore.swift; path = Core/PhoneKeyStore.swift; sourceTree = "<group>"; };
+		26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Menu.swift"; path = "App/DashboardView+Menu.swift"; sourceTree = "<group>"; };
 		2A3B4C5D6E7F8A9B0C1D2E3F /* ProximityCycleGuard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityCycleGuard.swift; path = Core/ProximityCycleGuard.swift; sourceTree = "<group>"; };
 		2B3C4D5E6F0A1728394A5B1C /* AuxiliaryBatteryPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AuxiliaryBatteryPolicy.swift; path = Core/AuxiliaryBatteryPolicy.swift; sourceTree = "<group>"; };
 		2B3C4D5E6F708192A3B4C5D6 /* BlePhaseLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BlePhaseLog.swift; path = Core/BlePhaseLog.swift; sourceTree = "<group>"; };
 		2C03C4E5036E16BC226F6839 /* ToqdasSmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ToqdasSmokeTests.swift; path = UITests/ToqdasSmokeTests.swift; sourceTree = "<group>"; };
+		2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Controls.swift"; path = "App/DashboardView+Controls.swift"; sourceTree = "<group>"; };
 		2E78CC5BA15E8412DB097101 /* ToqdasWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ToqdasWatchApp.swift; path = Watch/ToqdasWatchApp.swift; sourceTree = "<group>"; };
+		C1A2B3C4D5E6071829304152 /* ToqdasWatchFaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ToqdasWatchFaceView.swift; path = Watch/ToqdasWatchFaceView.swift; sourceTree = "<group>"; };
 		2FA11CF63088BBE37B16DB9B /* VoiceIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceIntent.swift; path = Core/VoiceIntent.swift; sourceTree = "<group>"; };
 		32B2F569158F2E67568D3968 /* ProtocolModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProtocolModels.swift; path = Core/ProtocolModels.swift; sourceTree = "<group>"; };
 		3BD92EE4D94F0DA63FF92D48 /* Core/GeofenceManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/GeofenceManager.swift; sourceTree = "<group>"; };
 		3C4D5E6F708192A3B4C5D6E7 /* PairingRepairState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PairingRepairState.swift; path = Core/PairingRepairState.swift; sourceTree = "<group>"; };
 		3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = App/DashboardView.swift; sourceTree = "<group>"; };
-		00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Computed.swift"; path = "App/DashboardView+Computed.swift"; sourceTree = "<group>"; };
-		ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "ProximityViewModel.swift"; path = "App/ProximityViewModel.swift"; sourceTree = "<group>"; };
-		C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Body.swift"; path = "App/DashboardView+Body.swift"; sourceTree = "<group>"; };
-		26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Menu.swift"; path = "App/DashboardView+Menu.swift"; sourceTree = "<group>"; };
-		AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Bluetooth.swift"; path = "App/DashboardView+Bluetooth.swift"; sourceTree = "<group>"; };
-		4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Data.swift"; path = "App/DashboardView+Data.swift"; sourceTree = "<group>"; };
-		F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Charging.swift"; path = "App/DashboardView+Charging.swift"; sourceTree = "<group>"; };
-		2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Controls.swift"; path = "App/DashboardView+Controls.swift"; sourceTree = "<group>"; };
-		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
-		0D653CD436674487B901E551 /* DashboardView+Commands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Commands.swift"; path = "App/DashboardView+Commands.swift"; sourceTree = "<group>"; };
-		7612A260246D443E828B3274 /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
-		59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
 		411E3E4ABBC6C73898F4546D /* SessionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionStore.swift; path = Core/Networking/SessionStore.swift; sourceTree = "<group>"; };
 		41A2B3C4D5E6F708192A3B4D /* DesignSystem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignSystem.swift; path = App/DesignSystem.swift; sourceTree = "<group>"; };
 		41A2B3C4D5E6F708192A3B4F /* DesignPreviewView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignPreviewView.swift; path = App/DesignPreviewView.swift; sourceTree = "<group>"; };
@@ -390,6 +385,7 @@
 		4527B59245C2BB4367844422 /* App/ErrorBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/ErrorBanner.swift; sourceTree = "<group>"; };
 		4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CarShortcuts.swift; path = App/CarShortcuts.swift; sourceTree = "<group>"; };
 		48BBBF59B97A8AC6EBD8A68C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Data.swift"; path = "App/DashboardView+Data.swift"; sourceTree = "<group>"; };
 		4A7B9C0D1E2F33445566778B /* QuickStartView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = QuickStartView.swift; path = App/QuickStartView.swift; sourceTree = "<group>"; };
 		4B8E453F271AC262C7B58756 /* WatchLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchLink.swift; path = Shared/WatchLink.swift; sourceTree = "<group>"; };
 		4D3F7A0A3A858FECE4000FF1 /* AccountCenterView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AccountCenterView.swift; path = App/AccountCenterView.swift; sourceTree = "<group>"; };
@@ -403,6 +399,7 @@
 		55695E170544648784C555E6 /* ExperienceFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExperienceFormat.swift; path = Core/ExperienceFormat.swift; sourceTree = "<group>"; };
 		5682048056DA67E947A73FEF /* ChargingBudgetCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingBudgetCard.swift; path = App/ChargingBudgetCard.swift; sourceTree = "<group>"; };
 		580F6C5BEBBE0C89A99F0AA7 /* Core/GeofencePolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/GeofencePolicy.swift; sourceTree = "<group>"; };
+		59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
 		5A1B2C3D4E5F60718293A4B6 /* Core/DashboardPriorityEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/DashboardPriorityEngine.swift; sourceTree = "<group>"; };
 		5A6B7C8D9E0F1A2B3C4D5E6F /* ProximityLatencyMeter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityLatencyMeter.swift; path = Core/ProximityLatencyMeter.swift; sourceTree = "<group>"; };
 		5C3D6E7F8091A2B3C4D5E6F7 /* Core/ScenarioContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ScenarioContent.swift; sourceTree = "<group>"; };
@@ -412,11 +409,14 @@
 		62B3C4D5E6F708192A3B4C5E /* FirstRunSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FirstRunSheet.swift; path = App/FirstRunSheet.swift; sourceTree = "<group>"; };
 		65CA21BA085F722911635017 /* LockConfirmationSound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockConfirmationSound.swift; path = App/LockConfirmationSound.swift; sourceTree = "<group>"; };
 		68D5366CFC2C2BABF91AF7DC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = App/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
+		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
 		6D9E0F1A2B3C4D5E6F0A1B2C /* BleRestorePlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleRestorePlan.swift; path = Core/BleRestorePlan.swift; sourceTree = "<group>"; };
 		6E7F8A9B0C1D2E3F4A5B6C7D /* StorageKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StorageKeys.swift; path = App/StorageKeys.swift; sourceTree = "<group>"; };
 		6F708192A3B4C5D6E7F8091A /* ReconnectBudget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReconnectBudget.swift; path = Core/ReconnectBudget.swift; sourceTree = "<group>"; };
 		726267B05D0DDF66575C2144 /* VoiceSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceSheet.swift; path = App/VoiceSheet.swift; sourceTree = "<group>"; };
 		7473E4E29DEF8580E34774A4 /* ChargingEstimate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingEstimate.swift; path = Core/ChargingEstimate.swift; sourceTree = "<group>"; };
+		7612A260246D443E828B3274 /* DashboardView+Proximity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Proximity.swift"; path = "App/DashboardView+Proximity.swift"; sourceTree = "<group>"; };
 		7779420C66BEEB0F9F0F67E1 /* Core/UserFacingError.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/UserFacingError.swift; sourceTree = "<group>"; };
 		79B182570EB477C22BC30E83 /* ExperienceExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExperienceExport.swift; path = Core/ExperienceExport.swift; sourceTree = "<group>"; };
 		79E6553C89E34442D30915FB /* Core/ShortcutLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ShortcutLink.swift; sourceTree = "<group>"; };
@@ -429,6 +429,11 @@
 		7E5F8091A2B3C4D5E6F7A8B9 /* App/ScenarioGuideSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/ScenarioGuideSheet.swift; sourceTree = "<group>"; };
 		80908C7EBEE8D40DBD5416C3 /* MaintenanceCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MaintenanceCard.swift; path = App/MaintenanceCard.swift; sourceTree = "<group>"; };
 		8192A3B4C5D6E7F8091A2B3C /* ClaimResponseShape.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClaimResponseShape.swift; path = Core/ClaimResponseShape.swift; sourceTree = "<group>"; };
+		82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehiclePhotoCard.swift; path = App/Dashboard/VehiclePhotoCard.swift; sourceTree = "<group>"; };
+		6E2A4C8B0D1F3A5B7C9D1E2F /* VehicleAppearance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehicleAppearance.swift; path = Core/VehicleAppearance.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* ParkReminderPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ParkReminderPolicy.swift; path = Core/ParkReminderPolicy.swift; sourceTree = "<group>"; };
+		8A4C6E0D2F3B5C7D9E1F2A3B /* VehicleRenderAsset.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehicleRenderAsset.swift; path = App/VehicleRenderAsset.swift; sourceTree = "<group>"; };
+		AC6E8A2F4B5D7E9F0A1B2C3D /* vehicle-colors */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "vehicle-colors"; path = "App/Assets/vehicle-colors"; sourceTree = "<group>"; };
 		83E8280830B100E600531D5C /* ToqdasTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ToqdasTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8428BFAC48F08C28AD7042E3 /* ToqdasWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ToqdasWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		84CB7A88A6525A18CF92F242 /* ProximityAutomation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityAutomation.swift; path = Core/ProximityAutomation.swift; sourceTree = "<group>"; };
@@ -468,13 +473,17 @@
 		A726A6BC8538C30D64031109 /* Core/WidgetRefreshPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/WidgetRefreshPolicy.swift; sourceTree = "<group>"; };
 		A77B299F1794FD935939C1DB /* BLEDiagnosticReport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLEDiagnosticReport.swift; path = Core/BLEDiagnosticReport.swift; sourceTree = "<group>"; };
 		A8F5C039B6839EF0057AFFCF /* EPDKCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EPDKCatalog.swift; path = Core/EPDKCatalog.swift; sourceTree = "<group>"; };
+		AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Bluetooth.swift"; path = "App/DashboardView+Bluetooth.swift"; sourceTree = "<group>"; };
 		ADCC400D8DED656A26C6193E /* BleFailure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleFailure.swift; path = Core/BleFailure.swift; sourceTree = "<group>"; };
 		AE1F2A3B4C5D6E7F8A9B0C1D /* VehicleVisualCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehicleVisualCard.swift; path = App/Dashboard/VehicleVisualCard.swift; sourceTree = "<group>"; };
 		B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReadOnlyIntents.swift; path = App/ReadOnlyIntents.swift; sourceTree = "<group>"; };
 		B3C4D5E6F708192021A2B3C /* NoticeThrottle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NoticeThrottle.swift; path = Core/NoticeThrottle.swift; sourceTree = "<group>"; };
 		B678CEE9819DFD44926ECBFA /* ProximityAutomation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityAutomation.swift; path = Core/ProximityAutomation.swift; sourceTree = "<group>"; };
 		B8C7D6E5F40312A9B8C7D6E5 /* PairingRecovery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PairingRecovery.swift; path = Core/PairingRecovery.swift; sourceTree = "<group>"; };
+		BD993A7DE842440B9DD71B3C /* ProximityCycleGuardStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityCycleGuardStore.swift; path = Core/ProximityCycleGuardStore.swift; sourceTree = "<group>"; };
+		7A2C4E6B8D0F1A2B3C4D5E6F /* ProximitySessionSplitPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximitySessionSplitPolicy.swift; path = Core/ProximitySessionSplitPolicy.swift; sourceTree = "<group>"; };
 		BF2A3B4C5D6E7F8A9B0C1D2E /* QuickActionButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = QuickActionButton.swift; path = App/Dashboard/QuickActionButton.swift; sourceTree = "<group>"; };
+		BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClimateViewModel.swift; path = App/ClimateViewModel.swift; sourceTree = "<group>"; };
 		C01B02C03D04E05F06A70809 /* ClimateSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClimateSettings.swift; path = Core/ClimateSettings.swift; sourceTree = "<group>"; };
 		C03B4C5D6E7F8A9B0C1D2E3F /* PremiumControlsSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PremiumControlsSection.swift; path = App/Dashboard/PremiumControlsSection.swift; sourceTree = "<group>"; };
 		C061F6A300F0531443087282 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
@@ -484,6 +493,8 @@
 		C0A1B2C3D4E5061728394A11 /* WatchComplicationStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchComplicationStore.swift; path = Core/WatchComplicationStore.swift; sourceTree = "<group>"; };
 		C11A721D89663BA3DDF6D624 /* ExperienceFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExperienceFormat.swift; path = Core/ExperienceFormat.swift; sourceTree = "<group>"; };
 		C1A42FB182A4519BD0CEAC78 /* ChargingBudgetNotifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingBudgetNotifier.swift; path = App/ChargingBudgetNotifier.swift; sourceTree = "<group>"; };
+		C1A2B3C4D5E6071829304162 /* ClimateNotifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClimateNotifier.swift; path = App/ClimateNotifier.swift; sourceTree = "<group>"; };
+		C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Body.swift"; path = "App/DashboardView+Body.swift"; sourceTree = "<group>"; };
 		C39F9C8F8DE63FDCFB5C37C9 /* ServiceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ServiceView.swift; path = App/ServiceView.swift; sourceTree = "<group>"; };
 		C47F70330A6194A6BE63D1B2 /* BluetoothDiscovery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BluetoothDiscovery.swift; path = Shared/BluetoothDiscovery.swift; sourceTree = "<group>"; };
 		C5D6E7F8091A2B3C4D5E6F70 /* BleTimeoutPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleTimeoutPolicy.swift; path = Core/BleTimeoutPolicy.swift; sourceTree = "<group>"; };
@@ -493,6 +504,7 @@
 		C86BB1886720C1FA14C0827B /* VoiceIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceIntent.swift; path = Core/VoiceIntent.swift; sourceTree = "<group>"; };
 		CAFFE034EDBD2CF3B72D8465 /* App/UserFacingError+App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "App/UserFacingError+App.swift"; sourceTree = "<group>"; };
 		CC006C81C7126BBE30BCB1B1 /* Core/DrivingStats.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/DrivingStats.swift; sourceTree = "<group>"; };
+		CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehiclePhotoStore.swift; path = Core/VehiclePhotoStore.swift; sourceTree = "<group>"; };
 		D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClimateCard.swift; path = App/Dashboard/ClimateCard.swift; sourceTree = "<group>"; };
 		D3A6D5A34D02E0858EF62F82 /* GRPCProto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GRPCProto.swift; path = Core/GRPCProto.swift; sourceTree = "<group>"; };
 		D3F3A1B2C4D5E6F708192A3B /* Core/DeferredLockTicket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/DeferredLockTicket.swift; sourceTree = "<group>"; };
@@ -501,6 +513,7 @@
 		D6B3A1B2C4D5E6F708192A44 /* Core/ProximityPowerGate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ProximityPowerGate.swift; sourceTree = "<group>"; };
 		D6E7F8091A2B3C4D5E6F7081 /* BleSessionQuality.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleSessionQuality.swift; path = Core/BleSessionQuality.swift; sourceTree = "<group>"; };
 		D725525960BD3380276BA218 /* EPDKStationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EPDKStationService.swift; path = App/EPDKStationService.swift; sourceTree = "<group>"; };
+		D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardViewModel.swift; path = App/DashboardViewModel.swift; sourceTree = "<group>"; };
 		DCE54B172EFC4782ADC217C1 /* WatchSnapshotThrottle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSnapshotThrottle.swift; path = Core/WatchSnapshotThrottle.swift; sourceTree = "<group>"; };
 		E01F02A03B04C05D06A70801 /* NotificationPoster.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationPoster.swift; path = Core/NotificationPoster.swift; sourceTree = "<group>"; };
 		E11854A761FC25AD5CF9F967 /* BLEProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLEProtocol.swift; path = Core/BLEProtocol.swift; sourceTree = "<group>"; };
@@ -513,12 +526,14 @@
 		E8F9A0B1C2D3E4F5A6B7C8D /* AutomaticCommandLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AutomaticCommandLedger.swift; path = Core/AutomaticCommandLedger.swift; sourceTree = "<group>"; };
 		E97AC49AE2ABA02AA6D304E9 /* ToggAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ToggAPI.swift; path = Core/Networking/ToggAPI.swift; sourceTree = "<group>"; };
 		EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleTelemetry.swift; path = Core/BleTelemetry.swift; sourceTree = "<group>"; };
+		ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityViewModel.swift; path = App/ProximityViewModel.swift; sourceTree = "<group>"; };
 		ED85292C3B4DC74E070D4819 /* LoginCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoginCoordinator.swift; path = App/LoginCoordinator.swift; sourceTree = "<group>"; };
 		F01E02A03B04C05D06A70801 /* KeyDiscoveryPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeyDiscoveryPolicy.swift; path = Core/KeyDiscoveryPolicy.swift; sourceTree = "<group>"; };
 		F1A2B3C4D5E6061728394A01 /* KeyDiscoverySession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeyDiscoverySession.swift; path = Core/KeyDiscoverySession.swift; sourceTree = "<group>"; };
 		F1A2B3C4D5E6061728394A03 /* KeyDiscoveryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeyDiscoveryView.swift; path = App/KeyDiscoveryView.swift; sourceTree = "<group>"; };
 		F2B401D4137AF270012CEBA2 /* BLEIssue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLEIssue.swift; path = Core/BLEIssue.swift; sourceTree = "<group>"; };
 		F36E7F8A9B0C1D2E3F4A5B6C /* BLESetupGuideSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BLESetupGuideSheet.swift; path = App/Dashboard/BLESetupGuideSheet.swift; sourceTree = "<group>"; };
+		F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Charging.swift"; path = "App/DashboardView+Charging.swift"; sourceTree = "<group>"; };
 		F4B6B8B65CC65D8E84FA3C40 /* ChargingBudget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingBudget.swift; path = Core/ChargingBudget.swift; sourceTree = "<group>"; };
 		F4E3D2C1B0A9988776655443 /* WatchDiagnostics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchDiagnostics.swift; path = Core/WatchDiagnostics.swift; sourceTree = "<group>"; };
 		F5804F9E0A1E3B61CB06D137 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Watch/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -631,7 +646,11 @@
 				6E7F8A9B0C1D2E3F4A5B6C7D /* StorageKeys.swift */,
 				9D0E1F2A3B4C5D6E7F8A9B0C /* DashboardHeader.swift */,
 				AE1F2A3B4C5D6E7F8A9B0C1D /* VehicleVisualCard.swift */,
-				82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */, 
+				82109C0DA17E45E9A954469F /* VehiclePhotoCard.swift */,
+				6E2A4C8B0D1F3A5B7C9D1E2F /* VehicleAppearance.swift */,
+				B2C3D4E5F60718293A4B5C6D /* ParkReminderPolicy.swift */,
+				8A4C6E0D2F3B5C7D9E1F2A3B /* VehicleRenderAsset.swift */,
+				AC6E8A2F4B5D7E9F0A1B2C3D /* vehicle-colors */,
 				BF2A3B4C5D6E7F8A9B0C1D2E /* QuickActionButton.swift */,
 				C03B4C5D6E7F8A9B0C1D2E3F /* PremiumControlsSection.swift */,
 				D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */,
@@ -646,7 +665,7 @@
 				00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */,
 				ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */,
 				BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */,
-				D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */,  
+				D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */,
 				C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */,
 				26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */,
 				AC7FD5FACEF74E34937DD3B9 /* DashboardView+Bluetooth.swift */,
@@ -654,7 +673,7 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
-				6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */, 
+				6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */,
 				0D653CD436674487B901E551 /* DashboardView+Commands.swift */,
 				7612A260246D443E828B3274 /* DashboardView+Proximity.swift */,
 				59F4A9909B8E4FF3920C64DF /* DashboardView+Proximity.swift */,
@@ -680,7 +699,7 @@
 				02AC29F97B99B77107E2C112 /* GRPCProto.swift */,
 				266AF5BEEDC756597FF5C07D /* PhoneKeyStore.swift */,
 				8CC9E78D87168C951A60BEB0 /* ProtocolModels.swift */,
-				CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */, 
+				CE13A15586884DF0B9520994 /* VehiclePhotoStore.swift */,
 				84CB7A88A6525A18CF92F242 /* ProximityAutomation.swift */,
 				2FA11CF63088BBE37B16DB9B /* VoiceIntent.swift */,
 				61B0937BFEE69314B58DD6FD /* BluetoothDiscovery.swift */,
@@ -697,6 +716,7 @@
 				C47F70330A6194A6BE63D1B2 /* BluetoothDiscovery.swift */,
 				E5026366159A018B56620748 /* WatchLink.swift */,
 				2E78CC5BA15E8412DB097101 /* ToqdasWatchApp.swift */,
+				C1A2B3C4D5E6071829304152 /* ToqdasWatchFaceView.swift */,
 				C0A1B2C3D4E5061728394A0D /* ToqdasWatchWidget.swift */,
 				C0A1B2C3D4E5061728394A11 /* WatchComplicationStore.swift */,
 				7E3943ADA53E9864A4A558C3 /* VoiceCommand.swift */,
@@ -723,6 +743,7 @@
 				25F82CB31C36B958F0F583EC /* App */,
 				F4B6B8B65CC65D8E84FA3C40 /* ChargingBudget.swift */,
 				C1A42FB182A4519BD0CEAC78 /* ChargingBudgetNotifier.swift */,
+				C1A2B3C4D5E6071829304162 /* ClimateNotifier.swift */,
 				79B182570EB477C22BC30E83 /* ExperienceExport.swift */,
 				85040453788C961DCF9A0558 /* ShareSheet.swift */,
 				B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */,
@@ -790,6 +811,8 @@
 				5D4E8A7B1C2F3D4E5F6A7B8C /* CloudSnapshotStore.swift */,
 				8A7B1C2D3E4F5A6B7C8D9E0F /* KeyValueStore.swift */,
 				2A3B4C5D6E7F8A9B0C1D2E3F /* ProximityCycleGuard.swift */,
+				BD993A7DE842440B9DD71B3C /* ProximityCycleGuardStore.swift */,
+				7A2C4E6B8D0F1A2B3C4D5E6F /* ProximitySessionSplitPolicy.swift */,
 				5A6B7C8D9E0F1A2B3C4D5E6F /* ProximityLatencyMeter.swift */,
 				6D9E0F1A2B3C4D5E6F0A1B2C /* BleRestorePlan.swift */,
 				A0B1C2D3E4F5061728394A5B /* VehicleCommandStatus.swift */,
@@ -850,13 +873,13 @@
 				B718913E29D596CBA9D1502F /* Sources */,
 				1A6B7E0B17D4BC36AAA4747A /* Frameworks */,
 				542F16E11EE1715A06DE760F /* Resources */,
-				1BAFBC24B63F0B9A5D47C502 /* Embed Watch Content */,
-				04C60C1477D647F86B40F2ED /* Embed App Extensions */,
+				04C60C1477D647F86B40F2ED /* Embed Foundation Extensions */,
+				D2E3F4A5B6C708192A3B4C5D /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				8F028854DD82D9EDE3802F6A /* PBXTargetDependency */,
+				B8D4F02C5E3A7192B6C7D8E9 /* PBXTargetDependency */,
 				F228EEE30917DC8212BE0046 /* PBXTargetDependency */,
 			);
 			name = Toqdas;
@@ -899,8 +922,6 @@
 				83E8280930B100E600531D5C /* ToqdasTests */,
 			);
 			name = ToqdasTests;
-			packageProductDependencies = (
-			);
 			productName = ToqdasTests;
 			productReference = 83E8280830B100E600531D5C /* ToqdasTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -964,11 +985,11 @@
 		61A0D0F4C66BB5A92FE3675B /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
+				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 2720;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					0518DA72115DA8E8C7707B3D = {
-						DevelopmentTeam = 2QAL5894CY;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
 							com.apple.ApplicationGroups.iOS = {
@@ -985,7 +1006,6 @@
 						TestTargetID = 0518DA72115DA8E8C7707B3D;
 					};
 					AD9E3AEBC1EBF8BDFE6BDB8F = {
-						DevelopmentTeam = 2QAL5894CY;
 						ProvisioningStyle = Automatic;
 					};
 					C0A1B2C3D4E5061728394A03 = {
@@ -1047,6 +1067,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				662C1493B0896EA61D7E6D04 /* Assets.xcassets in Resources */,
+				BD7F9B3A5C6E8A0B1C2D3E4F /* vehicle-colors in Resources */,
 				38F478E51897E636420DB1AD /* Localizable.xcstrings in Resources */,
 				5D3F76BDCC194522EBAD176A /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -1134,7 +1155,7 @@
 				E7F8091A2B3C4D5E6F7081B2 /* ChargingSessionTracker.swift in Sources */,
 				A2B3C4D5E6F708192021B2 /* NoticeThrottle.swift in Sources */,
 				4FBCCB8EB4D6B9AE4F5EC73E /* ProtocolModels.swift in Sources */,
-				21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */, 
+				21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */,
 				5CD83876C4AF566D7FDFF887 /* ProximityAutomation.swift in Sources */,
 				F0370C47E8BC908E55A8CD79 /* VoiceIntent.swift in Sources */,
 				C614A7D049EC7F0F9A9AB2D7 /* BluetoothDiscovery.swift in Sources */,
@@ -1152,8 +1173,8 @@
 				8395345B30A6507700C9AE4B /* WatchSnapshotThrottle.swift in Sources */,
 				8395345C30A6507700C9AE4B /* VisualTone.swift in Sources */,
 				0458E095B333ACDFBC5ED61F /* ToqdasWatchApp.swift in Sources */,
+				C1A2B3C4D5E6071829304151 /* ToqdasWatchFaceView.swift in Sources */,
 				9C0D1E2F3A4B5C6D7E8F9A0B /* AuxiliaryBatteryPolicy.swift in Sources */,
-				091D4C4330EAF0B4686D85AB /* VisualTone.swift in Sources */,
 				E01F02A03B04C05D06A70802 /* NotificationPoster.swift in Sources */,
 				4317E884109146BF8BB94813 /* VoiceCommand.swift in Sources */,
 				2BC29DA791506A09A071A7BB /* VoiceCommandParser.swift in Sources */,
@@ -1195,7 +1216,10 @@
 				7F8A9B0C1D2E3F4A5B6C7D8E /* StorageKeys.swift in Sources */,
 				0D1E2F3A4B5C6D7E8F9A0B1C /* DashboardHeader.swift in Sources */,
 				1E2F3A4B5C6D7E8F9A0B1C2D /* VehicleVisualCard.swift in Sources */,
-				038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */, 
+				038EFA526A364509A19BC829 /* VehiclePhotoCard.swift in Sources */,
+				7F3B5D9C1E2A4B6C8D0E2F31 /* VehicleAppearance.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* ParkReminderPolicy.swift in Sources */,
+				9B5D7F1E3A4C6D8E0F2A3B4C /* VehicleRenderAsset.swift in Sources */,
 				2F3A4B5C6D7E8F9A0B1C2D3E /* QuickActionButton.swift in Sources */,
 				3A4B5C6D7E8F9A0B1C2D3E4F /* PremiumControlsSection.swift in Sources */,
 				4B5C6D7E8F9A0B1C2D3E4F5A /* ClimateCard.swift in Sources */,
@@ -1207,11 +1231,11 @@
 				204E8BAA0F4896339DCED951 /* CommandView.swift in Sources */,
 				A698B0565F64FB462C00F9EF /* DashboardTheme.swift in Sources */,
 				9422B7EDFA3FC3FD65E4472C /* DashboardView.swift in Sources */,
-				21E839024C1944AD9B59BEE0 /* VehiclePhotoStore.swift in Sources */,
+				83A44EA130B77AE0009CC7BA /* VehiclePhotoStore.swift in Sources */,
 				ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */,
 				A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */,
 				F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */,
-				7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */,  
+				7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */,
 				4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */,
 				ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */,
 				2A5CDF6624344256A2BC9A23 /* DashboardView+Bluetooth.swift in Sources */,
@@ -1219,10 +1243,9 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
-				4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */, 
+				4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */,
 				8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */,
 				0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */,
-				76BB05F5B38542329F951D4C /* DashboardView+Proximity.swift in Sources */,
 				A062ABF4EB2E6AF301B46D0C /* DriveExperienceView.swift in Sources */,
 				404ABC4D3DD42DABB1BE60AC /* LockConfirmationSound.swift in Sources */,
 				4A7B9C0D1E2F33445566778A /* QuickStartView.swift in Sources */,
@@ -1308,6 +1331,7 @@
 				C23920B6B06B730C7550F679 /* Core/EnergyPricing.swift in Sources */,
 				A5CDF76839DDCD594CF8BD6E /* ChargingBudget.swift in Sources */,
 				2BF1CD9C45EF795C8AECF7E4 /* ChargingBudgetNotifier.swift in Sources */,
+				C1A2B3C4D5E6071829304161 /* ClimateNotifier.swift in Sources */,
 				9D1008E50FEF7644DB889AD8 /* ExperienceExport.swift in Sources */,
 				02285C5AD352AD6649DAF2D7 /* ShareSheet.swift in Sources */,
 				EAA0C16D8CE47F8D226A1670 /* ReadOnlyIntents.swift in Sources */,
@@ -1325,6 +1349,8 @@
 				6E5F9B8C2D3A4E5F6A7B8C9D /* CloudSnapshotStore.swift in Sources */,
 				9B8C2D3E4F5A6B7C8D9E0F1A /* KeyValueStore.swift in Sources */,
 				4C5D6E7F8A9B0C1D2E3F0A1B /* ProximityCycleGuard.swift in Sources */,
+				8457DD75C0114052A1CD22DB /* ProximityCycleGuardStore.swift in Sources */,
+				8B3D5F7A9C1E2B3C4D5E6F70 /* ProximitySessionSplitPolicy.swift in Sources */,
 				7C8D9E0F1A2B3C4D5E6F0A1B /* ProximityLatencyMeter.swift in Sources */,
 				D3E4F5061728394A5B0C1D2E /* VehicleCommandStatus.swift in Sources */,
 				E4F5061728394A5B0C1D2E3F /* ProximityAutoCalibrationSuggester.swift in Sources */,
@@ -1363,11 +1389,11 @@
 			target = 0518DA72115DA8E8C7707B3D /* Toqdas */;
 			targetProxy = 83E8280C30B100E600531D5C /* PBXContainerItemProxy */;
 		};
-		8F028854DD82D9EDE3802F6A /* PBXTargetDependency */ = {
+		B8D4F02C5E3A7192B6C7D8E9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = ToqdasWatch;
 			target = AD9E3AEBC1EBF8BDFE6BDB8F /* ToqdasWatch */;
-			targetProxy = 89C1C04C117C1C922E0B62E8 /* PBXContainerItemProxy */;
+			targetProxy = A7C3E91B4D2F6081A5B6C7D8 /* PBXContainerItemProxy */;
 		};
 		BAECC3B20DEE4D8741A9C990 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1394,6 +1420,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -1424,7 +1451,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -1445,6 +1474,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -1471,7 +1501,7 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				VALIDATE_PRODUCT = YES;
-				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+				WATCHOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_WATCHOS_DEPLOYMENT_TARGET)";
 			};
 			name = Release;
 		};
@@ -1494,7 +1524,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+				WATCHOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_WATCHOS_DEPLOYMENT_TARGET)";
 			};
 			name = Debug;
 		};
@@ -1503,9 +1533,8 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1527,17 +1556,17 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = URAL.ToqdasTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -1556,17 +1585,17 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = URAL.ToqdasTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -1585,16 +1614,16 @@
 				CODE_SIGN_ENTITLEMENTS = Widget/ToqdasWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.toqdas.ios.dev.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
@@ -1606,9 +1635,8 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1634,7 +1662,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1643,6 +1671,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.toqdas.ios.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -1657,16 +1687,16 @@
 				CODE_SIGN_ENTITLEMENTS = Widget/ToqdasWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Widget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.toqdas.ios.dev.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1679,7 +1709,6 @@
 				CODE_SIGN_ENTITLEMENTS = Watch/Widget/ToqdasWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Watch/Widget/Info.plist;
@@ -1689,7 +1718,7 @@
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 6.0;
-				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+				WATCHOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_WATCHOS_DEPLOYMENT_TARGET)";
 			};
 			name = Debug;
 		};
@@ -1700,7 +1729,6 @@
 				CODE_SIGN_ENTITLEMENTS = Watch/Widget/ToqdasWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Watch/Widget/Info.plist;
@@ -1711,7 +1739,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
-				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+				WATCHOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_WATCHOS_DEPLOYMENT_TARGET)";
 			};
 			name = Release;
 		};
@@ -1719,6 +1747,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -1749,7 +1778,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 2QAL5894CY;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -1763,6 +1794,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
@@ -1782,7 +1814,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1791,6 +1823,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.toqdas.ios.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;

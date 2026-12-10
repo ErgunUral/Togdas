@@ -38,35 +38,35 @@ struct BLESetupGuideSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                ToggTheme.background.ignoresSafeArea()
+                DSColor.background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Text("ADIM \(step.number) / \(BLESetupGuideStep.all.count)")
-                            .font(.system(size: 11, weight: .bold, design: .monospaced))
-                            .foregroundStyle(ToggTheme.teal)
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.accent)
+                            .tracking(1.2)
                         Spacer()
-                        Image(systemName: "dot.radiowaves.left.and.right")
-                            .foregroundStyle(ble.state.isReady ? ToggTheme.green : ToggTheme.teal)
+                        StatusPill(status: ble.state.isReady ? .fresh : .waiting, detail: ble.state.isReady ? "Hazır" : "Bekleniyor")
                     }
 
                     Text(step.title)
-                        .font(ToggTheme.text(.title, weight: .bold))
+                        .font(.system(size: 30, weight: .black))
                         .foregroundStyle(.white)
                     Text(step.narration)
                         .font(ToggTheme.text(.lead))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 8) {
-                        Circle().fill(ble.state.isReady ? ToggTheme.green : ToggTheme.orange)
+                        Circle().fill(ble.state.isReady ? DSColor.positive : DSColor.warning)
                             .frame(width: 8, height: 8)
                         Text(liveStatus)
                             .font(ToggTheme.text(.caption, weight: .semibold))
-                            .foregroundStyle(ble.state.isReady ? ToggTheme.green : ToggTheme.orange)
+                            .foregroundStyle(ble.state.isReady ? DSColor.positive : DSColor.warning)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(ToggTheme.surfaceVariant))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
 
                     Button {
                         speaker.speak(step.narration)
@@ -75,7 +75,7 @@ struct BLESetupGuideSheet: View {
                             .font(ToggTheme.text(.body, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(ToggTheme.teal))
+                            .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.accent))
                     }
                     .buttonStyle(.plain)
 
@@ -92,14 +92,14 @@ struct BLESetupGuideSheet: View {
                             speaker.speak(BLESetupGuideStep.all[nextIndex].narration)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(ToggTheme.teal)
+                        .tint(DSColor.accent)
                     }
                     .font(ToggTheme.text(.caption, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .trailing)
 
                     Text("Ses cihazda üretilir. Mikrofon açılmaz; ses kaydı veya transkript gönderilmez.")
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(ToggTheme.muted)
+                        .foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: 0)

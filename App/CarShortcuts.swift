@@ -75,5 +75,9 @@ struct ToqdasShortcuts: AppShortcutsProvider {
                     phrases: ["\(.applicationName) bu ay şarj harcamam",
                               "\(.applicationName) şarj bütçem"],
                     shortTitle: "Şarj harcaması", systemImageName: "bolt.car.fill")
+        AppShortcut(intent: LastCommandIntent(),
+                    phrases: ["\(.applicationName) son komut",
+                              "\(.applicationName) son komut sonucu"],
+                    shortTitle: "Son komut", systemImageName: "clock.arrow.circlepath")
     }
 }

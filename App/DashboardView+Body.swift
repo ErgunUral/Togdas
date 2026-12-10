@@ -8,8 +8,30 @@ extension DashboardView {
     var vehicleTab: some View {
         VStack(spacing: blockSpacing) {
             bleSecurityBanner
-            statusHero
-            vehiclePhotoCard
+            // Kokpit paneli: üst şerit (durum) + büyük gösterge + araç görseli
+            VStack(spacing: DSSpace.md) {
+                statusHero
+                HStack(alignment: .top, spacing: DSSpace.md) {
+                    vehiclePhotoCard
+                    VStack(spacing: DSSpace.sm) {
+                        GaugeRing(
+                            title: "Batarya",
+                            valueText: battery.map { "%\($0)" } ?? "—",
+                            progress: battery.map { Double($0) / 100.0 },
+                            tint: batteryColor,
+                            subtitle: range.map { "\($0) km" } ?? "menzil —"
+                        )
+                        GaugeRing(
+                            title: "12 V",
+                            valueText: auxiliaryValueText,
+                            progress: vm.telemetry?.auxiliaryBatteryPercent.map { $0 / 100.0 },
+                            tint: auxiliaryTint,
+                            subtitle: nil
+                        )
+                    }
+                    .frame(width: 124)
+                }
+            }
             prioritiesSection
             quickActions
             lastCommandCard
@@ -30,11 +52,17 @@ extension DashboardView {
     var vehiclePhotoCard: some View {
         VehiclePhotoCard(
             image: vehiclePhoto,
+            appearanceImage: vehicleRenderImage,
+            appearanceCaption: vehicleAppearance?.caption,
+            plate: vehicle.plate,
             isBusy: vehiclePhotoBusy,
             onPick: handleVehiclePhotoPick,
             onRemove: removeVehiclePhoto
         )
-        .task(id: vehicle.vin) { loadVehiclePhoto() }
+        .task(id: vehicle.vin) {
+            loadVehiclePhoto()
+            loadVehicleAppearance()
+        }
     }
 
     // MARK: - Durum şeridi
@@ -117,9 +145,9 @@ extension DashboardView {
 
     var auxiliaryTint: Color {
         guard let assessment = AuxiliaryBatteryPolicy.assess(vm.telemetry?.auxiliaryBatteryPercent) else {
-            return vm.telemetry?.auxiliaryBatteryPercent == nil ? ToggTheme.muted : ToggTheme.green
+            return vm.telemetry?.auxiliaryBatteryPercent == nil ? DSColor.muted : DSColor.positive
         }
-        return assessment.severity == .critical ? ToggTheme.red : ToggTheme.orange
+        return assessment.severity == .critical ? DSColor.negative : DSColor.warning
     }
 
     var statusHero: some View {
@@ -337,7 +365,8 @@ extension DashboardView {
             busy: climate.isBusy,
             note: climate.note,
             onToggle: { Task { await climate.toggle() } },
-            onApplyTemperature: { Task { await climate.applyTemperature() } }
+            onApplyTemperature: { Task { await climate.applyTemperature() } },
+            lastTemperature: climateSettings.lastTargetTemperature(vin: vehicle.vin)
         )
     }
 
@@ -446,16 +475,16 @@ extension DashboardView {
         Button { showExperience = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "chart.bar.xaxis")
-                    .font(ToggTheme.text(.lead)).foregroundStyle(ToggTheme.teal)
+                    .font(ToggTheme.text(.lead)).foregroundStyle(DSColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Seyahatname")
                         .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(.white)
                     Text("Yolculuk, şarj ve karşılaştırma kayıtları")
-                        .font(ToggTheme.text(.micro)).foregroundStyle(ToggTheme.muted)
+                        .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(ToggTheme.muted)
+                    .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(DSColor.muted)
                     .accessibilityHidden(true)
             }
             .padding(14)
@@ -578,6 +607,105 @@ extension DashboardView {
     var accountTab: some View {
         NavigationStack {
             AccountCenterView(api: model.api)
+            watchSyncStatusCard
+            parkReminderCard
+            deviceDiagnosticsCard
+        }
+    }
+
+    var deviceDiagnosticsCard: some View {
+        let events = BLEDiagnosticStore.load()
+        let recentEvents = events.suffix(5)
+        return VStack(alignment: .leading, spacing: 6) {
+            Label("Cihaz içi tanı özeti", systemImage: "stethoscope")
+                .font(ToggTheme.text(.caption, weight: .semibold))
+                .foregroundStyle(.white)
+            if recentEvents.isEmpty {
+                Text("Tanı kaydı yok. BLE bağlantısı kurulduğunda kayıtlar burada görünür.")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+            } else {
+                ForEach(recentEvents, id: \.id) { event in
+                    Text(event.message)
+                        .font(ToggTheme.text(.micro))
+                        .foregroundStyle(DSColor.muted)
+                        .lineLimit(2)
+                }
+            }
+            Text("Tam tanı raporu CommandView'dan paylaşılabilir.")
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
+        }
+        .padding(12)
+        .dsCard()
+    }
+
+    var parkReminderCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Park hatırlatıcısı", systemImage: "parkingsign.circle")
+                .font(ToggTheme.text(.caption, weight: .semibold))
+                .foregroundStyle(.white)
+            Toggle("Park halinde bildirim", isOn: $model.parkReminderEnabled)
+                .font(ToggTheme.text(.caption, weight: .medium))
+                .tint(DSColor.accent)
+            if model.parkReminderEnabled {
+                Picker("Süre", selection: $model.parkReminderHours) {
+                    ForEach(ParkReminderPolicy.allowedHours, id: \.self) { hours in
+                        Text("\(hours) saat").tag(hours)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(DSColor.accent)
+                Text("Araç kilitli, şarj yok ve standby'da \(model.parkReminderHours) saat sonra bildirim gönderilir. 12 V akü ve şarj durumunu kontrol etmenizi hatırlatır.")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .dsCard()
+    }
+
+    var watchSyncStatusCard: some View {
+        let details = UserDefaults.standard.dictionary(forKey: "toqdas.watch.sync.v1")
+        let outcome = details?["outcome"] as? String ?? "bilinmiyor"
+        let installed = details?["installed"] as? Bool ?? false
+        let paired = details?["paired"] as? Bool ?? false
+        let reachable = details?["reachable"] as? Bool ?? false
+        let hasSnapshot = details?["hasSnapshot"] as? Bool ?? false
+        let stamp = details?["at"] as? Double
+        let dateText: String = stamp.map { Date(timeIntervalSince1970: $0).formatted(date: .abbreviated, time: .shortened) } ?? "—"
+        return VStack(alignment: .leading, spacing: 6) {
+            Label("Saat eşitleme durumu", systemImage: "applewatch")
+                .font(ToggTheme.text(.caption, weight: .semibold))
+                .foregroundStyle(.white)
+            HStack(spacing: 8) {
+                statusDot(installed, label: "Kurulu", positive: installed)
+                statusDot(paired, label: "Eşleşmiş", positive: paired)
+                statusDot(reachable, label: "Erişilebilir", positive: reachable)
+                statusDot(hasSnapshot, label: "Snapshot", positive: hasSnapshot)
+            }
+            Text("Son outcome: \(outcome) · \(dateText)")
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(DSColor.muted)
+            if !installed {
+                Text("Saat uygulaması saate kurulu değil. Saatte Toqdas'ı açın.")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.warning)
+            }
+        }
+        .padding(12)
+        .dsCard()
+    }
+
+    private func statusDot(_ value: Bool, label: String, positive: Bool) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(value ? DSColor.positive : DSColor.muted)
+                .frame(width: 6, height: 6)
+            Text(label)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(value ? .white : DSColor.muted)
         }
     }
 
@@ -595,19 +723,97 @@ extension DashboardView {
         )
     }
 }
-import SwiftUI
 
 extension DashboardView {
 
     @ViewBuilder
     var bodySheets: some View {
         bodyCore
+            .confirmationDialog(
+                "Yakınlık otomasyonu açılsın mı?",
+                isPresented: $showProximityConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Etkinleştir", role: .destructive) { _ = setProximityEnabled(true) }
+                Button("Vazgeç", role: .cancel) { }
+            } message: {
+                Text("Uygulama ekrandayken yeni yaklaşma algılanırsa kilit açılır. Uzaklaşınca, tüm kapılar kapalı ve araç beklemedeyse kilitleme komutu gönderilir; kilit onaylanınca camlar da kapatılmaya çalışılır. Cam konumu telemetride yok, bu yüzden sonuç doğrulanamaz. Arka planda araç komutu gönderilmez.")
+            }
+            .sheet(isPresented: $showVoice) {
+                VoiceSheet(voice: voice) { text in
+                    handleVoiceUtterance(text)
+                }
+            }
+            .sheet(isPresented: $showBLESetupGuide) {
+                BLESetupGuideSheet(ble: ble)
+            }
+            .sheet(isPresented: $showKeyDiscovery) {
+                KeyDiscoveryView(ble: ble, vin: vehicle.vin)
+            }
+            .sheet(isPresented: $showProximityGuide) {
+                ProximityCalibrationSheet(
+                    vin: vehicle.vin,
+                    currentRSSI: ble.rssi,
+                    rssiAge: ble.rssiUpdatedAt.map { Date().timeIntervalSince($0) },
+                    bleReady: ble.state.isReady,
+                    nearSample: proximity.nearSample,
+                    farSample: proximity.farSample,
+                    calibrationValid: proximityCalibration?.isValid == true,
+                    profile: proximity.profile,
+                    onCaptureNear: { captureProximitySample(isNear: true) },
+                    onCaptureFar: { captureProximitySample(isNear: false) },
+                    onReset: resetProximityCalibration
+                )
+            }
+            .sheet(isPresented: $showScenarioGuide, onDismiss: { scenarioGuideSection = nil }) {
+                ScenarioGuideSheet(
+                    initialSection: scenarioGuideSection,
+                    live: ScenarioLiveStatus(
+                        bleReady: ble.state.isReady,
+                        automationEnabled: proximity.enabled,
+                        calibrationValid: proximityCalibration?.isValid,
+                        telemetryFresh: vm.updatedAt.map { Date().timeIntervalSince($0) < 300 }
+                    )
+                )
+            }
+            .sheet(isPresented: $showOnboarding) {
+                FirstRunSheet()
+                    .onDisappear { onboardingSeen = true }
+            }
+            .sheet(isPresented: $showDesignPreview) {
+                DesignPreviewView()
+            }
+            .sheet(isPresented: $showQuickStart) {
+                QuickStartView()
+                    .environmentObject(ble)
+            }
+            .sheet(isPresented: $showCommands) {
+                NavigationStack {
+                    CommandView(vehicle: vehicle, api: model.api, linkStatus: model.linkStatus)
+                        .environmentObject(ble)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Kapat") { showCommands = false }
+                            }
+                        }
+                }
+            }
+            .sheet(isPresented: $showDiscovery) {
+                NavigationStack {
+                    DiscoveryView()
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Kapat") { showDiscovery = false }
+                            }
+                        }
+                }
+            }
     }
 
     @ViewBuilder
     var bodyCore: some View {
         ZStack {
-            ToggTheme.background.ignoresSafeArea()
+            DSColor.background.ignoresSafeArea()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
@@ -629,7 +835,7 @@ extension DashboardView {
                     } else if let error {
                         Text(error)
                             .font(.footnote)
-                            .foregroundStyle(ToggTheme.pink)
+                            .foregroundStyle(DSColor.negative)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
@@ -690,6 +896,16 @@ extension DashboardView {
         .onReceive(ble.$state) { state in
             print("[BLE] state -> \(state.description)")
             handleBLEState(state)
+        }
+        .onReceive(ble.$telemetry) { telemetry in
+            // Taze imzalı durum, bekleyen yaklaşmayı karara bağlar.
+            // @Published yayını atamadan önce gelir; komut kapısı
+            // `ble.telemetry`'yi okuduğundan değerlendirme atamadan sonraya
+            // (bir sonraki ana döngü turuna) ertelenir.
+            guard telemetry != nil else { return }
+            DispatchQueue.main.async {
+                proximity.evaluatePendingApproach()
+            }
         }
         .onReceive(ble.$rssi) { value in
             guard let value else { return }

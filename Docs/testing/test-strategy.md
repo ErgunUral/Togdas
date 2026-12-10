@@ -1,122 +1,108 @@
 # Toqdas iOS — Test Strategy
 
-**Proje:** ToqdasIOS
-**Tarih:** 21.11.2026
-**Kaynak:** `Docs/architecture/testing-strategy.md` + `specs/feature-plan.md` + `specs/traceability.md`
+**Proje:** ToqdasIOS  
+**Tarih:** 23.11.2026  
+**Kaynaklar:** `specs/feature-plan.md`, `specs/traceability.md`, `docs/architecture/`, `Package.swift`, `Toqdas.xcodeproj`
 
----
+## 1. Kapsam
 
-## 1. Test piramidi (mevcut)
+Tüm modüller: BLE/transport, komut politikaları, proximity, klima, şarj, telemetri, anahtar/sertifika, bildirim, store/persistence, dashboard ViewModel/öncelik, araç görseli (F-VEH-05), watch/widget, UI smoke/erişilebilirlik.
 
-```
-         ┌───────────┐
-         │  E2E/UI   │  14 XCUITest (smoke)
-         ├───────────┤
-         │ Integration│  0 (hedef: 20+)
-         ├───────────┤
-         │  Unit     │  654 (Core SPM)
-         └───────────┘
-```
+## 2. Test Piramidi (güncel)
 
-### Hedef oran
-- Birim test: %70 (Core policy/store/model)
-- Entegrasyon: %20 (BLE handshake, API mock)
-- UI/E2E: %10 (smoke, kritik akışlar)
+| Seviye | Araç | Durum | Not |
+|---|---:|---|---|
+| Unit (SPM/Core) | XCTest, `swift test --no-parallel` | 660/0 geçiyor | `Tests/`, 84 dosya |
+| Integration (mock/protocol) | XCTest + URLProtocol/mock/fixture | Kısmi | Ağ/BLE mockları hedef; tam kapsam doğrulanmadı |
+| UI (XCUITest) | Xcode `ToqdasUITests` | 12 dosya mevcut, bu turda çalıştırılmadı | Simulator/Xcode koşumuna bağlı |
+| Xcode Unit (ToqdasTests) | XCTest | 16/16 geçmiş baz (önceki tur), bu turda tekrar çalıştırılmadı | Hedef üyelikleri doğrulanmalı |
 
----
+## 3. Risk Bazlı Öncelik
 
-## 2. Test seviyeleri
+| Risk | Alan | Seviye | Öncelik |
+|---|---|---|---|
+| P0 | Kilit/cam/komut kapısı, taze imzalı telemetri | Unit+UI | Kritik |
+| P0 | BLE bağlanma/handshake/restore | Unit+Integration | Kritik |
+| P0 | Anahtar/sertifika/paylaşım | Unit+Integration | Kritik |
+| P1 | Proximity eşik/cooldown/reverify | Unit | Yüksek |
+| P1 | F-VEH-05 yerel fotoğraf store (VIN izolasyonu, PII yok) | Unit | Yüksek |
+| P1 | Dashboard/Climate/Proximity ViewModel state | Unit | Yüksek |
+| P2 | Widget/watch snapshot/store | Unit | Orta |
+| P2 | Erişilebilirlik/Dark Mode/Dynamic Type | UI | Orta |
 
-### Unit Tests (Core SPM)
-- **Kapsam:** Policy'ler, Store'lar, Modeller, Use Case'ler, Validation, State Machine
-- **Çerçeve:** XCTest (SPM) + Swift Testing (Xcode 16+)
-- **Durum:** 654 test, yeşil
-- **Hedef:** 700+ (edge case + yeni policy'ler)
+## 4. Test Tasarım Teknikleri
 
-### Integration Tests
-- **Kapsam:** API client (mock HTTP), BLE handshake (simülasyon), GarageModel refresh, Cloud sync
-- **Çerçeve:** XCTest + URLProtocol mock
-- **Durum:** 0 (eksik — yüksek öncelik)
-- **Hedef:** 20+ test
+- **Equivalence Partitioning**: geçerli/geçersiz VIN, boş veri, izin durumları.
+- **Boundary Value Analysis**: RSSI eşikleri, 15 sn telemetri tazeliği, 45 sn bayatlık, 1600px fotoğraf limiti.
+- **Decision Table**: READY × taze telemetri × cooldown × lock state.
+- **State Transition**: BLE phase, proximity gate, command receipt phase.
+- **Error Guessing**: eksik fotoğraf, bozuk veri, UserDefaults suite izolasyonu, watchOS renderer yokluğu.
+- **Risk-Based**: güvenlik/komut akışları önce.
 
-### UI Tests (XCUITest)
-- **Kapsam:** Smoke, kritik akışlar, erişilebilirlik
-- **Çerçeve:** XCUITest
-- **Durum:** 14 test
-- **Hedef:** 20+ (proximity, komut akışları)
+## 5. İzolasyon Kuralları
 
-### Smoke / Regression
-- **Smoke:** Uygulama açılıyor, login ekranı, dashboard yükleniyor
-- **Regression:** Mevcut feature işlevleri, negatif testler, navigation
+- `UserDefaults(suiteName: UUID().uuidString)` ve `defer` ile temizleme.
+- Geçici dosya dizini (`FileManager.temporaryDirectory`) ile store testleri.
+- `Date`/clock parametreleştirme; gerçek saat bağımlılığı yok.
+- Mock/protocol ile ağ/BLE ayrımı; gerçek backend/üretim verisi yok.
+- PII/VIN loglanmaz; test fixture’ları sentetik.
 
----
-
-## 3. Test izolasyonu stratejisi
-
-| Kaynak | İzolasyon yöntemi |
-|---|---|
-| UserDefaults | `UserDefaults(suiteName: UUID)` |
-| NotificationCenter | Özel `NotificationCenter()` instance |
-| Date | `now: Date = Date()` parametresi |
-| BLE/Network | Protocol tabanlı mock |
-
----
-
-## 4. ISTQB test tasarım teknikleri
-
-- **Equivalence Partitioning:** Geçerli/geçersiz giriş sınıfları (ör. VIN formatı)
-- **Boundary Value Analysis:** RSSI eşikleri (−73, −87), telemetry yaş (15 sn)
-- **Decision Table:** Komut kapısı (READY × taze telemetri × kilit durumu)
-- **State Transition:** ProximityGate (unknown → near → far), BlePhase
-- **Error Guessing:** Zayıf sinyal, bağlantı kopması, eksik telemetri
-- **Risk-Based:** Güvenlik kritik (kilit, anahtar paylaşımı) öncelikli
-
----
-
-## 5. Test veri üretimi
-
-- **Factory pattern:** `TestData.user()`, `TestData.telemetry()`
-- **Fixture dosyaları:** `Tests/Fixtures/` (JSON response'lar)
-- **Mock servisler:** `MockAPIClient`, `MockBLEService` (DIContainer'da)
-- **Gerçek veri kullanılmaz:** Test verileri sentetik
-
----
-
-## 6. Flaky test yönetimi
-
-- **Kök neden tespit edildi:** `JSONEncoder` anahtar sırası non-deterministik → ham bayt karşılaştırması flaky.
-- **Düzeltme:** Çözülmüş değer karşılaştırması (`load() == status`).
-- **İzleme:** 10 ardışık koşu, 0 hata.
-- **Genel kural:** `Date`/`JSONEncoder` ile ilgili karşılaştırmalarda değer bazlı karşılaştırma kullan.
-
----
-
-## 7. CI/CD entegrasyonu
+## 6. Çalıştırma Komutları
 
 ```bash
-# Birim test
+# SPM/Core
 swift test --no-parallel
+swift test --filter VehiclePhotoStoreTests --no-parallel
 
-# UI test
+# Xcode unit (varsa hedef/scheme doğrula)
 xcodebuild test -project Toqdas.xcodeproj -scheme Toqdas \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
-  -derivedDataPath build \
-  -only-testing:ToqdasUITests
+  -destination 'platform=iOS Simulator,id=74A815FB-9E0D-4259-ADDC-49DF02AF950C' \
+  -derivedDataPath build-sim \
+  -only-testing:ToqdasTests
 
-# Coverage
-xcodebuild test ... -enableCodeCoverage YES
+# UI smoke (varsa)
+xcodebuild test -project Toqdas.xcodeproj -scheme Toqdas \
+  -destination 'platform=iOS Simulator,id=74A815FB-9E0D-4259-ADDC-49DF02AF950C' \
+  -derivedDataPath build-sim \
+  -only-testing:ToqdasUITests
 ```
+
+## 7. Kalite Kapıları
+
+- Yeni/etkilenen mantık için unit test.
+- Başarısız test gizlenmez; assertion zayıflatılmaz.
+- Flaky adayları değer bazlı karşılaştırma ve izole fixture ile düzeltilir.
+- Çalıştırılamayan testler "Not Run" olarak raporlanır.
 
 ---
 
-## 8. Kontrol listesi (her PR için)
+## 9. Ürün keşfi test stratejisi (25.11.2026)
 
-- [ ] Yeni kod için test yazıldı
-- [ ] Mevcut testler yeşil (`swift test`)
-- [ ] UI testleri yeşil (etkilenen akışlar)
-- [ ] Coverage düşmedi
-- [ ] Edge case'ler test edildi
-- [ ] Mock/stub kullanılıyor
-- [ ] Test izole (paylaşılan state yok)
-EOF
-echo "written"
+### Yeni özellik testleri
+
+| Özellik | Test Seviyesi | Öncelik |
+|---|---|---|
+| FD-WCH-01 | Unit + UI | P1 |
+| FD-SIRI-01 | Unit | P2 |
+| FD-LA-01 | Manual/UI | P2 (POC) |
+| FD-DIAG-01 | Unit + UI | P2 |
+| IMP-PRX-01 | Unit | P1 |
+| IMP-PRX-02 | UI | P1 |
+| IMP-PRX-03 | Unit | P2 |
+
+### Test edilebilirlik gereksinimleri
+
+- IMP-PRX-01: Guard kalıcılığı birim testi.
+- IMP-PRX-02: UI testi (anahtar kilitli gerekçesi).
+- IMP-PRX-03: UserDefaults okuma/yazma testi.
+- FD-WCH-01: WatchLink sync kaydı okuma testi.
+- FD-SIRI-01: App Intent birim testi.
+- FD-DIAG-01: Tanı özeti birim testi.
+- FD-LA-01: Manuel test (POC).
+
+### Mevcut test durumu
+
+- SPM: 660 test, 0 fail.
+- Xcode ToqdasTests: 16/16 (önceki tur).
+- Xcode ToqdasUITests: bu turda koşulmadı.
+- Watch build: SUCCEEDED.

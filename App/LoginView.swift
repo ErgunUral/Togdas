@@ -1,6 +1,3 @@
-// Giriş ekranı (Togg ID ile giriş)
-// DashboardView'dan ayrıldı (2026-11-12) — yalnız taşıma; davranış değişikliği yok.
-
 import SwiftUI
 
 struct LoginView: View {
@@ -8,55 +5,89 @@ struct LoginView: View {
 
     var body: some View {
         ZStack {
-            ToggTheme.background.ignoresSafeArea()
-            VStack(spacing: 24) {
-                Spacer()
-                VStack(spacing: 10) {
-                    Text("TRUMORE")
-                        .font(.system(size: 40, weight: .black))
-                        .tracking(4)
-                        .foregroundStyle(ToggTheme.teal)
-                    Text("Togg dijital anahtar ve araç kontrolü")
-                        .font(.subheadline).foregroundStyle(ToggTheme.muted)
+            DSColor.background.ignoresSafeArea()
+            LinearGradient(colors: [DSColor.accent.opacity(0.10), .clear, .clear],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: DSSpace.lg) {
+                Spacer(minLength: 30)
+
+                VStack(alignment: .leading, spacing: DSSpace.xs) {
+                    Text("TOQDAS")
+                        .font(ToggTheme.text(.micro, weight: .bold))
+                        .foregroundStyle(DSColor.accent)
+                        .tracking(3)
+
+                    Text("SÜRÜŞ\nKOKPİTİ")
+                        .font(.system(size: 44, weight: .black))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("Araç durumu, şarj ve dijital anahtar. Tek panel.")
+                        .font(ToggTheme.text(.body))
+                        .foregroundStyle(DSColor.muted)
                 }
-                VStack(spacing: 12) {
-                    Image(systemName: "car.side.fill")
-                        .font(.system(size: 70)).foregroundStyle(ToggTheme.teal.opacity(0.8))
-                    Text("Aracınıza bağlanmak için Togg ID ile giriş yapın.")
-                        .font(.footnote).foregroundStyle(ToggTheme.muted)
-                        .multilineTextAlignment(.center)
+
+                HStack(spacing: DSSpace.sm) {
+                    cockpitBadge("Togg ID", icon: "person.badge.key.fill")
+                    cockpitBadge("Doğrulanan veri", icon: "checkmark.shield")
                 }
-                .padding(28)
-                .frame(maxWidth: .infinity)
+
+                VStack(alignment: .leading, spacing: DSSpace.sm) {
+                    HStack {
+                        Text("SİSTEM DURUMU")
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.muted)
+                            .tracking(1.2)
+                        Spacer()
+                        StatusPill(status: .offline, detail: "Oturum yok")
+                    }
+                    Divider().overlay(DSColor.outline.opacity(0.5))
+                    DataRow(label: "Giriş", value: "Gerekli")
+                    DataRow(label: "Komutlar", value: "Onaylı", detail: "Ack = uygulandı değil")
+                    DataRow(label: "Veri", value: "İmzalı telemetri", detail: "Eksik değer —")
+                }
+                .padding(DSSpace.md)
                 .dsCard()
 
-                Button {
-                    Task { await model.login() }
-                } label: {
-                    HStack {
-                        Image(systemName: "person.badge.key.fill")
-                        Text("Togg ID ile giriş yap")
-                            .font(.system(size: 16, weight: .bold))
-                    }
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(ToggTheme.teal))
-                }
-                .buttonStyle(.plain)
-                .disabled(model.busy)
-                .accessibilityIdentifier("login.toggButton")
-
-                if model.busy { ProgressView().tint(ToggTheme.teal) }
                 if let facingError = model.facingError {
                     ErrorBanner(error: facingError,
                                 onRetry: { Task { await model.refresh() } },
                                 onDismiss: { model.facingError = nil })
                 }
+
                 Spacer()
-                Text("Togg ID ve araç bilgileri üretim servislerini kullanır.")
-                    .font(.caption2).foregroundStyle(ToggTheme.muted)
+
+                Button {
+                    Task { await model.login() }
+                } label: {
+                    HStack(spacing: DSSpace.xs) {
+                        if model.busy { ProgressView().tint(.black) } else { Image(systemName: "arrow.right.circle.fill") }
+                        Text(model.busy ? "Bağlanıyor…" : "Togg ID ile giriş yap")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle())
+                .disabled(model.busy)
+                .accessibilityIdentifier("login.toggButton")
+
+                Text("Üretim servisleri kullanılır. Reklam ve izleme yok.")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(24)
+            .padding(DSSpace.lg)
         }
+    }
+
+    private func cockpitBadge(_ title: String, icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Text(title).font(ToggTheme.text(.micro, weight: .semibold))
+        }
+        .foregroundStyle(DSColor.accent)
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(Capsule().fill(DSColor.accentSoft))
+        .overlay(Capsule().stroke(DSColor.accent.opacity(0.25), lineWidth: 1))
     }
 }

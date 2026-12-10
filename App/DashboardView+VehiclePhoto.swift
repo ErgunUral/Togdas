@@ -14,6 +14,42 @@ extension DashboardView {
         }
     }
 
+    /// Kayıtlı model/renk bilgisini ve ona karşılık gelen paket görselini
+    /// yükler. Ağ beklemeden kart doğru görseli gösterir.
+    func loadVehicleAppearance() {
+        let vin = vehicle.vin
+        let saved = VehicleAppearanceStore().load(vin: vin)
+        Task.detached(priority: .utility) {
+            let image = saved?.imageName.flatMap { VehicleRenderAsset.image(named: $0) }
+            await MainActor.run {
+                guard self.vehicle.vin == vin else { return }
+                self.vehicleAppearance = saved
+                self.vehicleRenderImage = image
+            }
+        }
+    }
+
+    /// `VehicleInfo` yanıtından model/renk bilgisini tazeler. Liste boyası ve
+    /// elle seçilen renk korunur; info yalnız boş alanı doldurur.
+    func applyVehicleAppearance(fromVehicleInfo data: Data) {
+        let vin = vehicle.vin
+        guard let info = VehicleAppearance.parse(vehicleInfo: data) else { return }
+        let store = VehicleAppearanceStore()
+        let merged = VehicleAppearance.merging(saved: store.load(vin: vin), info: info)
+        store.save(merged, vin: vin)
+        guard merged != vehicleAppearance else { return }
+        Task.detached(priority: .utility) {
+            let image = merged.imageName.flatMap { VehicleRenderAsset.image(named: $0) }
+            await MainActor.run {
+                guard self.vehicle.vin == vin else { return }
+                self.vehicleAppearance = merged
+                self.vehicleRenderImage = image
+            }
+        }
+    }
+
+
+
     func handleVehiclePhotoPick(_ item: PhotosPickerItem) {
         let vin = vehicle.vin
         vehiclePhotoBusy = true

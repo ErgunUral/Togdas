@@ -1,51 +1,94 @@
-# Playwright Test Planı — EPDK Şarj İstasyonu API Sözleşme Nöbetçisi — 2026-11-12
+# EPDK Şarj İstasyonu API Sözleşme Nöbetçisi — Playwright Test Planı — 2026-12-05 (rev. 3)
+
+> **Rev. 3 (2026-12-05):** İlk manuel koşum yapıldı — **7/7 yeşil**, `Docs/EPDK-schema-snapshot.md`
+> üretildi (17.349 istasyon). E2'nin kesin alan adlarına geçişi bir sonraki kota penceresine bırakıldı;
+> CI job'u henüz yok.
+> **Rev. 2 (2026-12-05):** Koşum kapısı, CI job'u, şema snapshot kabulü ve ölçülebilir başarı
+> ölçütü eklendi. Önceki sürüm: 2026-11-12.
+> Uygulama: `playwright/tests/epdk-contract.spec.ts` · Kapsam: `Docs/Playwright-kapsam.md`.
 
 ## 1. Amaç ve kapsam
 
 **Amaç:** iOS UX'inin veri kaynağı olan EPDK kamu kataloğunu (`https://apigateway.epdk.gov.tr/sarjIstasyonlari`)
-**API sözleşme nöbetçisi** olarak Playwright ile doğrulamak. Bu **web UI planı değildir** —
-canlı keşifte doğrulandı: `apigateway.epdk.gov.tr` UI'siz (GET → 400, kök → 404, portal yok);
+**API sözleşme nöbetçisi** olarak Playwright ile doğrulamak. Bu bir **web UI planı değildir** —
+canlı keşifte doğrulandı: `apigateway.epdk.gov.tr` UI'siz (gövdesiz GET → 400, kök → 404, portal yok);
 UX durumları iOS tarafında (`ChargingStationsView`) yaşar.
 
-**Test edilir:** sözleşme alanları, veri kuralları, koordinat sınırı, katalog boyutu, davranışsal yanıt kodları.
-**Test edilmez:** canlı soket doluluğu/fiyat (katalog bu bilgiyi sağlamaz — repo dokümanı), geocoding (istemci yapmaz),
-konum senaryoları (telefon konumu EPDK'ya gönderilmez — invariant), UI metinleri.
+**Test edilir:** sözleşme alanları, veri kuralları, koordinat sınırı, katalog boyutu, davranışsal yanıt kodları,
+şema snapshot'ının üretilmesi.
+**Test edilmez:** canlı soket doluluğu/fiyat (katalog bu bilgiyi sağlamaz), geocoding (istemci yapmaz),
+konum senaryoları (telefon konumu EPDK'ya gönderilmez — invariant), iOS UI metinleri.
 
 ## 2. Kritik yol senaryoları
 
-| # | Senaryo (tek cümle) | Beklenen sonuç | Not |
+| # | Senaryo (tek cümle) | Beklenen sonuç | Kanıt / not |
 |---|---|---|---|
-| E1 | `GET /sarjIstasyonlari` + `{}` gövdesi (iOS `EPDKHTTPGetBodyTransport` tel paritesi) | 200; `statusCode` ve `numRows` alanları mevcut ve tutarlı | repo dokümanı: API gövdeli GET bekler; iOS Network.framework taşıması — `node:https` ile birebir başlıklar |
-| E2 | Her istasyon kaydında ad/marka/işletmeci/adres/koordinat/soket alanları | Şemaya uyumlu; eksik alan `null`/boş olabilir, **0'a zorlanmaz** | tam alan adları ilk koşumda şema snapshot'ıyla sabitlenecek `[doğrulanmadı]` |
-| E3 | `numRows` değeri | > 0; kamu katalogu boş olamaz → `numRows==0` test **hatasıdır** (bu bir "gerçek 0 meşrudur" durumu değildir) | 0 ≠ bilgi yok kuralının istisna kalemi: burada 0 = bozulma |
-| E4 | Koordinatlar Türkiye sınırları içinde | ~35.8–42.1°N, ~25.6–45.0°E dışında koordinat bozulma sinyalidir | repo invariant'ı |
-| E5 | Yanıt gövde boyutu | 32 MB sınırı altında; ilk gövde ~16 MB | test timeout'u buna göre büyük (≥120 sn) |
-| E6 | `GET /sarjIstasyonlari` | 400 (gövdesiz GET reddi — keşifte kanıtlandı) | UI yok paritesi kanıt görevi |
-| E7 | 429 + `Retry-After` davranışı | **Aktif tetiklenmez** — yalnız gözlemci alan; kota yeme = kabul edilemez | kota saatlik; test frekansı günde 1 / elle tetik |
+| E1 | `GET /sarjIstasyonlari` + `{}` gövdesi (iOS `EPDKHTTPGetBodyTransport` tel paritesi) | 200; `statusCode` ve `numRows` alanları mevcut ve tutarlı | `node:https` ile birebir başlıklar; Playwright GET gövdesi taşımaz |
+| E2 | Her istasyon kaydında ad/marka/işletmeci/adres/koordinat/soket alanları | Şemaya uyumlu; eksik alan `null`/boş olabilir, **0'a zorlanmaz** | Snapshot alındı (2026-12-05, 17.349 kayıt): `sarjIstasyonuAdi`, `adres`, `enlem`, `boylam`, `soketler`. Test hâlâ regex; kesin alan adlarına geçiş bir sonraki koşumda |
+| E3 | `numRows` değeri | > 0; kamu katalogu boş olamaz → `numRows == 0` test **hatasıdır** | 0 = bilgi yok değil, bozulma sinyali |
+| E4 | Koordinatlar Türkiye sınırları içinde | ~35,5–42,5°N, ~25,3–45,0°E dışında koordinat bozulma sinyalidir | Repo invariant'ı; ilk 50 kayıt |
+| E5 | Yanıt gövde boyutu | 32 MB sınırı altında; ilk gövde ~16 MB | Test timeout'u buna göre (180 sn) |
+| E6 | Gövdesiz `GET /sarjIstasyonlari` | 400 (gövdesiz GET reddi — keşifte kanıtlandı) | UI yok paritesi kanıt görevi |
+| E7 | 429 + `Retry-After` davranışı | **Aktif tetiklenmez** — yalnız gözlemci; otomatik retry yok | 429 görülürse zaman + `Retry-After` koşum kaydına yazılır; kotayı yenmek için tekrar denenmez |
 
 ## 3. Veri kuralları (Invariants)
 
 - Konum hiç gönderilmez; test POST gövdesi sabit `{}` — parametreleştirme/koordinat ekleme yok.
-- Test çıktısında VIN/token yok; istasyon adları rastgele örneklemle loglanmaz (yalnız sayım + şema anahtarları).
-- Eksik alan `—`/null meşru; 0'a çevirme **yanıt tarafında olmaz** — test ham alan doğrular, iOS normalizasyonuna karışmaz.
+- Test çıktısında VIN/token yok; istasyon adları/adresleri loglanmaz (yalnız sayım + şema anahtarları).
+- Eksik alan `—`/`null` meşru; 0'a çevirme **yanıt tarafında olmaz** — test ham alanı doğrular, iOS normalizasyonuna karışmaz.
+- Şema snapshot'ı **yalnız alan adları** içerir; hiçbir kayıt değeri, adres, koordinat veya kimlik yazılmaz.
+- 429 bir "yeşil" sonuç değildir: skip edilir, kayda geçer, sonraki kota penceresinde yeniden koşulur.
 
 ## 4. Ortam ve önkoşullar
 
-- Public API, oturumsuz; `page.request` / APIRequestContext ile koşulur (UI navigasyonu yok).
-- **Kota kuralı:** saatlik kota → koşu günde en fazla 1 kez (CI'da gece cron) veya elle tetikleme; paralel koşum yasak.
-- Timeout ≥ 120 sn (16 MB gövde); `maxRedirects` default; TLS proxy notu repo dokümanında `[taşıma farkı]`.
-- Playwright ayarı: `playwright/tests/epdk-contract.spec.ts` (yüzey kökü `playwright/`).
+### 4.1 Koşum kapısı ve sıklık
+- Spec yalnız `EPDK_CONTRACT_RUN=1` ile koşar; env yoksa **tüm spec skip** (kota koruması).
+- **Günde en fazla 1 koşum**; paralel koşum yasak. CI'da gece cron + elle tetikleme (`workflow_dispatch`).
+- 429 gelirse: test skip, **retry yok**; `Retry-After` ve zaman not edilir; sonraki pencere beklenir.
+- Aynı gün hem CI hem elle koşum yapılmaz; koşum kaydı `Docs/Playwright-kapsam.md`'ye işlenir.
+- 2026-12-05: manuel koşum yapıldı (7/7 yeşil); aynı gün ikinci koşum yapılmaz.
+
+### 4.2 Taşıma ve zaman aşımı
+- E1/E6 dışındaki testler E1'in paylaşımlı yanıtını kullanır; istek sayısı koşum başına 2'dir (gövdeli + gövdesiz).
+- Gövdesiz GET: Playwright `request` + `baseURL`; gövdesiz GET 400 beklenir.
+- Gövdeli GET: `node:https`, `Content-Length: 2`, `{}` gövdesi; istek zaman aşımı 120 sn, test zaman aşımı 180 sn.
+- Beklenen gövde ~16 MB; 32 MB üstü başarısızlıktır. Yanıt bellekte tutulur, diske yazılmaz.
+
+### 4.3 CI job'u
+- `.github/workflows/ci.yml` içinde ayrı **`playwright-epdk`** job'u (veya ayrı workflow):
+  - `workflow_dispatch` + cron `30 3 * * *` UTC (mevcut `ui` cron'uyla çakışmadan).
+  - `working-directory: playwright`, `npm ci`, `EPDK_CONTRACT_RUN=1 npx playwright test --project=epdk`.
+  - Artefakt: `playwright/test-results`, varsa `playwright-report`, `Docs/EPDK-schema-snapshot.md`.
+  - Secret gerekmez; yüzey public ve oturumsuz.
+- CI çıkış IP'sinin kota davranışı `[doğrulanmadı]`; 429 gelirse job "yeşil" sayılmaz, uyarı üretir.
+
+### 4.4 Elle koşum
+```bash
+cd playwright
+EPDK_CONTRACT_RUN=1 npx playwright test --project=epdk
+```
+Çıktılar: `Docs/EPDK-schema-snapshot.md` (E2b), `playwright/test-results/`, konsol özeti.
 
 ## 5. Riskler ve bilinmeyenler
 
-- **[doğrulanmadı]** Tam alan adları/şema — ilk koşumda şema snapshot'ı alınana dek E2 gevşek doğrular.
-- **[onay gerekli]** EPDK kota kullanım politikası: günde 1 koşu + iOS uygulaması gerçek kullanımını
-  aynı kota havuzuna basar mı? (aynı ağdan ayrı paylaşımlıdır — repo dokümanı §Sınırlar)
-- **[doğrulanmadı]** 16 MB gövde + saatlik kota kombinasyonunda CI kaynak maliyeti.
-- EPDK şema değişikliği iOS `EPDKCatalogTests` paritesini kırabilir → nöbetçi + Swift test birlikte bakılır.
+- **[takip]** Şema snapshot'ı alındı (2026-12-05); E2 hâlâ regex ile gevşek doğruluyor — kesin alan adlarına geçiş bekliyor.
+- **[onay gerekli]** EPDK kota politikası: CI ve iOS uygulaması aynı kota havuzunu paylaşır mı?
+- **[doğrulanmadı]** GitHub Actions çıkış IP'sinin 429/rate-limit davranışı; CI'da yeşil koşum garanti değil.
+- **[doğrulanmadı]** 16 MB gövde + 180 sn timeout'un CI kaynak maliyeti.
+- **Şema drift'i:** EPDK alan adı değişirse E2 ve iOS `EPDKCatalogTests` birlikte kırılır; snapshot diff'i erken sinyal verir.
+- **Snapshot commit edilmezse** plan tamamlanmaz; E2 kesinleştirmesi yapılamaz.
+- **429 skip'i yeşil saymak** yanlış güven verir; başarı ölçütü ayrıca kontrol eder.
 
 ## 6. Başarı ölçütü
 
-- E1–E6 koşulur ve yeşil; E7 gözlemci alan olarak raporda yalnız iz bırakır.
-- Şema snapshot'ı ilk koşumdan `Docs/EPDK-schema-snapshot.md`'ye sabitlenir.
-- Koşu frekansı planla sınırlıdır (günde 1) — kota ihlali raporlanmazsa plan "tamamlandı" sayılır.
+"Plan tamamlandı" denmesi için **hepsi** sağlanır:
+
+1. E1 **200** döndü (skip değil) ve E2–E5 assertion'ları geçti; E6 **400** doğrulandı.
+2. `Docs/EPDK-schema-snapshot.md` üretildi, yalnız alan adları içeriyor ve commit edildi; E2 kesin alan adlarına geçirildi (takip PR'ı).
+3. CI'da `playwright-epdk` job'u tanımlı ve en az bir kez çalıştı; artefaktlar yüklendi.
+4. 429 görüldüyse zaman + `Retry-After` koşum kaydına yazıldı; otomatik retry yapılmadı.
+5. `Docs/Playwright-kapsam.md` tarih ve sonuçla güncellendi.
+
+**Durum (2026-12-05):** 1 ✔ (7/7 yeşil) · 2 ◐ (snapshot üretildi, E2 kesinleştirme bekliyor) · 3 ✖ (CI job henüz yok) · 4 — (429 görülmedi) · 5 ✔ (kapsam güncellendi).
+
+**Kapsam dışı istisna:** E7 kodlanmaz (aktif 429 tetikleme kotayı yakar); yalnız gözlem kaydı tutulur.
