@@ -57,6 +57,11 @@ final class ProximityViewModel: ObservableObject {
     @Published var pendingApproach: PendingApproach?
     /// Son ham RSSI örneği ve zamanı (kopma anında uzak kanıtı için).
     private var lastSample: (rssi: Int, at: Date)?
+    /// Bu döngüde ilk yakın örneğin zamanı (karne: "ilk yakın → açma" süresi).
+    private var firstNearAt: Date?
+    /// "Önce uzaklaşma görülmedi" karneye döngü başına bir kez yazılır.
+    private var ignoredCountedInCycle = false
+    private let scorecard = ProximityScorecard()
     /// Son kopma uzak eşiğinde oldu; uzun kopma sıfırlaması bu kanıtı korur.
     /// Bir sonraki yaklaşma kararında tüketilir.
     ///
@@ -158,6 +163,12 @@ final class ProximityViewModel: ObservableObject {
         let transition = gate.update(rssi: rssi)
         self.gate = gate
         latencyMeter.noteSample()
+        if gate.isNearSample(rssi) {
+            if firstNearAt == nil { firstNearAt = Date() }
+        } else if gate.isFarSample(rssi) {
+            firstNearAt = nil
+            ignoredCountedInCycle = false
+        }
         // Oturum yenilendikten sonra istenen "uzak taban" doğrulandığında gate
         // bilinçli olarak `departed` geçişi üretmez (kilitleme akışı tekrar
         // çalışmasın). Ancak bu uzaklaşma, açma guard'ı için geçerli bir
@@ -173,6 +184,10 @@ final class ProximityViewModel: ObservableObject {
             status = "Yakındasınız ama bu oturumda önce uzaklaşma görülmedi; otomatik açma beklemede."
             recordThrottledDiagnostic("near_ignored_baseline",
                                       "proximity_near_ignored · uzak taban bekleniyor (\(rssi) dBm)")
+            if !ignoredCountedInCycle {
+                ignoredCountedInCycle = true
+                scorecard.note(.waitingFarBaseline)
+            }
         }
         guard let transition else {
             evaluatePendingApproach()
@@ -200,12 +215,14 @@ final class ProximityViewModel: ObservableObject {
             }
             status = "Araç kilit durumu güncel değil; otomatik komut gönderilmedi."
             ble.recordDiagnostic("Yakınlık eylemi atlandı: araç kilit telemetrisi güncel değil")
+            scorecard.note(.staleTelemetry)
             return
         }
         if transition == .approached { pendingApproach = nil }
         if let reason = ProximityPowerGate.blockReason(powerState: state.powerState) {
             status = reason
             ble.recordDiagnostic("Yakınlık eylemi atlandı: power=\(state.powerState) (aksesuar/hazır)")
+            if transition == .approached { scorecard.note(.powerBlocked) }
             return
         }
 
@@ -223,8 +240,13 @@ final class ProximityViewModel: ObservableObject {
         self.lastLatency = lastLatency
         let expected = ProximityLatencyMeter.Reading.expectedInterval(for: profile)
         ble.recordDiagnostic("proximity_latency · yaklaşma kararı \(lastLatency.cycleLatencyMs.map(String.init) ?? "none") ms · \(lastLatency.samples) örnek · pencere <= \(Int(expected * 1000)) ms")
+        let nearToDecisionMs = firstNearAt.map { ProximityLatencyMeter.latencyMs(from: $0, to: Date()) }
+        if lastLatency.cycleLatencyMs == nil, let ms = nearToDecisionMs {
+            ble.recordDiagnostic("proximity_latency · ilk yakın örnekten karara \(ms) ms")
+        }
         guard isLocked else {
             status = "Yakınlık algılandı; kapılar zaten açık."
+            scorecard.note(.alreadyOpen)
             return
         }
         let decision = guard_.decideApproach(now: Date())
@@ -237,7 +259,9 @@ final class ProximityViewModel: ObservableObject {
                 status = "Yakınlık algılandı; \(recent.source == .geofence ? "geofence" : "otomatik") açması yeni gönderildi, çift komut engellendi."
                 ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
                 ble.nextCommandSource = nil
+                scorecard.note(.duplicate)
             } else if ble.unlock() {
+                scorecard.note(.unlockSent, latencyMs: nearToDecisionMs)
                 guard_.noteUnlockIssued()
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
                 AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
@@ -251,11 +275,14 @@ final class ProximityViewModel: ObservableObject {
                 guard_.noteAmbiguity(now: Date())
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
                 onPostProximityCommandNotice?(.unlock, .notStarted)
+                scorecard.note(.notStarted)
                 status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
                 ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")
             }
         case .deny(let reason):
             status = reason
+            ble.nextCommandSource = nil
+            scorecard.note(.denied)
             ble.recordDiagnostic("Yakınlık açma guard'ı: komut gönderilmedi · \(reason)")
         }
     }

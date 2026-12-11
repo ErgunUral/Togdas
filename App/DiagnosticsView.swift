@@ -64,6 +64,13 @@ struct DiagnosticsView: View {
             Text(ConnectionCostLedger.text(ConnectionCostLedger().last24h()))
                 .font(ToggTheme.text(.caption))
                 .foregroundStyle(DSColor.muted)
+            Label("Yaklaş-aç karnesi", systemImage: "figure.walk.arrival")
+                .font(ToggTheme.text(.caption, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.top, 6)
+            Text(ProximityScorecard.text(ProximityScorecard().summary()))
+                .font(ToggTheme.text(.caption))
+                .foregroundStyle(DSColor.muted)
             Text("Her bağlantı tam bir sertifika el sıkışmasıdır. Evde saatte onlarca bağlantı pil tüketir.")
                 .font(.caption2).foregroundStyle(DSColor.muted)
         }

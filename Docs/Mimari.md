@@ -1324,3 +1324,12 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   açıp mevcut onay kapısını gösterir (`left_open_lock_tapped`).
   #6 `ConnectionCostLedger` (saatlik kova, 48 sa): Tanı ekranında "son 24
   saat N bağlantı (arka planda M)"; evde duraklatma kararı buna dayanır.
+  #4 `ProximityScorecard` (7 gün, 200 olay): her yaklaşmanın sonucu
+  (açma/zaten açık/önce uzaklaşma yok/eski durum/güç/çift/kural/başlatılamadı)
+  + "ilk yakın örnek → açma" süresi; Tanı ekranında karne. Eski
+  `proximity_latency … none ms` yerine süre yazılır.
+  #7 "Klima açıldı" bildirimi araçta çalışan sıcaklığı yazar (seçili hedef
+  değil); `noteReported` artık `applyVerified`'dan önce.
+  #5 (evde duraklat) ertelendi: araç evde park ederken asıl kullanımı
+  bozar; #6 ölçümü birkaç gün toplandıktan sonra karar. #8 (şarj hedefi
+  bildirimi) ve #9 (saatte son komut) zaten mevcut.

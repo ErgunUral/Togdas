@@ -81,7 +81,7 @@ final class ClimateViewModel: ObservableObject {
         guard pendingOnNotification || was == false else { return }
         onNotificationSent = true
         pendingOnNotification = false
-        ClimateNotifier.notifyOn(vehicleName: vehicle.title, temperature: targetTemperature)
+        ClimateNotifier.notifyOn(vehicleName: vehicle.title, temperature: reportedTemperature)
     }
 
     /// Klima sonucu sesli bildirilir. Ses oturumu konuşma bitince bırakılır;
@@ -151,6 +151,7 @@ final class ClimateViewModel: ObservableObject {
             isOn = status.active
             isKnown = true
             statusAt = Date()
+            noteReported(status.temperature, active: status.active)
             applyVerified(status.active)
             model.noteClimateVerified(vin: vin, on: status.active)
             let temperature = status.temperature.map { String($0) } ?? "unknown"
@@ -168,7 +169,6 @@ final class ClimateViewModel: ObservableObject {
             if !climateSettings.hasSavedTarget(vin: vin) {
                 climateSettings.saveLastTargetTemperature(targetTemperature, vin: vin)
             }
-            noteReported(status.temperature, active: status.active)
             note = ClimateTemperatureDisplay.note(active: status.active, reported: reportedTemperature,
                                                   selected: targetTemperature)
         } catch is CancellationError {
@@ -235,10 +235,10 @@ final class ClimateViewModel: ObservableObject {
                 isOn = confirmed.active
                 isKnown = true
                 statusAt = Date()
+                noteReported(confirmed.temperature, active: confirmed.active)
                 applyVerified(confirmed.active)
                 model.noteClimateVerified(vin: vin, on: confirmed.active)
                 appLog("[CLIMATE] verify active=\(confirmed.active) temperature=\(confirmed.temperature.map { String($0) } ?? "unknown") desired=\(desired)")
-                noteReported(confirmed.temperature, active: confirmed.active)
                 if confirmed.active == desired {
                     note = desired ? "Klima açıldı." : "Klima kapatıldı."
                     speak(desired ? "Klima açıldı." : "Klima kapatıldı.")
@@ -291,9 +291,9 @@ final class ClimateViewModel: ObservableObject {
             isOn = confirmed.active
             isKnown = true
             statusAt = Date()
+            noteReported(confirmed.temperature, active: confirmed.active)
             applyVerified(confirmed.active)
             model.noteClimateVerified(vin: vin, on: confirmed.active)
-            noteReported(confirmed.temperature, active: confirmed.active)
             switch confirmed.temperature {
             case .some(let value) where abs(value - targetTemperature) < 0.25:
                 appLog("[CLIMATE] temperature applied target=\(temperatureText) reported=\(value)")

@@ -10,7 +10,7 @@ import UserNotifications
 enum ClimateNotifier {
     static let identifier = "toqdas.climate.on"
 
-    static func notifyOn(vehicleName: String, temperature: Double) {
+    static func notifyOn(vehicleName: String, temperature: Double?) {
         let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { settings in
             switch settings.authorizationStatus {
@@ -27,11 +27,13 @@ enum ClimateNotifier {
         }
     }
 
-    private static func post(vehicleName: String, temperature: Double) {
-        let temp = TurkishFormat.decimal(temperature, digits: 1)
+    private static func post(vehicleName: String, temperature: Double?) {
+        // Araçta çalışan sıcaklık yazılır (Trumore vb. başka yerden ayarlanmış
+        // olabilir); uygulamadaki seçili hedef değil. Bildirilmediyse uydurulmaz.
+        let temp = temperature.map { "araçta \(TurkishFormat.decimal($0, digits: 1))°C" } ?? "sıcaklık bildirilmedi"
         let body = vehicleName.isEmpty
-            ? "Hedef \(temp)°C · araç durumu doğrulandı."
-            : "\(vehicleName) · hedef \(temp)°C · araç durumu doğrulandı."
+            ? "\(temp.prefix(1).uppercased() + temp.dropFirst()) · araç durumu doğrulandı."
+            : "\(vehicleName) · \(temp) · araç durumu doğrulandı."
         NotificationPoster.post(
             NotificationPoster.Draft(
                 identifier: identifier,
