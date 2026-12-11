@@ -1135,6 +1135,19 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   2 dk". "snapshot alındı" tanısı dakikada bir (sayaçlı). Sınır: uygulama
   değiştiriciden kapatılmış iPhone uygulaması uyandırılamaz.
 
+- **W6.1 · Arka plan uyanmasında model yoktu (2026-12-11):** İlk cihaz
+  ölçümü "Canlı · 32 sn". Saat sayaç özeti (`canlı: istek/yanıt/hata/
+  erişilemez/canlı veri`, dakikada bir) 3 dakikada 18 istek / **0 yanıt /
+  0 hata** gösterdi. Kök neden: `GarageModel` `@StateObject` olarak
+  tembel oluşuyordu; iOS uygulamayı ekransız uyandırınca SwiftUI arayüzü
+  kurmaz → WCSession etkinleşmez, `CBCentralManager` restore kimliğiyle
+  yaratılmaz (Faz 2 restore'u da etkiliyordu). Düzeltme:
+  `GarageModel.shared`, `ToqdasApp.init`'te oluşturulur; App
+  `@ObservedObject` kullanır. Sonrası: istek 6 / yanıt 6 / dakikada ~6
+  canlı veri, kullanıcı ölçümü "Canlı · 10 sn". Ayrıca saatte komplikasyon
+  zaman çizelgesi yalnız gösterilen değer değişince ya da 15 dk'da bir
+  tazelenir (dakikada 28 yenileme bütçeyi yiyordu).
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

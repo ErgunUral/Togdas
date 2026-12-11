@@ -43,6 +43,8 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
 
     private var context: [String: Any] = ["schema": 1]
     private var lastSnapshotLogAt: Date?
+    private var lastReloadedFingerprint: String?
+    private var lastReloadAt: Date?
     private var snapshotsSinceLog = 0
     private enum CacheKey {
         static let snapshot = "toqdas.watch.snapshot.v1"
@@ -107,7 +109,20 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
             if let complicationData = try? JSONEncoder().encode(decoded.complicationCopy) {
                 WatchComplicationStore.saveSnapshotData(complicationData)
             }
-            WidgetCenter.shared.reloadAllTimelines()
+            // W6 canlı akışta aynı veri context + canlı mesajla iki kez ve
+            // ~10 sn'de bir gelir; komplikasyon yenileme bütçesi sınırlı.
+            // Zaman çizelgesi yalnız gösterilen değer değişince tazelenir
+            // (göreli yaş metni WidgetKit'te kendiliğinden ilerler).
+            // Değer değişmese de en geç 15 dk'da bir tazelenir: aksi halde
+            // eski zaman çizelgesindeki "updatedAt + 1 sa → Eski veri"
+            // kaydı, veri güncelken kadranı "eski" gösterirdi.
+            let fingerprint = decoded.displayFingerprint
+            let reloadDue = lastReloadAt.map { Date().timeIntervalSince($0) >= 900 } ?? true
+            if fingerprint != lastReloadedFingerprint || reloadDue {
+                lastReloadedFingerprint = fingerprint
+                lastReloadAt = Date()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             // Saat tanısı: veri gerçekten geldi mi? (VIN yazılmaz). W6 canlı
             // akışı ~10 sn'de bir veri getirir; 40 satırlık halka tampon
             // dolmasın diye dakikada bir yazılır (sayaçla).
@@ -341,8 +356,32 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
     func requestLiveRefresh() {
         guard isWatch, WCSession.isSupported() else { return }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage(["type": "refresh"], replyHandler: { _ in }, errorHandler: { _ in })
+        guard session.activationState == .activated else { liveStats.inactive += 1; logLiveStatsIfDue(); return }
+        guard session.isReachable else { liveStats.unreachable += 1; logLiveStatsIfDue(); return }
+        liveStats.sent += 1
+        session.sendMessage(["type": "refresh"], replyHandler: { [weak self] _ in
+            DispatchQueue.main.async { self?.liveStats.replies += 1 }
+        }, errorHandler: { [weak self] _ in
+            DispatchQueue.main.async { self?.liveStats.failed += 1 }
+        })
+        logLiveStatsIfDue()
+    }
+
+    /// W6 tanısı: canlı akışın hangi halkada koptuğunu kanıtlamak için
+    /// dakikada bir özet (VIN/değer yok).
+    private struct LiveStats {
+        var sent = 0, replies = 0, failed = 0, unreachable = 0, inactive = 0, liveReceived = 0
+    }
+    private var liveStats = LiveStats()
+    private var liveStatsLoggedAt: Date?
+
+    private func logLiveStatsIfDue() {
+        let now = Date()
+        guard liveStatsLoggedAt.map({ now.timeIntervalSince($0) >= 60 }) ?? true else { return }
+        defer { liveStatsLoggedAt = now; liveStats = LiveStats() }
+        guard liveStatsLoggedAt != nil else { return }
+        let s = liveStats
+        WatchDiagnostics.log("canlı: istek \(s.sent) yanıt \(s.replies) hata \(s.failed) erişilemez \(s.unreachable) pasif \(s.inactive) canlı veri \(s.liveReceived)")
     }
 
     private func report(_ result: WatchCommandResult) {
@@ -525,7 +564,10 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         guard isWatch, message["type"] as? String == "snapshot" else { return }
         nonisolated(unsafe) let ctx = message
-        DispatchQueue.main.async { [weak self] in self?.accept(ctx) }
+        DispatchQueue.main.async { [weak self] in
+            self?.liveStats.liveReceived += 1
+            self?.accept(ctx)
+        }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any],

@@ -6,6 +6,10 @@ import UserNotifications
 
 @MainActor
 final class GarageModel: ObservableObject {
+    /// Uygulama başına tek örnek; `ToqdasApp.init` erken oluşturur (arka plan
+    /// uyanmalarında WCSession/CoreBluetooth hazır olsun).
+    static let shared = GarageModel()
+
     @Published var vehicles: [Vehicle] = []
     @Published var signedIn = false
     @Published var busy = false
@@ -891,9 +895,16 @@ final class GarageModel: ObservableObject {
 
 @main
 struct ToqdasApp: App {
-    @StateObject private var model = GarageModel()
+    /// Tembel `@StateObject` DEĞİL: iOS uygulamayı ekransız arka planda
+    /// uyandırdığında (saatten `sendMessage`, BLE state restoration) SwiftUI
+    /// arayüzü kurmaz; `@StateObject` hiç oluşmaz → WCSession etkinleşmez,
+    /// CBCentralManager restore kimliğiyle yaratılmaz. Cihaz kanıtı
+    /// (2026-12-11): saatin 18 canlı isteğine 0 yanıt, 0 hata. Model
+    /// `App.init` içinde, arayüzden bağımsız ve tek örnek olarak kurulur.
+    @ObservedObject private var model: GarageModel
 
     init() {
+        _model = ObservedObject(wrappedValue: GarageModel.shared)
         // Ön planda da bildirim banner'ı gösterilsin (ör. "Klima açıldı").
         UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
         let arguments = ProcessInfo.processInfo.arguments
