@@ -79,6 +79,23 @@ struct AccountCenterView: View {
                         .dsCard()
                     }
                     .buttonStyle(.plain)
+                    NavigationLink {
+                        DiagnosticsView()
+                    } label: {
+                        HStack {
+                            Label("Tanı", systemImage: "stethoscope")
+                                .font(ToggTheme.text(.caption, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(DSColor.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, DSSpace.md)
+                        .dsCard()
+                    }
+                    .buttonStyle(.plain)
                     tabs
                     state
                     ForEach(items) { item in

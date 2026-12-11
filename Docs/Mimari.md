@@ -1248,6 +1248,12 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   ("Kilitle? · Gönder/Vazgeç"); komut yalnız "Gönder" ile
   `handleShortcutCommand`'a gider. Widget salt okunur kalır.
 
+- **Hesap sekmesi sadeleştirme (2026-12-11):** Daha önce commit'lenmemiş
+  bırakılan değişiklik (hesap sekmesinden saat eşitleme, park hatırlatıcısı
+  ve cihaz tanı kartlarının kaldırılması) kabul edildi; kartlar kaybolmadı:
+  park hatırlatıcısı → "Uyarı ayarları", saat eşitleme + son 10 tanı olayı
+  → yeni `DiagnosticsView` (Hesap merkezi → "Tanı"). Eski kart kodu silindi.
+
 - **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
   App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
   (`VehicleSecurityAnswer`, 2 test; `ReturnsValue<Bool>`; taze BLE

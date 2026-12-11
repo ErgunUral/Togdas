@@ -3,6 +3,7 @@ import SwiftUI
 /// Uygulama içi uyarı ayarları (#1 araç açık kaldı, #5 soğuk sabah).
 /// Hiçbiri araca komut göndermez; yalnız yerel bildirim kararlarını açar.
 struct NotificationSettingsView: View {
+    @ObservedObject private var model = GarageModel.shared
     @AppStorage(GarageModel.leftOpenEnabledKey) private var leftOpenEnabled = true
     @AppStorage(GarageModel.coldMorningEnabledKey) private var coldMorningEnabled = false
     @AppStorage(GarageModel.coldMorningDepartureKey) private var departureMinutes = ColdMorningPolicy.defaultDepartureMinutes
@@ -37,6 +38,20 @@ struct NotificationSettingsView: View {
                                 .tint(DSColor.accent)
                         }
                         note("Son bilinen dış sıcaklık \(Int(ColdMorningPolicy.thresholdC)) °C veya altındaysa kalkıştan \(ColdMorningPolicy.leadMinutes) dk önce bildirim gelir. Klima kendiliğinden açılmaz; bildirime dokunup uygulamadan onaylarsın.")
+                    }
+                    card(title: "Park hatırlatıcısı", icon: "parkingsign.circle") {
+                        Toggle("Park halinde bildirim", isOn: $model.parkReminderEnabled)
+                            .tint(DSColor.accent)
+                        if model.parkReminderEnabled {
+                            Picker("Süre", selection: $model.parkReminderHours) {
+                                ForEach(ParkReminderPolicy.allowedHours, id: \.self) { hours in
+                                    Text("\(hours) saat").tag(hours)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(DSColor.accent)
+                        }
+                        note("Araç kilitli, şarj yok ve standby'da \(model.parkReminderHours) saat sonra bildirim gönderilir. 12 V akü ve şarj durumunu kontrol etmeni hatırlatır.")
                     }
                 }
                 .padding(DSSpace.md)
