@@ -253,6 +253,7 @@ extension DashboardView {
         if vm.auxiliaryHistory.record(percent: percent, on: Date()) {
             saveAuxiliaryHistory()
         }
+        notifyAuxiliaryForecastIfNeeded()
         guard let assessment = AuxiliaryBatteryPolicy.assess(percent) else { return }
         let key = StorageKeys.auxiliaryNotified(vehicle.vin, severity: assessment.severity == .critical ? "critical" : "warning")
         guard notificationDedupe.shouldNotify(key: key) else { return }
@@ -274,6 +275,24 @@ extension DashboardView {
             ),
             using: notificationPoster
         )
+    }
+
+    /// #3 erken uyarı: akü henüz uyarı bandında değilken bu hızla ≤7 günde
+    /// kritiğe düşecekse günde bir bildirim. Tahmin olduğu metinde yazılır.
+    func notifyAuxiliaryForecastIfNeeded() {
+        let trend = auxiliaryTrend
+        guard trend.shouldNotifyForecast, let days = trend.daysToCritical else { return }
+        let key = "toqdas.aux.forecast.notified.\(vehicle.vin)"
+        guard notificationDedupe.shouldNotify(key: key) else { return }
+        notificationDedupe.record(key: key)
+        NotificationPoster.requestAuthorization(using: notificationPoster)
+        NotificationPoster.post(
+            NotificationPoster.Draft(
+                identifier: "toqdas.aux.forecast",
+                title: "12 V akü düşüş eğiliminde",
+                body: "Son günlerin eğilimine göre ~\(days) gün içinde kritik seviyeye (%\(AuxiliaryBatteryPolicy.criticalPercent)) inebilir (tahmin). Aracı bir süre hazır modunda tutmak ya da kontrol ettirmek önerilir."),
+            using: notificationPoster)
+        ble.recordDiagnostic("aux_forecast · ~\(days) gün; bildirim gönderildi")
     }
 
     var auxiliaryHistoryKey: String { StorageKeys.auxiliaryHistory(vehicle.vin) }

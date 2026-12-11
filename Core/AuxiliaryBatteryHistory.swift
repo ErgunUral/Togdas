@@ -135,6 +135,53 @@ struct AuxiliaryBatteryTrend: Equatable {
             maxPercent: Int(known.max()!.rounded()))
     }
 
+    // MARK: Erken uyarı (özellik #3)
+
+    static let forecastMinimumDays = 4
+    /// Bundan yavaş düşüş tahmin üretmez (günlük gürültü).
+    static let forecastMinimumSlope = -0.5
+    static let forecastHorizonDays = 14
+    static let forecastNotifyDays = 7
+
+    /// Bilinen günlere en küçük kareler doğrusu: puan/gün. Veri azsa nil.
+    var dailySlope: Double? {
+        let points = dailyValues.enumerated().compactMap { i, v in v.map { (Double(i), $0) } }
+        guard points.count >= Self.forecastMinimumDays else { return nil }
+        let n = Double(points.count)
+        let mx = points.map(\.0).reduce(0, +) / n
+        let my = points.map(\.1).reduce(0, +) / n
+        let sxx = points.reduce(0) { $0 + ($1.0 - mx) * ($1.0 - mx) }
+        guard sxx > 0 else { return nil }
+        let sxy = points.reduce(0) { $0 + ($1.0 - mx) * ($1.1 - my) }
+        return sxy / sxx
+    }
+
+    /// Bu hızla kritik eşiğe (`AuxiliaryBatteryPolicy.criticalPercent`) kaç
+    /// gün kaldığı. Düşüş yoksa, zaten kritikse ya da ufuk dışındaysa nil.
+    var daysToCritical: Int? {
+        guard let slope = dailySlope, slope <= Self.forecastMinimumSlope,
+              let last = dailyValues.compactMap({ $0 }).last else { return nil }
+        let critical = Double(AuxiliaryBatteryPolicy.criticalPercent)
+        guard last > critical else { return nil }
+        let days = Int(((last - critical) / -slope).rounded(.up))
+        return days <= Self.forecastHorizonDays ? days : nil
+    }
+
+    /// "Bu hızla ~5 günde kritik (%25)"; tahmin yoksa nil. Tahmin olduğu
+    /// açıkça yazılır.
+    func forecastText() -> String? {
+        guard let days = daysToCritical else { return nil }
+        return "Bu hızla ~\(days) günde kritik (%\(AuxiliaryBatteryPolicy.criticalPercent)) · tahmin"
+    }
+
+    /// Erken uyarı bildirimi gerekir mi? Uyarı bandına (%40) düşmeden,
+    /// ≤7 gün kaldığında; bandın içindeyse mevcut 12 V uyarısı devralır.
+    var shouldNotifyForecast: Bool {
+        guard let days = daysToCritical, days <= Self.forecastNotifyDays,
+              let last = dailyValues.compactMap({ $0 }).last else { return false }
+        return last > Double(AuxiliaryBatteryPolicy.warningPercent)
+    }
+
     /// Ekranda tek satırlık özet; veri yoksa nil ("—" kalabalığı yerine).
     func summaryText() -> String? {
         guard let direction, let change else { return nil }

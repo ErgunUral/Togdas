@@ -305,6 +305,12 @@ struct VehicleHealthCard: View {
                 Text("Trend için yeterli gün yok; günler doldukça belirir.")
                     .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
             }
+            // #3 erken uyarı: 7 günlük doğrudan kritik eşiğe tahmini süre.
+            if let forecast = trend.forecastText() {
+                Label(forecast, systemImage: "exclamationmark.triangle")
+                    .font(ToggTheme.text(.caption, weight: .semibold))
+                    .foregroundStyle(DSColor.warning)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Son yedi gün 12 volt akü trendi")

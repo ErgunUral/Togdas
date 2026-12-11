@@ -1166,6 +1166,15 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   fazlası (soğuk havada dört lastik birlikte düşer → uyarı yok). Lastik
   başına günde bir bildirim (`NotificationDedupe`), tanı `tire_leak ·`.
 
+- **#3 12 V akü erken uyarı (2026-12-11, 775 test):**
+  `AuxiliaryBatteryTrend` genişletildi (6 test): 7 günlük bilinen günlere
+  en küçük kareler eğimi (`dailySlope`, eksik gün 0 sayılmaz); ≥4 gün ve
+  ≤ −0,5 puan/gün ise kritik eşiğe (%25) kalan gün (`daysToCritical`,
+  ufuk 14 gün). Sağlık kartında "Bu hızla ~N günde kritik · tahmin"
+  satırı; akü henüz %40 üstündeyken ≤7 gün kaldıysa günde bir bildirim
+  (`toqdas.aux.forecast.notified.<VIN>`, tanı `aux_forecast ·`). Uyarı
+  bandına inince mevcut 12 V uyarısı devralır.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
