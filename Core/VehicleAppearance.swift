@@ -3,10 +3,10 @@ import Foundation
 /// Araç görünümü: boya rengi ve paketlenen resmî renk render'ının seçimi.
 ///
 /// Resmî uygulama görseli sunucudan fotoğraf olarak almıyor. Öncelik:
-/// kullanıcının seçtiği renk, sonra araç listesindeki boya adı
-/// (`Gemlik`, `color4`, `edition`), en son `VehicleInfo.color`.
+/// araç listesindeki boya adı (`Gemlik`, `color4`, `edition`), en son
+/// `VehicleInfo.color`.
 /// `VehicleInfo.color` kaba bir kod olabiliyor (`BLUE`) ve gerçek boyayla
-/// uyuşmayabiliyor; liste ve elle seçim onu ezer.
+/// uyuşmayabiliyor; liste rengi onu ezer.
 struct VehicleAppearance: Equatable, Codable {
     let model: String?
     /// Çözüm için kullanılan ham renk. Liste rengi varsa o, yoksa info.
