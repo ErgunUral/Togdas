@@ -12,6 +12,8 @@ final class GarageModel: ObservableObject {
     static let shared = GarageModel()
 
     @Published var vehicles: [Vehicle] = []
+    /// Widget/Siri bağlantısından gelen, onay bekleyen komut (onay kapısı).
+    @Published var pendingShortcutCommand: ShortcutAction?
     @Published var signedIn = false
     @Published var busy = false
     @Published var facingError: UserFacingError?
@@ -1107,7 +1109,27 @@ struct ToqdasApp: App {
             .environment(\.locale, TurkishFormat.locale)
             .onOpenURL { url in
                 guard let action = ShortcutLink.action(from: url) else { return }
-                model.handleShortcutCommand(action)
+                // Widget düğmesi ve Siri kısayolu aynı bağlantıyı açar. Komut
+                // doğrudan gönderilmez: onay kapısı (proje kuralı; widget
+                // salt okunur, komutu uygulama onayla gönderir).
+                model.pendingShortcutCommand = action
+            }
+            .confirmationDialog(
+                model.pendingShortcutCommand.map { "\($0.title)?" } ?? "",
+                isPresented: Binding(
+                    get: { model.pendingShortcutCommand != nil },
+                    set: { if !$0 { model.pendingShortcutCommand = nil } }),
+                titleVisibility: .visible
+            ) {
+                if let action = model.pendingShortcutCommand {
+                    Button("Gönder") {
+                        model.pendingShortcutCommand = nil
+                        model.handleShortcutCommand(action)
+                    }
+                    Button("Vazgeç", role: .cancel) { model.pendingShortcutCommand = nil }
+                }
+            } message: {
+                Text("Komut araca imzalı gönderilir; sonuç imzalı telemetriyle doğrulanır.")
             } }
     }
 }

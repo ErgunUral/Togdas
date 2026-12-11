@@ -49,7 +49,7 @@ struct ToqdasVehicleStatusWidget: Widget {
             VehicleStatusView(snapshot: entry.snapshot, command: entry.command)
         }
         .configurationDisplayName("Toqdas Araç Durumu")
-        .description("Kilit, batarya, menzil ve bu ayın şarj harcamasını gösterir. Kilitle/aç kısayolu içerir.")
+        .description("Kilit, batarya, menzil ve bu ayın şarj harcamasını gösterir. Kilitle/aç düğmesi uygulamayı açar; komut onayla gönderilir.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

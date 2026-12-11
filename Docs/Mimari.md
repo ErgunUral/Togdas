@@ -1239,9 +1239,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
 - **#11 StandBy (2026-12-11):** iPhone widget'ı `showsWidgetContainerBackground`
   false iken (StandBy) küçük boyda büyük değerli ayrı yerleşim kullanır:
   araç adı, kilit (yazıyla), büyük batarya %, menzil, son erişim. Komut
-  düğmesi yok. **Açık soru:** normal küçük/orta widget'taki
-  `toqdas://command?action=lock|unlock` düğmeleri onaysız komut gönderiyor
-  ("widget salt okunur" kuralıyla çelişki) — kullanıcı kararı bekleniyor.
+  düğmesi yok. Widget'taki `toqdas://command?action=…` düğmeleri ve Siri
+  kısayolları artık onay kapısından geçer (aşağıda).
+
+- **Onay kapısı: widget/Siri bağlantıları (2026-12-11):** `onOpenURL`
+  komutu doğrudan göndermiyordu kuralına aykırıydı (widget/Siri onaysız
+  kilit/aç). Artık `GarageModel.pendingShortcutCommand` → onay penceresi
+  ("Kilitle? · Gönder/Vazgeç"); komut yalnız "Gönder" ile
+  `handleShortcutCommand`'a gider. Widget salt okunur kalır.
 
 - **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
   App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
