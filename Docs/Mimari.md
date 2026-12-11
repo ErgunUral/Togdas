@@ -1175,6 +1175,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   (`toqdas.aux.forecast.notified.<VIN>`, tanı `aux_forecast ·`). Uyarı
   bandına inince mevcut 12 V uyarısı devralır.
 
+- **#4 Aracım nerede (2026-12-11, 778 test):** `Core/VehicleLocation`
+  (3 test): yalnız sunucu koordinatı; nil/sonlu değil/aralık dışı/tam 0,0
+  reddedilir (uydurma nokta yok), yaş metni, 24 sa üstü "eski olabilir".
+  `App/Dashboard/VehicleLocationCard`: iOS 16 uyumlu `Map` + iğne,
+  "Haritalar'da yürüyerek git" (`MKLaunchOptionsDirectionsModeWalking`).
+  Geocoding yok; widget/komplikasyon/saate konum yazılmaz. Araç sekmesi
+  kontroller listesinde "son görülme" kartının ardında.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

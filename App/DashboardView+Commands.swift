@@ -295,6 +295,13 @@ extension DashboardView {
         ble.recordDiagnostic("aux_forecast · ~\(days) gün; bildirim gönderildi")
     }
 
+    /// #4 "Aracım nerede": yalnız sunucu koordinatı (geocoding yok).
+    var vehicleLocation: VehicleLocation? {
+        VehicleLocation.make(latitude: vm.telemetry?.latitude,
+                             longitude: vm.telemetry?.longitude,
+                             updatedAt: vm.telemetry?.vehicleUpdatedAt)
+    }
+
     var auxiliaryHistoryKey: String { StorageKeys.auxiliaryHistory(vehicle.vin) }
 
     /// Görüntü için geçmiş: taze kayıt varsa state; yoksa kayıtlı veri.

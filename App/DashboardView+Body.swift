@@ -353,6 +353,7 @@ extension DashboardView {
             proximityCard
             geofenceCard
             lastSeenCard
+            VehicleLocationCard(location: vehicleLocation, vehicleName: vehicle.title)
             bleCard
         }
     }
