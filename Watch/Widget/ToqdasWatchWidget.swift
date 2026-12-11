@@ -38,11 +38,16 @@ struct WatchSnapshotEntry: TimelineEntry {
     let date: Date
     let snapshot: WatchSnapshot?
     let presentation: ComplicationPresentation
+    /// Akıllı Yığın önemi (#7): kapı açık, şarj, 12 V kritik, araca bağlı.
+    let relevance: TimelineEntryRelevance?
 
     init(date: Date, snapshot: WatchSnapshot?) {
         self.date = date
         self.snapshot = snapshot
         self.presentation = .make(snapshot: snapshot, now: date)
+        let value = ComplicationRelevance.value(snapshot: snapshot, now: date)
+        self.relevance = value.score > 0
+            ? TimelineEntryRelevance(score: value.score, duration: value.duration) : nil
     }
 
     func tile(_ gauge: ComplicationGauge) -> ComplicationTile {
@@ -534,8 +539,8 @@ private enum PreviewData {
                       tireMinPSI: 29, tireMinPosition: "Sol Arka", tireMinSeverity: "low",
                       maintenanceTitle: "Periyodik", maintenanceDueKM: 30_082)
     }
-    static let fresh = WatchSnapshotEntry(date: Date(), snapshot: snapshot(age: 12))
-    static let stale = WatchSnapshotEntry(date: Date(), snapshot: snapshot(age: 4_000))
+    static var fresh: WatchSnapshotEntry { WatchSnapshotEntry(date: Date(), snapshot: snapshot(age: 12)) }
+    static var stale: WatchSnapshotEntry { WatchSnapshotEntry(date: Date(), snapshot: snapshot(age: 4_000)) }
 }
 
 #Preview("Kilit · dikdörtgen", as: .accessoryRectangular) {

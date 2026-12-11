@@ -162,6 +162,37 @@ struct ComplicationPresentation: Equatable {
     }
 }
 
+// MARK: - Akıllı Yığın önemi (özellik #7)
+
+/// watchOS Akıllı Yığın (Smart Stack) widget'ı hangi anda öne getireceğine
+/// zaman çizelgesi kaydının önem puanıyla karar verir. Puan yalnız taze
+/// veride verilir; eski/bilinmeyen veride 0 (yığını meşgul etmez).
+enum ComplicationRelevance {
+    struct Value: Equatable {
+        let score: Float
+        let duration: TimeInterval
+    }
+
+    static func value(snapshot: WatchSnapshot?, now: Date) -> Value {
+        guard let s = snapshot, !WatchSnapshot.isStale(updatedAt: s.updatedAt, now: now) else {
+            return Value(score: 0, duration: 0)
+        }
+        if (s.doorCount > 0 && s.openDoors > 0) || s.trunkAjar == true {
+            return Value(score: 100, duration: 1_800)
+        }
+        if ComplicationPresentation.isCharging(active: s.chargingActive, state: s.chargingState) {
+            return Value(score: 80, duration: 3_600)
+        }
+        if AuxiliaryBatteryPolicy.assess(s.auxiliaryBatteryPercent)?.isCritical == true {
+            return Value(score: 60, duration: 3_600)
+        }
+        if s.ready {
+            return Value(score: 50, duration: 600)
+        }
+        return Value(score: 0, duration: 0)
+    }
+}
+
 // MARK: - Seçilebilir göstergeler (W5.1)
 
 /// "Toqdas Bilgi" komplikasyonunda kullanıcının seçtiği gösterge.

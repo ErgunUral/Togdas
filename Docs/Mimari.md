@@ -1204,6 +1204,12 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   (`toqdas.drivinglog.v1.<VIN>`). Enerji sekmesinde `DrivingLogCard`
   (bugün/dün/7 gün, "tahmini", kWh yok).
 
+- **#7 Akıllı Yığın önemi (2026-12-11, 792 test):** `ComplicationRelevance`
+  (3 test): taze veride kapı/bagaj açık 100 (30 dk), şarj 80 (1 sa), 12 V
+  kritik 60 (1 sa), araca bağlı 50 (10 dk); eski/bilinmeyen 0. Saat
+  widget kayıtları `TimelineEntryRelevance` taşır; Smart Stack Toqdas'ı
+  bu anlarda öne getirir.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
