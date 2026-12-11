@@ -1236,6 +1236,13 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   güncellemesinde kartı yönetir; `NSSupportsLiveActivities` eklendi.
   Sınır: APNs yok → kart yalnız uygulama uyandığında güncellenir.
 
+- **#11 StandBy (2026-12-11):** iPhone widget'ı `showsWidgetContainerBackground`
+  false iken (StandBy) küçük boyda büyük değerli ayrı yerleşim kullanır:
+  araç adı, kilit (yazıyla), büyük batarya %, menzil, son erişim. Komut
+  düğmesi yok. **Açık soru:** normal küçük/orta widget'taki
+  `toqdas://command?action=lock|unlock` düğmeleri onaysız komut gönderiyor
+  ("widget salt okunur" kuralıyla çelişki) — kullanıcı kararı bekleniyor.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

@@ -113,7 +113,9 @@ private struct VehicleStatusView: View {
 
     @ViewBuilder
     private func widgetContent(_ snapshot: VehicleWidgetSnapshot) -> some View {
-        if contextFamily == .systemMedium {
+        if contextFamily == .systemSmall && !showsContainerBackground {
+            standByContent(snapshot)
+        } else if contextFamily == .systemMedium {
             mediumContent(snapshot)
         } else {
             smallContent(snapshot)
@@ -121,6 +123,38 @@ private struct VehicleStatusView: View {
     }
 
     @Environment(\.widgetFamily) private var contextFamily
+    /// StandBy (iPhone yatay şarjda) arka planı kaldırır → false (#11).
+    @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
+
+    /// #11 StandBy: uzaktan okunur büyük değerler; komut düğmesi yok
+    /// (gece yanlış dokunma riski + widget salt okunur kuralı). Gece
+    /// modunda (kırmızı tek renk) durum renkle değil yazıyla ayrışır.
+    private func standByContent(_ snapshot: VehicleWidgetSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(snapshot.vehicleName)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Text(snapshot.displayLock)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(lockTint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(snapshot.displayBattery)
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text(snapshot.displayRange)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Text("Son erişim: \(snapshot.displayLastAccess)")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     private func smallContent(_ snapshot: VehicleWidgetSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 3) {
