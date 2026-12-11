@@ -197,6 +197,7 @@ final class GarageModel: ObservableObject {
             .sink { [weak self] _ in
                 Task { @MainActor in
                     self?.ble.isAppInBackground = true
+                    self?.ble.flushDiagnostics()
                     self?.proximityMonitor.appDidEnterBackground()
                     self?.publishWatchSnapshot()
                 }

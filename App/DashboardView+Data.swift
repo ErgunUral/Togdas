@@ -75,7 +75,7 @@ extension DashboardView {
             // Ham sürüş modu değerini tanıya yaz: ekranda gösterilen metinle
             // araç durumu uyuşmazsa ham `DRIVEMODE_*` değeriyle ayrım yapılır.
             // VIN/anahtar içermez.
-            ble.recordDiagnostic("vehicleInfo · driveMode=\(parsed.driveMode ?? "yok")")
+            ble.recordDiagnosticIfChanged(key: "driveMode", "vehicleInfo · driveMode=\(parsed.driveMode ?? "yok")")
             vm.facingError = nil
             if let odo = parsed.odometerKM {
                 drivingStats.record(odometer: odo, batteryPercent: parsed.batteryPercent)

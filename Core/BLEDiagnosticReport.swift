@@ -4,7 +4,11 @@ import Foundation
 /// `BLEDiagnostics` servisine taşınacak ilk sınır.
 enum BLEDiagnosticStore {
     private static let key = "toqdas.ble.diagnostics.v1"
-    static let limit = 500
+    /// 500 satır evde 14 dk'yı kapsıyordu; araç başı denemesinin kanıtı
+    /// silinmesin diye 2000 (2026-12-11).
+    static let limit = 2_000
+    /// Toplu kalıcı yazım gecikmesi (BleConnection.scheduleDiagnosticSave).
+    static let saveDelay: TimeInterval = 3
 
     static func load() -> [BLEDiagnosticEvent] {
         guard let data = UserDefaults.standard.data(forKey: key),

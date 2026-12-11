@@ -1254,6 +1254,20 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   park hatırlatıcısı → "Uyarı ayarları", saat eşitleme + son 10 tanı olayı
   → yeni `DiagnosticsView` (Hesap merkezi → "Tanı"). Eski kart kodu silindi.
 
+- **Tanı kaydı hacmi (2026-12-11, 806 test):** Cihaz kanıtı: 500 satırlık
+  kayıt evde yalnız 14 dk'yı kapsıyordu (−87…−97 dBm zıplamasıyla "Bağlı
+  RSSI" 14 dk'da 119 satır; her 60 sn'lik araç oturumu ~35 satır) → araç
+  başı denemesinin kanıtı 15 dk'da silinirdi. Değişiklikler: RSSI satırı
+  ≥10 dB / 60 sn; sürüş modu yalnız değişince
+  (`recordDiagnosticIfChanged`); kapasite 2000; kalıcı yazım her olayda
+  değil en fazla 3 sn'de bir toplu, arka plana geçişte hemen
+  (`flushDiagnostics`). 3 test.
+- **Yakınlık kontrolü (2026-12-11, cihaz kaydı):** Faz 2 bekleyen bağlantı
+  arka planda çalışıyor (her araç oturum kapanışından ~1 sn sonra), anahtar
+  sağlıklı ("sunucu araç anahtarı var"), kopmalar uzak kanıtı sayılıyor.
+  Yeni kodla yaklaş-aç/uzaklaş-kilitle henüz denenmedi. Açık konu: evde
+  ~−90 dBm'de dakikada bir tam bağlantı döngüsü (pil ölçümü bekleniyor).
+
 - **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
   App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
   (`VehicleSecurityAnswer`, 2 test; `ReturnsValue<Bool>`; taze BLE

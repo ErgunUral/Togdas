@@ -103,6 +103,8 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
     }
     private let knownPeripheralStore = KnownPeripheralStore()
+    private var diagnosticSaveTask: Task<Void, Never>?
+    private var lastDiagnosticByKey: [String: String] = [:]
 
     /// Bu araç için taramasız bağlanılabilecek çevrebirim biliniyor mu?
     var hasKnownPeripheral: Bool {
@@ -210,12 +212,39 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         if diagnosticEvents.count > BLEDiagnosticStore.limit {
             diagnosticEvents.removeFirst(diagnosticEvents.count - BLEDiagnosticStore.limit)
         }
-        BLEDiagnosticStore.save(diagnosticEvents)
+        scheduleDiagnosticSave()
         bleLog("tanı: \(safeMessage)")
+    }
+
+    /// Aynı anahtar için yalnız değer değişince yazar (ör. sürüş modu her
+    /// bulut güncellemesinde aynıdır; kaydı doldurmasın).
+    func recordDiagnosticIfChanged(key: String, _ message: String) {
+        guard lastDiagnosticByKey[key] != message else { return }
+        lastDiagnosticByKey[key] = message
+        recordDiagnostic(message)
+    }
+
+    /// Kalıcı yazım toplu yapılır: her olayda tüm listeyi (2000 satır)
+    /// kodlamak pil/işlemci yer. En fazla `diagnosticSaveDelay`'de bir yazılır;
+    /// arka plana geçerken `flushDiagnostics()` hemen yazar.
+    private func scheduleDiagnosticSave() {
+        guard diagnosticSaveTask == nil else { return }
+        diagnosticSaveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(BLEDiagnosticStore.saveDelay * 1_000_000_000))
+            self?.flushDiagnostics()
+        }
+    }
+
+    func flushDiagnostics() {
+        diagnosticSaveTask?.cancel()
+        diagnosticSaveTask = nil
+        BLEDiagnosticStore.save(diagnosticEvents)
     }
 
     func clearDiagnosticEvents() {
         diagnosticEvents.removeAll()
+        diagnosticSaveTask?.cancel()
+        diagnosticSaveTask = nil
         BLEDiagnosticStore.save([])
     }
 
@@ -1270,8 +1299,10 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         if sessionRSSISamples.count < 500 { sessionRSSISamples.append(RSSI.intValue) }
         print("[BLE] connected RSSI=\(RSSI.intValue) dBm")
         let now = Date()
-        let changedMeaningfully = lastRSSIDiagnosticValue.map { abs($0 - RSSI.intValue) >= 5 } ?? true
-        let intervalElapsed = lastRSSIDiagnosticAt.map { now.timeIntervalSince($0) >= 30 } ?? true
+        // Evde −87…−97 dBm zıplaması 5 dB eşiğini sürekli aşıp kaydı
+        // dolduruyordu (14 dk'da 119 satır, 2026-12-11). 10 dB / 60 sn.
+        let changedMeaningfully = lastRSSIDiagnosticValue.map { abs($0 - RSSI.intValue) >= 10 } ?? true
+        let intervalElapsed = lastRSSIDiagnosticAt.map { now.timeIntervalSince($0) >= 60 } ?? true
         if changedMeaningfully || intervalElapsed {
             lastRSSIDiagnosticAt = now
             lastRSSIDiagnosticValue = RSSI.intValue
