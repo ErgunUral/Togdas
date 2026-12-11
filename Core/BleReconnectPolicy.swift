@@ -161,6 +161,23 @@ enum BleBackgroundConnectPolicy {
                                hasKnownPeripheral: Bool) -> TimeInterval {
         (isBackground && hasKnownPeripheral) ? 0 : policyDelay
     }
+
+    /// Bilinen çevrebirimin iOS tarafındaki durumu (CBPeripheralState ile
+    /// birebir; Core'u CoreBluetooth'a bağlamamak için ayrı).
+    enum KnownLinkState { case disconnected, connecting, connected, disconnecting }
+
+    /// Bilinen araca doğrudan bağlanılabilir mi?
+    ///
+    /// Cihaz kaydı (2026-12-11 18:15): iOS uygulamayı arka planda kapatıp
+    /// restore ile yeniden başlattı; geri alınan araç `connecting`
+    /// durumundaydı (iOS'un sürdürdüğü bekleyen bağlantı). Eski kural yalnız
+    /// `disconnected` kabul ettiği için taramaya düşüldü; arka planda tarama
+    /// sonuç vermedi ve 7 dk bağlantı kurulamadı. `connecting`/`connected`
+    /// aynı istek yeniden verilerek sahiplenilir (CoreBluetooth'ta zararsız);
+    /// yalnız `disconnecting` beklenir.
+    static func canReuse(_ state: KnownLinkState) -> Bool {
+        state != .disconnecting
+    }
 }
 
 /// Son bağlanılan aracın CoreBluetooth tanıtıcısı (VIN başına). Uygulama

@@ -115,6 +115,15 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     }
 
     /// Bellekteki ya da kalıcı kimlikten (`retrievePeripherals`) bulunan araç.
+    static func linkState(_ state: CBPeripheralState) -> BleBackgroundConnectPolicy.KnownLinkState {
+        switch state {
+        case .connecting: return .connecting
+        case .connected: return .connected
+        case .disconnecting: return .disconnecting
+        default: return .disconnected
+        }
+    }
+
     private func resolveKnownPeripheral() -> CBPeripheral? {
         if let known = lastPeripheral, lastPeripheralVIN == targetVIN { return known }
         guard let id = knownPeripheralStore.identifier(vin: targetVIN),
@@ -302,8 +311,12 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
                 lastEvent = "Araç bekleniyor; menzile girince bağlanacak"
                 return
             }
-            if let known = resolveKnownPeripheral(), known.state == .disconnected {
+            if let known = resolveKnownPeripheral(),
+               BleBackgroundConnectPolicy.canReuse(Self.linkState(known.state)) {
                 lastEvent = "Araç yeniden bağlanıyor…"
+                if known.state != .disconnected {
+                    recordDiagnostic("gatt_adopt · bilinen araç iOS'ta \(Self.linkState(known.state)) durumunda; istek sahiplenildi")
+                }
                 connect(to: known)
                 if let watchdog = BleBackgroundConnectPolicy.connectWatchdog(isBackground: isAppInBackground) {
                     recordDiagnostic("gatt_direct_reconnect · tarama atlandı")
@@ -319,7 +332,8 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             if isAppInBackground {
                 // Arka planda filtresiz tarama sonuç vermez; yine de denenir
                 // (ön plana gelince tarama fazları normal çalışır).
-                recordDiagnostic("gatt_scan_background · kayıtlı araç kimliği yok; arka plan taraması sınırlı")
+                let why = lastPeripheral == nil ? "kayıtlı araç kimliği yok" : "bilinen araç kullanılamadı (ayrılıyor)"
+                recordDiagnostic("gatt_scan_background · \(why); arka plan taraması sınırlı")
             }
             lastEvent = "Araç aranıyor…"
             beginScanPhase(0)

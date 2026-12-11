@@ -1302,3 +1302,13 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
 - Davranış değişikliği ile refactor aynı PR'da karıştırılmaz.
 - Güvenlik kapıları UI'da değil, domain/servis katmanında kalır.
 - Anahtar, token ve VIN gibi hassas veriler loglanmaz.
+
+- **Restore sonrası bağlantı boşluğu (2026-12-11, 811 test):** Cihaz kaydı:
+  18:13:59'dan sonra uygulama arka planda iOS tarafından kapatıldı (çökme
+  kaydı yok), 18:15:17'de restore ile döndü. Geri alınan araç `connecting`
+  durumundaydı; kural yalnız `disconnected` kabul ettiğinden taramaya
+  düşüldü, arka planda tarama sonuçsuz → 18:15–18:22 bağlantı yok
+  (uzaklaşma/açık kaldı uyarısı da bu yüzden çalışamadı).
+  `BleBackgroundConnectPolicy.canReuse`: `connecting`/`connected` sahiplenilir
+  (`gatt_adopt` tanısı), yalnız `disconnecting` beklenir. Yanıltıcı
+  "kayıtlı araç kimliği yok" metni ayrıştırıldı.

@@ -101,4 +101,11 @@ final class BleBackgroundStartTests: XCTestCase {
         let added = ble.diagnosticEvents.filter { $0.timestamp >= startedAt }
         XCTAssertFalse(added.contains { $0.message.contains("gatt_scan_background") })
     }
+
+    func testRestoredPendingConnectionIsReusedNotRescanned() {
+        XCTAssertTrue(BleBackgroundConnectPolicy.canReuse(.disconnected))
+        XCTAssertTrue(BleBackgroundConnectPolicy.canReuse(.connecting), "restore sonrası iOS'un bekleyen isteği sahiplenilmeli")
+        XCTAssertTrue(BleBackgroundConnectPolicy.canReuse(.connected))
+        XCTAssertFalse(BleBackgroundConnectPolicy.canReuse(.disconnecting))
+    }
 }
