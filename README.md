@@ -173,7 +173,7 @@ v2 çekirdeği:
   `Tests/VoiceSessionTests.swift`, `Tests/VoiceChatTests.swift`,
   `Tests/BleFailureTests.swift`, `Tests/EPDKCatalogTests.swift`,
   `Tests/BLEDiagnosticReportTests.swift`, `Tests/KeySharingTests.swift`,
-  `Tests/BLECommandPolicyTests.swift`: toplam 748 test.
+  `Tests/BLECommandPolicyTests.swift`: toplam 754 test.
 
 Sesli asistanı genişletme rehberi: `Docs/SesliKomut-Ekleme.md` (sohbet sorusu, salt
 okunur komut ve eylem ekleme adımları, değişmez kurallar).

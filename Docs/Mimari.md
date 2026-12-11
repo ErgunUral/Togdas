@@ -1118,6 +1118,23 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `GarageModel` yaşam döngüsü `ble.isAppInBackground`'ı ayarlar.
   Araç başı doğrulama bekliyor (Faz 1 ile birlikte).
 
+- **W6 · Saat ↔ iPhone anlık veri (2026-12-11, 754 test):** "Sürekli açık"
+  kanal platformda yok; hedef veri değişince saniyeler içinde teslim.
+  `WatchLiveSyncPolicy` (Core, saf): (1) saat uygulaması açıkken iPhone
+  `isReachable` → snapshot ayrıca `sendMessage` ile canlı gider ve kısma
+  30 → 5 sn; saat ekrandayken her 10 sn `requestLiveRefresh` (sessiz,
+  kuyruksuz; saatten gelen mesaj arka plandaki iPhone uygulamasını
+  uyandırır). (2) Kadranda komplikasyon varken önemli değişiklik
+  (`complicationPushFingerprint`: kilit, kapı/bagaj, şarj, komut sonucu,
+  12 V kritik) `transferCurrentComplicationUserInfo` ile; günlük kota
+  5 yedekle korunur, ilk yayında harcanmaz. (3) iPhone'da saat yeniden
+  erişilebilir olunca context + canlı mesaj hemen; saatin yenileme isteği
+  kısmayı atlar (`publishWatchSnapshot(force:)` — eskiden değişmemiş veri
+  yutulup saat "eski" sanıyordu). Açılışta tazelik eşiği 30 → 15 sn.
+  Saat göstergesi: "Canlı · 3 sn" / "iPhone uygulaması uykuda · son veri
+  2 dk". "snapshot alındı" tanısı dakikada bir (sayaçlı). Sınır: uygulama
+  değiştiriciden kapatılmış iPhone uygulaması uyandırılamaz.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

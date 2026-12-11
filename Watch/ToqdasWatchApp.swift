@@ -258,6 +258,17 @@ struct WatchGarageView: View {
         .onChange(of: link.reachable) { reachable in
             if reachable { refreshIfStale() }
         }
+        // W6 canlı akış: uygulama ekrandayken iPhone'dan düzenli veri istenir
+        // (saatten gelen mesaj arka plandaki iPhone uygulamasını uyandırır).
+        // Ekran kapanınca/arka planda görev iptal olur; pil harcanmaz.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(WatchLiveSyncPolicy.pollInterval * 1_000_000_000))
+                guard !Task.isCancelled, scenePhase == .active else { return }
+                link.requestLiveRefresh()
+            }
+        }
         // Kadran sistem modalı olarak DEĞİL, tam ekran katman olarak
         // gösterilir: `fullScreenCover` watchOS'ta kendi X (kapat) düğmesini
         // çiziyordu. Katmanda kapatma yalnız kadrana dokunarak yapılır.
@@ -456,12 +467,13 @@ struct WatchGarageView: View {
         lastRecovering = recovering
     }
 
-    /// Saat açıldığında veri 30 saniyeden eskiyse iPhone'dan tazeleme ister.
-    /// Böylece kullanıcı "Veriyi yenile" düğmesini aramak zorunda kalmaz;
+    /// Saat açıldığında veri 15 saniyeden eskiyse iPhone'dan tazeleme ister
+    /// (W6; önceden 30 sn). Kullanıcı "Veriyi yenile" düğmesini aramaz;
     /// istek yalnız telefon erişilebilirse gider (kuyruk yok).
     private func refreshIfStale() {
         guard link.reachable else { return }
-        guard WatchSnapshot.isStale(updatedAt: snapshot?.updatedAt, after: 30) else { return }
+        guard WatchSnapshot.isStale(updatedAt: snapshot?.updatedAt,
+                                    after: WatchLiveSyncPolicy.staleRefreshThreshold) else { return }
         link.requestRefresh()
     }
 
@@ -677,14 +689,10 @@ struct WatchGarageView: View {
     }
 
     private func phoneConnectivityText(at now: Date) -> String {
-        if link.reachable { return "Erişilebilir" }
-        if snapshot != nil {
-            if !displayStale(at: now) {
-                return "iPhone arka planda; veri güncel (\(dataAgeText(at: now)))"
-            }
-            return "iPhone arka planda; veri eski (\(dataAgeText(at: now)))"
-        }
-        return "Eşitleme bekleniyor"
+        // W6 göstergesi: "Canlı · 3 sn" / "iPhone uygulaması uykuda · son veri 2 dk".
+        // Yaş = iPhone'un veriyi gönderdiği andan beri (araç telemetrisi yaşı değil).
+        let age = snapshot.map { now.timeIntervalSince1970 - $0.updatedAt }
+        return WatchLiveSyncPolicy.linkStatusText(reachable: link.reachable, age: age)
     }
 
     private func phoneConnectivityColor(at now: Date) -> Color {

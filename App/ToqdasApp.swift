@@ -259,7 +259,9 @@ final class GarageModel: ObservableObject {
         }
 
         watch.refreshHandler = { [weak self] in
-            Task { @MainActor in self?.publishWatchSnapshot() }
+            // Saat açıkça veri istedi: değişmemiş olsa bile tazelik damgasıyla
+            // gönderilir (aksi halde kısma yutar, saat "eski" sanır — W6).
+            Task { @MainActor in self?.publishWatchSnapshot(force: true) }
         }
 
         ble.$telemetry
@@ -674,7 +676,7 @@ final class GarageModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: parkReminderSessionKey)
     }
 
-    func publishWatchSnapshot() {
+    func publishWatchSnapshot(force: Bool = false) {
         publishWidgetSnapshot()
         guard let vin = selectedVin,
               let vehicle = vehicles.first(where: { $0.vin == vin }) else { return }
@@ -728,7 +730,7 @@ final class GarageModel: ObservableObject {
             maintenanceDueKM: maintenance?.dueKm,
             climateOn: climate?.on,
             climateStatusAt: climate?.at.timeIntervalSince1970
-        ))
+        ), force: force)
         refreshCloudIfStale()
     }
 
@@ -776,12 +778,15 @@ final class GarageModel: ObservableObject {
     /// Saat darboğazı: değer değişmedikçe/minimum aralık dolmadan
     /// application context yazılmaz (saat pili). Önemli alan değişimi
     /// (bağlantı durumu, komut sonucu) hemen geçer.
-    private func publishSnapshotIfChanged(_ snapshot: WatchSnapshot) {
-        guard watchSnapshotThrottle.shouldSend(
+    private func publishSnapshotIfChanged(_ snapshot: WatchSnapshot, force: Bool = false) {
+        // Saat uygulaması açıkken (canlı kanal) kısma 5 sn, kapalıyken 30 sn (W6).
+        let allowed = watchSnapshotThrottle.shouldSend(
             now: Date(),
             fingerprint: snapshot.displayFingerprint,
-            importantFingerprint: snapshot.importantFingerprint
-        ) else { return }
+            importantFingerprint: snapshot.importantFingerprint,
+            minimumInterval: WatchLiveSyncPolicy.minimumInterval(liveChannel: watch.isLiveChannel)
+        )
+        guard allowed || force else { return }
         watch.publish(snapshot: snapshot)
     }
 

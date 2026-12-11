@@ -42,6 +42,8 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
     var refreshHandler: (() -> Void)?
 
     private var context: [String: Any] = ["schema": 1]
+    private var lastSnapshotLogAt: Date?
+    private var snapshotsSinceLog = 0
     private enum CacheKey {
         static let snapshot = "toqdas.watch.snapshot.v1"
         static let names = "toqdas.watch.vehicleNames.v1"
@@ -106,8 +108,16 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
                 WatchComplicationStore.saveSnapshotData(complicationData)
             }
             WidgetCenter.shared.reloadAllTimelines()
-            // Saat tanısı: veri gerçekten geldi mi? (VIN yazılmaz)
-            WatchDiagnostics.log("snapshot alındı")
+            // Saat tanısı: veri gerçekten geldi mi? (VIN yazılmaz). W6 canlı
+            // akışı ~10 sn'de bir veri getirir; 40 satırlık halka tampon
+            // dolmasın diye dakikada bir yazılır (sayaçla).
+            snapshotsSinceLog += 1
+            let now = Date()
+            if lastSnapshotLogAt.map({ now.timeIntervalSince($0) >= 60 }) ?? true {
+                WatchDiagnostics.log("snapshot alındı (\(snapshotsSinceLog) adet)")
+                lastSnapshotLogAt = now
+                snapshotsSinceLog = 0
+            }
         }
         if let names = context["vehicles"] as? [String] {
             defaults.set(names, forKey: CacheKey.names)
@@ -144,6 +154,51 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         context["signedOut"] = false
         context["updatedAt"] = Date().timeIntervalSince1970
         flush()
+        sendLive()
+        pushComplicationIfImportant(snapshot)
+    }
+
+    /// iPhone: saat uygulaması açık ve erişilebilirse canlı kanal var.
+    var isLiveChannel: Bool {
+        guard !isWatch, WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        return session.activationState == .activated && session.isReachable
+    }
+
+    /// Canlı kanal (W6): saat uygulaması açıkken veri saniyeler içinde
+    /// ulaşsın. Application context ayrıca yazılmıştır (yedek kanal).
+    private func sendLive() {
+        guard isLiveChannel, context["snapshot"] != nil else { return }
+        var message = context
+        message["type"] = "snapshot"
+        nonisolated(unsafe) let payload = message
+        WCSession.default.sendMessage(payload, replyHandler: nil) { [weak self] _ in
+            DispatchQueue.main.async { self?.noteSync("live_failed") }
+        }
+    }
+
+    private var lastComplicationFingerprint: String?
+
+    /// Kadranda komplikasyon varken önemli değişiklik öncelikli kanalla
+    /// gider; saat uygulaması kapalıyken bile kadran saniyeler içinde
+    /// güncellenir. Günlük kota yedeğiyle korunur (W6).
+    private func pushComplicationIfImportant(_ snapshot: WatchSnapshot) {
+        #if os(iOS)
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let fingerprint = snapshot.complicationPushFingerprint
+        defer { lastComplicationFingerprint = fingerprint }
+        guard WatchLiveSyncPolicy.shouldPushComplication(
+            previousFingerprint: lastComplicationFingerprint,
+            newFingerprint: fingerprint,
+            complicationEnabled: session.isComplicationEnabled,
+            remainingTransfers: session.remainingComplicationUserInfoTransfers) else { return }
+        var info = context
+        info["type"] = "snapshot"
+        session.transferCurrentComplicationUserInfo(info)
+        noteSync("complication_push · kalan \(session.remainingComplicationUserInfoTransfers)")
+        #endif
     }
 
     private func flush() {
@@ -280,6 +335,16 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         })
     }
 
+    /// Saat uygulaması açıkken düzenli, sessiz veri isteği (W6). Yalnız canlı
+    /// kanal varsa gider; kuyruk yok, durum metni ve tanı günlüğü kirletilmez.
+    /// Saatten gelen mesaj arka plandaki iPhone uygulamasını uyandırır.
+    func requestLiveRefresh() {
+        guard isWatch, WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(["type": "refresh"], replyHandler: { _ in }, errorHandler: { _ in })
+    }
+
     private func report(_ result: WatchCommandResult) {
         lastResult = result
         status = result.message
@@ -331,6 +396,16 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
 
         // Saat: arka plan isteğinin sonucu kuyruklu kanaldan gelir.
         if isWatch {
+            if type == "snapshot" {
+                // Komplikasyon öncelikli kanalı (W6): uygulama kapalıyken de
+                // gelir; cache + app group + zaman çizelgesi tazelenir.
+                nonisolated(unsafe) let ctx = userInfo
+                DispatchQueue.main.async { [weak self] in
+                    WatchDiagnostics.log("komplikasyon kanalı: veri alındı")
+                    self?.accept(ctx)
+                }
+                return
+            }
             guard type == "result", let payload,
                   let result = try? JSONDecoder().decode(WatchCommandResult.self, from: payload) else { return }
             DispatchQueue.main.async { [weak self] in
@@ -435,7 +510,22 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
             WatchDiagnostics.log(session.isReachable ? "telefon erişilebilir" : "telefon erişilemiyor")
         }
         let reachable = session.isReachable
-        DispatchQueue.main.async { [weak self] in self?.reachable = reachable }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.reachable = reachable
+            // iPhone: saat yeniden erişilebilir olunca son durum hemen gider (W6).
+            if !self.isWatch, reachable {
+                self.flush()
+                self.sendLive()
+            }
+        }
+    }
+
+    /// Yanıt beklemeyen canlı mesaj: iPhone'dan gelen anlık snapshot (W6).
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard isWatch, message["type"] as? String == "snapshot" else { return }
+        nonisolated(unsafe) let ctx = message
+        DispatchQueue.main.async { [weak self] in self?.accept(ctx) }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any],
