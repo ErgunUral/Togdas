@@ -248,8 +248,22 @@ extension DashboardView {
             VStack(spacing: 8) {
                 assumptionRow(title: "Hesaplama kapasitesi", value: $chargeCapacityKWh,
                               range: 1...200, step: 0.1, unit: "kWh")
-                assumptionRow(title: "Birim fiyat", value: $chargePricePerKWh,
+                assumptionRow(title: "Birim fiyat (AC)", value: $chargePricePerKWh,
                               range: 0...100, step: 0.1, unit: "₺/kWh")
+                assumptionRow(title: "Birim fiyat (DC)", value: $chargePriceDCPerKWh,
+                              range: 0...100, step: 0.1, unit: "₺/kWh")
+                Button {
+                    chargePricePerKWh = ChargingTariff.astor.acPerKWh
+                    chargePriceDCPerKWh = ChargingTariff.astor.dcPerKWh
+                } label: {
+                    Label("Astor tarifesini uygula", systemImage: "bolt.badge.checkmark")
+                        .font(ToggTheme.text(.caption, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .tint(DSColor.info)
+                Text("\(ChargingTariff.astor.summary). Tarife değişebilir; Astor uygulamasından teyit edin. DC fiyatı 0 ise hızlı şarjda da AC fiyatı kullanılır.")
+                    .font(.caption2).foregroundStyle(DSColor.muted)
             }
 
             VStack(spacing: 8) {

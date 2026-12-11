@@ -1344,3 +1344,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   widget hazır metin gösterir (VIN yok, komut yok). Şarj yokken widget
   aylık satırı: Togg kaydı (`ChargingSpendStore`) varsa o, yoksa geçmişten
   "≈" tahmin.
+  **Astor tarifesi (823 test):** AC/DC ayrı fiyat (`toqdas.chargePriceDCPerKWh`;
+  0 ise DC'de AC fiyatı). `ChargingTariff.astor` AC 9,89 / DC 13,99 ₺
+  (Eyl–Eki 2026 kamu listeleri; resmi siteye erişilemedi) — Şarj
+  hesaplayıcısında "Astor tarifesini uygula" düğmesi; tarih metinde.

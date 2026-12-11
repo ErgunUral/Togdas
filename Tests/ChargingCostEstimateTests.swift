@@ -41,4 +41,17 @@ final class ChargingCostEstimateTests: XCTestCase {
         XCTAssertEqual(r!.costTRY, 660, accuracy: 0.01)
         XCTAssertNil(ChargingCostEstimate.monthEstimate(history: [], capacityKWh: 100, pricePerKWh: nil, now: now))
     }
+
+    func testAstorDCPriceUsedForFastCharging() {
+        let t = ChargingTariff.astor
+        XCTAssertEqual(t.summary, "Astor Şarj: AC 9,89 ₺ · DC 13,99 ₺ (Ekim 2026)")
+        let dc = ChargingCostEstimate.make(startPercent: 20, currentPercent: 30, targetPercent: nil,
+                                           capacityKWh: 100, pricePerKWh: t.acPerKWh, dcPricePerKWh: t.dcPerKWh,
+                                           ratePerMinute: 1.8, startRangeKM: nil, currentRangeKM: nil)
+        XCTAssertEqual(dc.addedCostTRY!, 10 * 13.99 * 1.05, accuracy: 0.01)
+        let ac = ChargingCostEstimate.make(startPercent: 20, currentPercent: 30, targetPercent: nil,
+                                           capacityKWh: 100, pricePerKWh: t.acPerKWh, dcPricePerKWh: t.dcPerKWh,
+                                           ratePerMinute: 0.2, startRangeKM: nil, currentRangeKM: nil)
+        XCTAssertEqual(ac.addedCostTRY!, 10 * 9.89 * 1.10, accuracy: 0.01)
+    }
 }

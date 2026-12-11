@@ -558,6 +558,9 @@ final class GarageModel: ObservableObject {
     static var userChargePrice: Double? {
         UserDefaults.standard.object(forKey: StorageKeys.chargePricePerKWh) as? Double
     }
+    static var userChargeDCPrice: Double? {
+        UserDefaults.standard.object(forKey: StorageKeys.chargePriceDCPerKWh) as? Double
+    }
     static var chargeCapacity: Double {
         (UserDefaults.standard.object(forKey: StorageKeys.chargeCapacityKWh) as? Double) ?? 88.5
     }
@@ -572,6 +575,7 @@ final class GarageModel: ObservableObject {
             targetPercent: chargingTarget,
             capacityKWh: Self.chargeCapacity,
             pricePerKWh: Self.userChargePrice,
+            dcPricePerKWh: Self.userChargeDCPrice,
             ratePerMinute: chargingLive?.percentPerMinute,
             startRangeKM: UserDefaults.standard.object(forKey: Self.chargingStartRangeKey(vin)) as? Double,
             currentRangeKM: cloud.rangeKM)
@@ -590,7 +594,8 @@ final class GarageModel: ObservableObject {
              endedAt: Date(timeIntervalSince1970: $0.endedAt), rate: $0.ratePerMinute)
         }
         guard let e = ChargingCostEstimate.monthEstimate(history: history, capacityKWh: Self.chargeCapacity,
-                                                         pricePerKWh: Self.userChargePrice) else { return nil }
+                                                         pricePerKWh: Self.userChargePrice,
+                                                         dcPricePerKWh: Self.userChargeDCPrice) else { return nil }
         return "\(month): ≈ \(ChargingCostEstimate.tl(e.costTRY)) · \(e.sessions) şarj"
     }
 

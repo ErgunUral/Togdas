@@ -23,10 +23,10 @@ struct ChargingCostEstimate: Equatable {
     }
 
     static func make(startPercent: Double?, currentPercent: Double?, targetPercent: Int?,
-                     capacityKWh: Double, pricePerKWh: Double?, ratePerMinute: Double?,
+                     capacityKWh: Double, pricePerKWh: Double?, dcPricePerKWh: Double? = nil,
+                     ratePerMinute: Double?,
                      startRangeKM: Double?, currentRangeKM: Double?) -> ChargingCostEstimate {
         let capacity = (capacityKWh.isFinite && capacityKWh > 0 && capacityKWh <= 200) ? capacityKWh : nil
-        let price = pricePerKWh.flatMap { $0.isFinite && $0 > 0 && $0 <= 100 ? $0 : nil }
         func valid(_ p: Double?) -> Double? { p.flatMap { $0.isFinite && (0...100).contains($0) ? $0 : nil } }
         let start = valid(startPercent), now = valid(currentPercent)
 
@@ -35,6 +35,7 @@ struct ChargingCostEstimate: Equatable {
             return rate / 100 * capacity * 60
         }()
         let loss = lossFactor(powerKW: power)
+        let price = Self.price(powerKW: power, ac: pricePerKWh, dc: dcPricePerKWh)
         let added: Double? = {
             guard let capacity, let start, let now, now >= start else { return nil }
             return (now - start) / 100 * capacity
@@ -54,6 +55,13 @@ struct ChargingCostEstimate: Equatable {
             remainingCostTRY: zip2(remaining, price).map { $0 * $1 * loss },
             powerKW: power,
             addedRangeKM: range)
+    }
+
+    /// Güç DC ise (ve DC fiyatı girildiyse) DC fiyatı, değilse AC fiyatı.
+    static func price(powerKW: Double?, ac: Double?, dc: Double?) -> Double? {
+        let ok: (Double?) -> Double? = { $0.flatMap { $0.isFinite && $0 > 0 && $0 <= 100 ? $0 : nil } }
+        if (powerKW ?? 0) > dcThresholdKW, let dc = ok(dc) { return dc }
+        return ok(ac)
     }
 
     private static func zip2(_ a: Double?, _ b: Double?) -> (Double, Double)? {
@@ -97,16 +105,35 @@ struct ChargingCostEstimate: Equatable {
     /// Ay içindeki tamamlanmış oturumlardan tahmini harcama (sunucu toplamı
     /// yoksa yedek). Fiyat yoksa nil.
     static func monthEstimate(history: [(start: Double?, end: Double?, endedAt: Date, rate: Double?)],
-                              capacityKWh: Double, pricePerKWh: Double?, now: Date = Date(),
+                              capacityKWh: Double, pricePerKWh: Double?, dcPricePerKWh: Double? = nil,
+                              now: Date = Date(),
                               calendar: Calendar = .current) -> (costTRY: Double, sessions: Int)? {
-        guard let price = pricePerKWh, price > 0, capacityKWh > 0 else { return nil }
+        guard pricePerKWh != nil || dcPricePerKWh != nil, capacityKWh > 0 else { return nil }
         var total = 0.0, count = 0
         for h in history where calendar.isDate(h.endedAt, equalTo: now, toGranularity: .month) {
             guard let s = h.start, let e = h.end, e > s else { continue }
             let power = h.rate.map { $0 / 100 * capacityKWh * 60 }
+            guard let price = price(powerKW: power, ac: pricePerKWh, dc: dcPricePerKWh) else { continue }
             total += (e - s) / 100 * capacityKWh * price * lossFactor(powerKW: power)
             count += 1
         }
         return count > 0 ? (total, count) : nil
+    }
+}
+
+/// Hazır operatör tarifeleri (kullanıcı tek dokunuşla uygular; sonra
+/// elle değiştirebilir). Fiyatlar değişir: tarih metinde gösterilir.
+struct ChargingTariff: Equatable {
+    let name: String
+    let acPerKWh: Double
+    let dcPerKWh: Double
+    let asOf: String
+
+    /// Astor Şarj — kamuya açık tarife listeleri (Eyl–Eki 2026).
+    static let astor = ChargingTariff(name: "Astor Şarj", acPerKWh: 9.89, dcPerKWh: 13.99, asOf: "Ekim 2026")
+
+    var summary: String {
+        func f(_ v: Double) -> String { String(format: "%.2f", v).replacingOccurrences(of: ".", with: ",") }
+        return "\(name): AC \(f(acPerKWh)) ₺ · DC \(f(dcPerKWh)) ₺ (\(asOf))"
     }
 }

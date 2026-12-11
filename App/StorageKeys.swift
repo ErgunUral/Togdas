@@ -47,6 +47,8 @@ enum StorageKeys {
     static let dashboardLayout = "toqdas.dashboardLayout"
     static let chargeCapacityKWh = "toqdas.chargeCapacityKWh"
     static let chargePricePerKWh = "toqdas.chargePricePerKWh"
+    /// DC (hızlı şarj) birim fiyatı; girilmediyse DC'de de AC fiyatı kullanılır.
+    static let chargePriceDCPerKWh = "toqdas.chargePriceDCPerKWh"
     static let epdkFetchedAt = "toqdas.epdk.fetchedAt"
     static let epdkNextFetchAt = "toqdas.epdk.nextFetchAt"
     static let parkReminderEnabled = "toqdas.parkreminder.enabled"

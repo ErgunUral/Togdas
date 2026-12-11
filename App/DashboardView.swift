@@ -195,6 +195,7 @@ struct DashboardView: View {
     // Önizleme durumları (henüz araca bağlı değil)
     @AppStorage(StorageKeys.chargeCapacityKWh) var chargeCapacityKWh = 88.5
     @AppStorage(StorageKeys.chargePricePerKWh) var chargePricePerKWh = 10.0
+    @AppStorage(StorageKeys.chargePriceDCPerKWh) var chargePriceDCPerKWh = 0.0
 
     var dashboardHeader: some View {
         DashboardHeader(
