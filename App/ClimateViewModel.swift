@@ -29,6 +29,18 @@ final class ClimateViewModel: ObservableObject {
     @Published var note: String?
     @Published var pending: Bool?
     @Published var targetTemperature = 22.0
+    /// Aracın son doğrulanmış okumada bildirdiği sıcaklık (Trumore vb. başka
+    /// yerden ayarlanmış olabilir). `targetTemperature` ise uygulamada seçili,
+    /// bir sonraki komutta gönderilecek değerdir; ikisi karıştırılmaz.
+    @Published var reportedTemperature: Double?
+
+    /// Doğrulanmış okumanın sıcaklığını saklar ve kalıcı tanıya yazar
+    /// (Trumore ile uyuşmazlıkta kanıt; değer VIN içermez).
+    private func noteReported(_ value: Double?, active: Bool) {
+        reportedTemperature = ClimateTemperatureDisplay.validReported(value)
+        let raw = value.map { String($0) } ?? "yok"
+        model.ble.recordDiagnostic("climate_status · active=\(active) araçta=\(raw) seçili=\(targetTemperature)")
+    }
 
     init(model: GarageModel, vehicle: Vehicle) {
         self.model = model
@@ -153,12 +165,15 @@ final class ClimateViewModel: ObservableObject {
             if !climateSettings.hasSavedTarget(vin: vin) {
                 climateSettings.saveLastTargetTemperature(targetTemperature, vin: vin)
             }
-            note = status.active ? "Klima açık · hedef \(temperatureText)" : "Klima kapalı."
+            noteReported(status.temperature, active: status.active)
+            note = ClimateTemperatureDisplay.note(active: status.active, reported: reportedTemperature,
+                                                  selected: targetTemperature)
         } catch is CancellationError {
             return
         } catch {
             isKnown = false
             statusAt = nil
+            reportedTemperature = nil
             note = error.localizedDescription
             let ns = error as NSError
             appLog("[CLIMATE] status query failed: \(error.localizedDescription) [\(ns.domain) \(ns.code)] info=\(ns.userInfo)")
@@ -220,6 +235,7 @@ final class ClimateViewModel: ObservableObject {
                 applyVerified(confirmed.active)
                 model.noteClimateVerified(vin: vin, on: confirmed.active)
                 appLog("[CLIMATE] verify active=\(confirmed.active) temperature=\(confirmed.temperature.map { String($0) } ?? "unknown") desired=\(desired)")
+                noteReported(confirmed.temperature, active: confirmed.active)
                 if confirmed.active == desired {
                     note = desired ? "Klima açıldı." : "Klima kapatıldı."
                     speak(desired ? "Klima açıldı." : "Klima kapatıldı.")
@@ -229,6 +245,7 @@ final class ClimateViewModel: ObservableObject {
             } catch {
                 isKnown = false
                 statusAt = nil
+                reportedTemperature = nil
                 appLog("[CLIMATE] verify failed: \(error.localizedDescription)")
                 note = "Komut tamamlandı; durum doğrulanamadı: \(error.localizedDescription)"
             }
@@ -273,6 +290,7 @@ final class ClimateViewModel: ObservableObject {
             statusAt = Date()
             applyVerified(confirmed.active)
             model.noteClimateVerified(vin: vin, on: confirmed.active)
+            noteReported(confirmed.temperature, active: confirmed.active)
             switch confirmed.temperature {
             case .some(let value) where abs(value - targetTemperature) < 0.25:
                 appLog("[CLIMATE] temperature applied target=\(temperatureText) reported=\(value)")

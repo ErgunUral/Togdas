@@ -1268,6 +1268,16 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Yeni kodla yaklaş-aç/uzaklaş-kilitle henüz denenmedi. Açık konu: evde
   ~−90 dBm'de dakikada bir tam bağlantı döngüsü (pil ölçümü bekleniyor).
 
+- **Klima: araçtaki sıcaklık ≠ seçili hedef (2026-12-11, 810 test):**
+  Kullanıcı: Trumore'dan 24 °C ile açtı, Toqdas 27 °C gösterdi. Kök neden:
+  kayıtlı tercih varken araç değeri yok sayılıyor, not "hedef 27" diyordu.
+  `ClimateTemperatureDisplay` (Core, 4 test) + `ClimateViewModel.reportedTemperature`:
+  kartta "Araçta 24,0°C" (doğrulanmış okuma), büyük sayı "Seçili hedef";
+  farklıysa uyarı; not "araçta X · seçili hedef Y (uygulanmadı)". Tercih
+  araç değeriyle ezilmez. Her okumada `climate_status · araçta=… seçili=…`
+  tanısı (eski "24 → 30" gözlemi araç alanının güvenilirliğini sorgulatıyor;
+  kanıt toplanıyor).
+
 - **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
   App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
   (`VehicleSecurityAnswer`, 2 test; `ReturnsValue<Bool>`; taze BLE

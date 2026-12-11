@@ -367,7 +367,8 @@ extension DashboardView {
             note: climate.note,
             onToggle: { Task { await climate.toggle() } },
             onApplyTemperature: { Task { await climate.applyTemperature() } },
-            lastTemperature: climateSettings.lastTargetTemperature(vin: vehicle.vin)
+            lastTemperature: climateSettings.lastTargetTemperature(vin: vehicle.vin),
+            reportedTemperature: climate.reportedTemperature
         )
     }
 

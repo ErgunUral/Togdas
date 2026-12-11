@@ -15,6 +15,13 @@ struct ClimateCard: View {
     let onApplyTemperature: () -> Void
     /// Önceden seçilen / hafızalanmış hedef sıcaklık (opsiyel)
     let lastTemperature: Double?
+    /// Aracın son doğrulanmış okumada bildirdiği sıcaklık (Trumore vb. başka
+    /// yerden ayarlanmış olabilir). Seçili hedeften ayrı gösterilir.
+    var reportedTemperature: Double? = nil
+
+    private var mismatch: Bool {
+        isOn && ClimateTemperatureDisplay.differs(reported: reportedTemperature, selected: temperature)
+    }
 
     /// Hero sıcaklık sayısı: 38pt sabit boyut ölçek tablosuna girmeyecek
     /// kadar büyük; `@ScaledMetric` ile Dynamic Type'a oranlı büyür.
@@ -105,6 +112,23 @@ struct ClimateCard: View {
                 .opacity(busy ? 0.6 : 1)
             }
 
+            if isOn, known, let reported = reportedTemperature {
+                HStack(spacing: 6) {
+                    Image(systemName: "car.fill").accessibilityHidden(true)
+                    Text("Araçta \(TurkishFormat.decimal(reported, digits: 1))°C")
+                        .font(ToggTheme.text(.body, weight: .bold))
+                    Spacer()
+                    if mismatch {
+                        Text("Seçili hedef farklı · uygulamak için aşağıdaki düğme")
+                            .font(ToggTheme.text(.micro))
+                            .foregroundStyle(DSColor.warning)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+                .foregroundStyle(DSColor.info)
+                .accessibilityElement(children: .combine)
+            }
+
             HStack {
                 circleButton("minus") { temperature = max(16, temperature - 0.5) }
                     .disabled(busy)
@@ -112,12 +136,12 @@ struct ClimateCard: View {
                 VStack(spacing: 2) {
                     Text("\(TurkishFormat.decimal(temperature, digits: 1))°C")
                         .font(.system(size: heroTemperatureSize, weight: .black))
-                        .foregroundStyle(isOn ? DSColor.info : DSColor.muted)
+                        .foregroundStyle(mismatch ? DSColor.muted : (isOn ? DSColor.info : DSColor.muted))
                     if let lastTemp = lastTemperature {
                         Text("Son: \(TurkishFormat.decimal(lastTemp, digits: 1))°C")
                             .font(.caption2).foregroundStyle(DSColor.muted)
                     }
-                    Text("Hedef Sıcaklık")
+                    Text(isOn && reportedTemperature != nil ? "Seçili hedef" : "Hedef Sıcaklık")
                         .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
