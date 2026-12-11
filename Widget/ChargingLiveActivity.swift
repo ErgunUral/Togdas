@@ -31,6 +31,10 @@ struct ChargingLiveActivity: Widget {
                         Text("\(s.finishText()) · güncelleme \(ChargingActivityState.clock(s.updatedAt))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                        if let added = s.added {
+                            Text([added, s.power].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
                     }
                 }
             } compactLeading: {
@@ -62,6 +66,17 @@ struct ChargingLiveActivity: Widget {
             }
             .font(.caption)
             .foregroundStyle(.white)
+            if let added = s.added {
+                HStack {
+                    Text("Bu şarj: \(added)")
+                    Spacer()
+                    if let power = s.power { Text(power) }
+                }
+                .font(.caption2).foregroundStyle(.secondary)
+            }
+            if let remaining = s.remaining {
+                Text(remaining).font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .padding(14)
         .accessibilityElement(children: .combine)

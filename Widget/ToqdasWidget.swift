@@ -235,6 +235,7 @@ private struct VehicleStatusView: View {
                     .font(.system(size: 8, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
                     .lineLimit(1)
+                chargingLines(snapshot)
             }
             Spacer(minLength: 4)
             VStack(alignment: .leading, spacing: 10) {
@@ -253,6 +254,32 @@ private struct VehicleStatusView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Şarj sürerken tahmini enerji/ücret (≈) ve hedefe kalan; şarj yoksa
+    /// aylık harcama. Salt okunur; tahmin metinleri Core'da üretilir.
+    @ViewBuilder
+    private func chargingLines(_ snapshot: VehicleWidgetSnapshot) -> some View {
+        if let added = snapshot.chargingAdded {
+            VStack(alignment: .leading, spacing: 1) {
+                Label(added, systemImage: "bolt.fill")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x00D2C8))
+                if let next = snapshot.chargingRemaining ?? snapshot.chargingPower {
+                    Text(next).font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityLabel("Bu şarj tahmini: \(added)")
+        } else if let month = snapshot.monthlyChargeText {
+            Text("Şarj · \(month)")
+                .font(.system(size: 8, weight: .medium))
+                .foregroundStyle(.white.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
     }
 
     private var unavailableContent: some View {

@@ -1333,3 +1333,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   #5 (evde duraklat) ertelendi: araç evde park ederken asıl kullanımı
   bozar; #6 ölçümü birkaç gün toplandıktan sonra karar. #8 (şarj hedefi
   bildirimi) ve #9 (saatte son komut) zaten mevcut.
+
+- **Şarj enerji/ücret tahmini (2026-12-11, 822 test):** Araç kWh/kW
+  göndermez. `ChargingCostEstimate` (Core, 4 test): eklenen enerji =
+  yüzde farkı × kapasite; ücret × kullanıcı fiyatı × kayıp (AC 1,10 /
+  DC 1,05, >22 kW DC); hedefe kalan kWh/₺; güç ≈ %/dk × kapasite × 60;
+  eklenen menzil = araç menzil farkı (oturum başı menzil
+  `toqdas.charging.startRange.<VIN>`). Tahminler "≈"; fiyat girilmediyse
+  ücret "—". Canlı etkinlik (kilit ekranı + Dynamic Island) ve orta boy
+  widget hazır metin gösterir (VIN yok, komut yok). Şarj yokken widget
+  aylık satırı: Togg kaydı (`ChargingSpendStore`) varsa o, yoksa geçmişten
+  "≈" tahmin.

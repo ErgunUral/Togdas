@@ -283,6 +283,7 @@
 		44935210AF25464684723387 /* LockFlickerFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */; };
 		BF2F5B6070574A7FB6639EB7 /* ConnectionCostLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */; };
 		93489DE06DB74A74AD59B406 /* ProximityScorecard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */; };
+		BBE25F811D1A4541AF8BA8D5 /* ChargingCostEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65230A2B11184721B142D169 /* ChargingCostEstimate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -580,6 +581,7 @@
 		BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockFlickerFilter.swift; path = Core/LockFlickerFilter.swift; sourceTree = "<group>"; };
 		A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ConnectionCostLedger.swift; path = Core/ConnectionCostLedger.swift; sourceTree = "<group>"; };
 		A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityScorecard.swift; path = Core/ProximityScorecard.swift; sourceTree = "<group>"; };
+		65230A2B11184721B142D169 /* ChargingCostEstimate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingCostEstimate.swift; path = Core/ChargingCostEstimate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -795,6 +797,7 @@
 				85040453788C961DCF9A0558 /* ShareSheet.swift */,
 				B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */,
 				EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */,
+				65230A2B11184721B142D169 /* ChargingCostEstimate.swift */,
 				A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */,
 				A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */,
 				BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */,
@@ -1273,6 +1276,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BBE25F811D1A4541AF8BA8D5 /* ChargingCostEstimate.swift in Sources */,
 				93489DE06DB74A74AD59B406 /* ProximityScorecard.swift in Sources */,
 				B398553DE6C140DCBBEF70CA /* ConnectionCostLedger.swift in Sources */,
 				55AD54F093CE4162A03A5740 /* LockFlickerFilter.swift in Sources */,

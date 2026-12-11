@@ -30,6 +30,12 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
     /// ("—"). VIN'siz gösterim verisi: widget grafik bunu çizer, gerçek 0
     /// değeri `0.0` korunur, eksik gün asla 0 sayılmaz.
     var auxiliaryHistoryPercents: [Double?] = []
+    /// Şarj sürerken hazır metinler (ChargingCostEstimate; VIN yok).
+    var chargingAdded: String?
+    var chargingRemaining: String?
+    var chargingPower: String?
+    /// "Aralık: 1.240 ₺" (Togg kaydı) ya da "Aralık: ≈ 1.240 ₺ · 9 şarj" (tahmin).
+    var monthlyChargeText: String?
 
     static let appGroup = "group.com.toqdas.ios"
     static let storageKey = "toqdas.widget.snapshot.v1"
@@ -165,6 +171,10 @@ extension VehicleWidgetSnapshot {
         auxiliaryBatteryPercent = try c.decodeIfPresent(Double.self, forKey: .auxiliaryBatteryPercent)
         vehicleCount = try c.decodeIfPresent(Int.self, forKey: .vehicleCount)
         auxiliaryHistoryPercents = try c.decodeIfPresent([Double?].self, forKey: .auxiliaryHistoryPercents) ?? []
+        chargingAdded = try c.decodeIfPresent(String.self, forKey: .chargingAdded)
+        chargingRemaining = try c.decodeIfPresent(String.self, forKey: .chargingRemaining)
+        chargingPower = try c.decodeIfPresent(String.self, forKey: .chargingPower)
+        monthlyChargeText = try c.decodeIfPresent(String.self, forKey: .monthlyChargeText)
     }
 }
 

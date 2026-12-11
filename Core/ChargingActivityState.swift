@@ -12,6 +12,11 @@ struct ChargingActivityState: Codable, Hashable, Sendable {
     /// Tahmini hedefe varış (yalnız ölçülmüş hızla); yoksa nil ("—").
     var finishAt: Date?
     var updatedAt: Date
+    /// Hazır metinler (ChargingCostEstimate): "≈ 12,4 kWh · ≈ 136 ₺ · +65 km",
+    /// "%80'e ≈ 23,0 kWh · ≈ 253 ₺", "≈ 11 kW (AC)". Yoksa satır gizlenir.
+    var added: String?
+    var remaining: String?
+    var power: String?
 
     static let staleAfter: TimeInterval = 900
     /// Bundan yavaş hız tahmin üretmez (ChargingSessionTracker ile aynı).

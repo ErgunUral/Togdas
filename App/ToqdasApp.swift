@@ -536,9 +536,62 @@ final class GarageModel: ObservableObject {
         chargingStore.save(chargingRecord, vin: vin)
         chargingLive = ChargingSessionTracker.liveView(record: chargingRecord, now: Date())
         chargingHistory = chargingRecord.history
+        // Eklenen menzil için oturum başındaki menzil (araç verisi) saklanır.
+        let rangeKey = Self.chargingStartRangeKey(vin)
+        if chargingLive?.charging == true {
+            if UserDefaults.standard.object(forKey: rangeKey) == nil, let r = telemetry.rangeKM, r.isFinite {
+                UserDefaults.standard.set(r, forKey: rangeKey)
+            }
+        } else {
+            UserDefaults.standard.removeObject(forKey: rangeKey)
+        }
         updateChargingActivity(charging: chargingLive?.charging == true,
                                percent: telemetry.batteryPercent,
                                updatedAt: telemetry.vehicleUpdatedAt ?? Date())
+    }
+
+    // MARK: - Şarj enerji/ücret tahmini
+
+    static func chargingStartRangeKey(_ vin: String) -> String { "toqdas.charging.startRange.\(vin)" }
+
+    /// Kullanıcının girdiği kWh fiyatı; hiç girilmediyse nil (ücret "—").
+    static var userChargePrice: Double? {
+        UserDefaults.standard.object(forKey: StorageKeys.chargePricePerKWh) as? Double
+    }
+    static var chargeCapacity: Double {
+        (UserDefaults.standard.object(forKey: StorageKeys.chargeCapacityKWh) as? Double) ?? 88.5
+    }
+
+    /// Şarj sürüyorsa tahmin; değilse nil.
+    @MainActor
+    func currentChargingEstimate() -> ChargingCostEstimate? {
+        guard chargingLive?.charging == true, let vin = selectedVin else { return nil }
+        return ChargingCostEstimate.make(
+            startPercent: chargingRecord.samples.first?.percent,
+            currentPercent: cloud.batteryPercent,
+            targetPercent: chargingTarget,
+            capacityKWh: Self.chargeCapacity,
+            pricePerKWh: Self.userChargePrice,
+            ratePerMinute: chargingLive?.percentPerMinute,
+            startRangeKM: UserDefaults.standard.object(forKey: Self.chargingStartRangeKey(vin)) as? Double,
+            currentRangeKM: cloud.rangeKM)
+    }
+
+    /// Widget aylık satırı: Togg kaydı varsa o, yoksa geçmişten tahmin.
+    @MainActor
+    func monthlyChargeText(vin: String) -> String? {
+        let f = DateFormatter(); f.locale = Locale(identifier: "tr_TR"); f.dateFormat = "LLLL"
+        let month = f.string(from: Date()).capitalized(with: Locale(identifier: "tr_TR"))
+        if let real = ChargingSpendStore(vin: vin).snapshot()?.amountTRY {
+            return "\(month): \(ChargingCostEstimate.tl(real))"
+        }
+        let history = chargingHistory.map {
+            (start: $0.startPercent, end: $0.endPercent,
+             endedAt: Date(timeIntervalSince1970: $0.endedAt), rate: $0.ratePerMinute)
+        }
+        guard let e = ChargingCostEstimate.monthEstimate(history: history, capacityKWh: Self.chargeCapacity,
+                                                         pricePerKWh: Self.userChargePrice) else { return nil }
+        return "\(month): ≈ \(ChargingCostEstimate.tl(e.costTRY)) · \(e.sessions) şarj"
     }
 
     // MARK: - Şarj canlı etkinliği (#10)
@@ -549,9 +602,14 @@ final class GarageModel: ObservableObject {
     @MainActor
     private func updateChargingActivity(charging: Bool, percent: Double?, updatedAt: Date) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let state = ChargingActivityState.make(percent: percent, target: chargingTarget,
+        var state = ChargingActivityState.make(percent: percent, target: chargingTarget,
                                                ratePerMinute: chargingLive?.percentPerMinute,
                                                updatedAt: updatedAt)
+        if let estimate = currentChargingEstimate() {
+            state?.added = estimate.addedText
+            state?.remaining = estimate.remainingText(target: chargingTarget)
+            state?.power = estimate.powerText
+        }
         let current = Activity<ChargingActivityAttributes>.activities.first
         let action = ChargingActivityAction.decide(charging: charging, hasState: state != nil,
                                                    hasActivity: current != nil)
@@ -1004,7 +1062,7 @@ final class GarageModel: ObservableObject {
         let auxiliaryHistory = AuxiliaryBatteryHistoryStore(store: UserDefaults.standard)
             .load(key: StorageKeys.auxiliaryHistory(vin))
             .numericValues(count: 7, today: Date())
-        let snapshot = VehicleWidgetSnapshot(
+        var snapshot = VehicleWidgetSnapshot(
             vehicleName: vehicle.title,
             plate: vehicle.plate,
             locked: ble.telemetry?.isLocked,
@@ -1022,6 +1080,12 @@ final class GarageModel: ObservableObject {
             vehicleCount: vehicles.count,
             auxiliaryHistoryPercents: auxiliaryHistory
         )
+        if let estimate = currentChargingEstimate() {
+            snapshot.chargingAdded = estimate.addedText
+            snapshot.chargingRemaining = estimate.remainingText(target: chargingTarget)
+            snapshot.chargingPower = estimate.powerText
+        }
+        snapshot.monthlyChargeText = monthlyChargeText(vin: vin)
         VehicleWidgetSnapshotStore.save(snapshot)
         requestWidgetReload(contentChanged: Self.widgetContentChanged(previous: previous, current: snapshot))
     }
@@ -1037,6 +1101,9 @@ final class GarageModel: ObservableObject {
             || previous.batteryPercent != current.batteryPercent
             || previous.rangeKM != current.rangeKM
             || previous.monthlyChargeSpendTRY != current.monthlyChargeSpendTRY
+            || previous.chargingAdded != current.chargingAdded
+            || previous.chargingRemaining != current.chargingRemaining
+            || previous.monthlyChargeText != current.monthlyChargeText
             || previous.bleReady != current.bleReady
             || previous.odometerKM != current.odometerKM
             || previous.outsideTemperatureC != current.outsideTemperatureC
