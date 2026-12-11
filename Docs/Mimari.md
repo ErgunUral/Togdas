@@ -1148,6 +1148,16 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   zaman çizelgesi yalnız gösterilen değer değişince ya da 15 dk'da bir
   tazelenir (dakikada 28 yenileme bütçeyi yiyordu).
 
+- **#1 Araç açık kaldı uyarısı (2026-12-11, 761 test):**
+  `Core/LeftOpenPolicy` (saf, 7 test). BLE "hazır"dan koptuğu anda son
+  imzalı durum ≤10 dk eski ve kapı/bagaj/kilit açıksa iOS'a 2 dk sonrası
+  için time-sensitive bildirim kurulur (`toqdas.leftopen.v1`; iOS zamanlar,
+  uygulama askıdayken de gelir); bağlantı geri gelince iptal
+  (`left_open_scheduled/cancelled`). Bilinmeyen/eski durumda uyarı yok.
+  Komut göndermez; dokunma uygulamayı açar, kilitleme onay kapısından.
+  Ayar `toqdas.leftopen.enabled` (varsayılan açık); UI düğmesi hesap
+  sekmesindeki commit'lenmemiş değişiklik netleşince bağlanacak.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

@@ -280,8 +280,11 @@ final class GarageModel: ObservableObject {
 
         ble.$state
             .removeDuplicates(by: { $0.description == $1.description })
-            .sink { [weak self] _ in
-                Task { @MainActor in self?.publishWatchSnapshot() }
+            .sink { [weak self] state in
+                Task { @MainActor in
+                    self?.handleLeftOpen(state: state)
+                    self?.publishWatchSnapshot()
+                }
             }
             .store(in: &watchCancellables)
 
@@ -334,6 +337,61 @@ final class GarageModel: ObservableObject {
         watch.publish(names: vehicles.map(\.title))
         publishWatchSnapshot()
         refreshCloudIfStale()
+    }
+
+    // MARK: - Araç açık kaldı uyarısı (#1)
+
+    /// Bağlantı hazır olduysa bir sonraki kopma "uzaklaşma adayı"dır.
+    private var leftOpenArmed = false
+    /// Kullanıcı ayarı; varsayılan açık.
+    static let leftOpenEnabledKey = "toqdas.leftopen.enabled"
+    var leftOpenEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: Self.leftOpenEnabledKey) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.leftOpenEnabledKey)
+            if !newValue { cancelLeftOpen(reason: "kullanıcı kapattı") }
+        }
+    }
+
+    /// BLE durum geçişi: hazır → kopma anında son imzalı durum açık bir şey
+    /// gösteriyorsa iOS'a 2 dk sonrası için bildirim kurulur; yeniden hazır
+    /// olunca iptal edilir. Komut göndermez (LeftOpenPolicy invariant'ı).
+    @MainActor
+    func handleLeftOpen(state: BleConnection.State) {
+        if state.isReady {
+            leftOpenArmed = true
+            cancelLeftOpen(reason: "bağlantı geri geldi")
+            return
+        }
+        guard state.isDisconnected || state.isFailed, leftOpenArmed else { return }
+        leftOpenArmed = false
+        guard leftOpenEnabled, let telemetry = ble.telemetry else { return }
+        let age = Date().timeIntervalSince(telemetry.receivedAt)
+        let reasons = LeftOpenPolicy.reasons(
+            locked: telemetry.isLocked,
+            openDoors: telemetry.doors.filter { $0 != 0 }.count,
+            doorCount: telemetry.doors.count,
+            trunkAjar: telemetry.trunkAjar != 0,
+            telemetryAge: age)
+        guard let content = LeftOpenPolicy.content(reasons: reasons,
+                                                   telemetryAge: age + LeftOpenPolicy.delay) else { return }
+        NotificationPoster.post(
+            NotificationPoster.Draft(identifier: LeftOpenPolicy.notificationIdentifier,
+                                     title: content.title, body: content.body,
+                                     timeSensitive: true),
+            using: SystemNotificationPoster(),
+            delay: LeftOpenPolicy.delay)
+        ble.recordDiagnostic("left_open_scheduled · \(reasons.count) neden; \(Int(LeftOpenPolicy.delay)) sn sonra bildirim")
+    }
+
+    @MainActor
+    private func cancelLeftOpen(reason: String) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { [weak self] requests in
+            guard requests.contains(where: { $0.identifier == LeftOpenPolicy.notificationIdentifier }) else { return }
+            center.removePendingNotificationRequests(withIdentifiers: [LeftOpenPolicy.notificationIdentifier])
+            Task { @MainActor in self?.ble.recordDiagnostic("left_open_cancelled · \(reason)") }
+        }
     }
 
     /// Klima durumu sunucudan okunup doğrulandığında çağrılır (ClimateViewModel).
