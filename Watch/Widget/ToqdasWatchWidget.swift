@@ -1,4 +1,4 @@
-import AppIntents
+
 import SwiftUI
 import WidgetKit
 
@@ -67,79 +67,6 @@ struct WatchSnapshotProvider: TimelineProvider {
             WatchSnapshotEntry(date: $0, snapshot: snapshot)
         }
         completion(Timeline(entries: entries, policy: .after(ComplicationData.nextRefresh(after: now))))
-    }
-}
-
-// MARK: - Seçilebilir gösterge (App Intent)
-
-extension ComplicationGauge: AppEnum {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Gösterge"
-    // App Intents meta veri işlemcisi literal sözlük ister; başlıklar
-    // `ComplicationGauge.menuTitle` ile aynı tutulur.
-    static let caseDisplayRepresentations: [ComplicationGauge: DisplayRepresentation] = [
-        .battery: "Batarya",
-        .auxiliary: "12 V akü",
-        .range: "Menzil",
-        .charging: "Şarj durumu",
-        .chargeFinish: "Şarj bitiş tahmini",
-        .doors: "Kapılar ve bagaj",
-        .insideTemperature: "İç sıcaklık",
-        .outsideTemperature: "Dış sıcaklık",
-        .climate: "Klima",
-        .tire: "En düşük lastik",
-        .maintenance: "Sonraki bakım",
-        .odometer: "Kilometre",
-        .lastCommand: "Son komut",
-        .link: "Bağlantı",
-        .proximity: "Yakınlık otomasyonu",
-        .lastSeen: "Son görülme",
-        .sessionQuality: "Bağlantı kalitesi"
-    ]
-}
-
-struct ToqdasGaugeIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Toqdas göstergesi"
-    static let description = IntentDescription("Komplikasyonda gösterilecek araç bilgisi.")
-
-    @Parameter(title: "Gösterge", default: .auxiliary)
-    var gauge: ComplicationGauge
-
-    init() {}
-    init(gauge: ComplicationGauge) { self.gauge = gauge }
-}
-
-struct GaugeEntry: TimelineEntry {
-    let date: Date
-    let gauge: ComplicationGauge
-    let base: WatchSnapshotEntry
-    var tile: ComplicationTile { base.tile(gauge) }
-}
-
-struct GaugeProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> GaugeEntry {
-        GaugeEntry(date: Date(), gauge: .auxiliary, base: .empty)
-    }
-
-    func snapshot(for configuration: ToqdasGaugeIntent, in context: Context) async -> GaugeEntry {
-        GaugeEntry(date: Date(), gauge: configuration.gauge,
-                   base: WatchSnapshotEntry(date: Date(), snapshot: ComplicationData.loadSnapshot()))
-    }
-
-    func timeline(for configuration: ToqdasGaugeIntent, in context: Context) async -> Timeline<GaugeEntry> {
-        let now = Date()
-        let snapshot = ComplicationData.loadSnapshot()
-        WatchComplicationStore.logWidget("gösterge · \(configuration.gauge.rawValue) · \(context.family) · \(snapshot == nil ? "veri yok" : "veri var")")
-        let entries = ComplicationData.dates(for: snapshot, now: now).map {
-            GaugeEntry(date: $0, gauge: configuration.gauge, base: WatchSnapshotEntry(date: $0, snapshot: snapshot))
-        }
-        return Timeline(entries: entries, policy: .after(ComplicationData.nextRefresh(after: now)))
-    }
-
-    /// watchOS'ta kadran düzenleyicisi her öneriyi ayrı seçenek gösterir.
-    func recommendations() -> [AppIntentRecommendation<ToqdasGaugeIntent>] {
-        ComplicationGauge.allCases.map {
-            AppIntentRecommendation(intent: ToqdasGaugeIntent(gauge: $0), description: "\($0.menuTitle)")
-        }
     }
 }
 
@@ -502,53 +429,70 @@ struct ToqdasWatchWidget: Widget {
     }
 }
 
-/// Seçilebilir gösterge: 17 bilgi tek komplikasyonda (kadran düzenleyicisinde
-/// her biri ayrı seçenek olarak listelenir).
-struct ToqdasGaugeComplication: Widget {
+/// Her gösterge ayrı **statik** komplikasyon. App Intent (`AppIntentConfiguration`)
+/// denendi; Ultra 2'de temiz kurulumdan sonra Toqdas komplikasyonları
+/// listeden tamamen kayboldu (2026-12-11). Saatte çalıştığı kanıtlı
+/// StaticConfiguration'a dönüldü. Batarya/12 V/Menzil kind'ları W5'ten
+/// korunur (kadrana eklenmiş olanlar bozulmaz); yeni kind'lar
+/// "ToqdasGauge.<rawValue>" — `rawValue` değiştirilmez.
+protocol GaugeWidgetSpec {
+    static var gauge: ComplicationGauge { get }
+    static var kind: String { get }
+}
+
+extension GaugeWidgetSpec {
+    static var kind: String { "ToqdasGauge.\(gauge.rawValue)" }
+}
+
+struct GaugeWidget<Spec: GaugeWidgetSpec>: Widget {
+    init() {}
+
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "ToqdasGaugeComplication", intent: ToqdasGaugeIntent.self,
-                               provider: GaugeProvider()) { entry in
-            GaugeComplicationView(tile: entry.tile)
+        // Ad/açıklama hazır `String` olarak verilir. İnterpolasyonlu literal
+        // (`"Toqdas \(…)"`) `LocalizedStringKey` sayılıyor ve WidgetKit
+        // eklentiyi açılışta SIGTRAP ile durduruyordu (cihaz çökme kaydı
+        // 2026-12-11, ToqdasWatchWidget.swift:455) → komplikasyonlar listeden
+        // tamamen kayboluyordu.
+        let name: String = "Toqdas " + Spec.gauge.menuTitle
+        let summary: String = Spec.gauge.menuTitle + ". Komut göndermez."
+        return StaticConfiguration(kind: Spec.kind, provider: WatchSnapshotProvider()) { entry in
+            GaugeComplicationView(tile: entry.tile(Spec.gauge))
                 .complicationContainerBackground()
         }
-        .configurationDisplayName("Toqdas Bilgi")
-        .description("Seçtiğin araç bilgisini gösterir. Komut göndermez.")
+        .configurationDisplayName(name)
+        .description(summary)
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
     }
 }
 
-/// W5 ilk sürümünün tek ölçü komplikasyonları. Kadrana eklenmiş olanlar
-/// bozulmasın diye kind'ları korunur; görünüm başlıklı göstergeye bağlandı.
-/// "Toqdas Bilgi" aynı bilgileri verir; bunlar sonraki sürümde kaldırılabilir.
-@MainActor
-private func legacyMetricConfiguration(kind: String, name: String,
-                                       gauge: ComplicationGauge) -> some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: WatchSnapshotProvider()) { entry in
-        GaugeComplicationView(tile: entry.tile(gauge))
-            .complicationContainerBackground()
-    }
-    .configurationDisplayName(name)
-    .description("\(gauge.menuTitle). Komut göndermez.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner])
+enum BatterySpec: GaugeWidgetSpec {
+    static let gauge = ComplicationGauge.battery
+    static let kind = "ToqdasBatteryComplication"
 }
+enum AuxiliarySpec: GaugeWidgetSpec {
+    static let gauge = ComplicationGauge.auxiliary
+    static let kind = "ToqdasAuxiliaryComplication"
+}
+enum RangeSpec: GaugeWidgetSpec {
+    static let gauge = ComplicationGauge.range
+    static let kind = "ToqdasRangeComplication"
+}
+enum ChargingSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.charging }
+enum ChargeFinishSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.chargeFinish }
+enum DoorsSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.doors }
+enum InsideTempSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.insideTemperature }
+enum OutsideTempSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.outsideTemperature }
+enum ClimateSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.climate }
+enum TireSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.tire }
+enum MaintenanceSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.maintenance }
+enum OdometerSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.odometer }
+enum LastCommandSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.lastCommand }
+enum LinkSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.link }
+enum ProximitySpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.proximity }
+enum LastSeenSpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.lastSeen }
+enum SessionQualitySpec: GaugeWidgetSpec { static let gauge = ComplicationGauge.sessionQuality }
 
-struct ToqdasBatteryComplication: Widget {
-    var body: some WidgetConfiguration {
-        legacyMetricConfiguration(kind: "ToqdasBatteryComplication", name: "Toqdas Batarya", gauge: .battery)
-    }
-}
-
-struct ToqdasAuxiliaryComplication: Widget {
-    var body: some WidgetConfiguration {
-        legacyMetricConfiguration(kind: "ToqdasAuxiliaryComplication", name: "Toqdas 12 V", gauge: .auxiliary)
-    }
-}
-
-struct ToqdasRangeComplication: Widget {
-    var body: some WidgetConfiguration {
-        legacyMetricConfiguration(kind: "ToqdasRangeComplication", name: "Toqdas Menzil", gauge: .range)
-    }
-}
+typealias ToqdasAuxiliaryComplication = GaugeWidget<AuxiliarySpec>
 
 /// Uygulama giriş noktası. WidgetKit eklentisi `@main` bir
 /// `WidgetBundle` ister; eksik olursa eklenti başlarken SIGTRAP ile çöker.
@@ -556,10 +500,23 @@ struct ToqdasRangeComplication: Widget {
 struct ToqdasWatchWidgetBundle: WidgetBundle {
     var body: some Widget {
         ToqdasWatchWidget()
-        ToqdasGaugeComplication()
-        ToqdasBatteryComplication()
-        ToqdasAuxiliaryComplication()
-        ToqdasRangeComplication()
+        GaugeWidget<BatterySpec>()
+        GaugeWidget<AuxiliarySpec>()
+        GaugeWidget<RangeSpec>()
+        GaugeWidget<ChargingSpec>()
+        GaugeWidget<ChargeFinishSpec>()
+        GaugeWidget<DoorsSpec>()
+        GaugeWidget<InsideTempSpec>()
+        GaugeWidget<OutsideTempSpec>()
+        GaugeWidget<ClimateSpec>()
+        GaugeWidget<TireSpec>()
+        GaugeWidget<MaintenanceSpec>()
+        GaugeWidget<OdometerSpec>()
+        GaugeWidget<LastCommandSpec>()
+        GaugeWidget<LinkSpec>()
+        GaugeWidget<ProximitySpec>()
+        GaugeWidget<LastSeenSpec>()
+        GaugeWidget<SessionQualitySpec>()
     }
 }
 

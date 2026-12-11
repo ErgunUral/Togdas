@@ -1085,6 +1085,20 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   ölçü komplikasyonları kind korunarak başlıklı görünüme bağlandı.
   Tanı: `toqdas.watch.widget.diag.v1` (app group, son 20 satır, VIN yok).
 
+- **W5.2 · Komplikasyon eklentisi çökmesi (2026-12-11):** W5.1 sonrası
+  Toqdas komplikasyonları saatte listeden kayboldu. Saat çökme kaydı:
+  `ToqdasWatchWidget` açılışta `EXC_BREAKPOINT/SIGTRAP`, satır
+  `.configurationDisplayName("Toqdas \(…)")` — interpolasyonlu literal
+  `LocalizedStringKey` sayılıyor, WidgetKit reddediyor. **Kural:**
+  `configurationDisplayName`/`description` ya sabit literal ya hazır
+  `String` alır; interpolasyon yok. App Intent kaldırıldı (gerekmedi; tanı
+  sırasında şüpheliydi), 17 gösterge ayrı `StaticConfiguration`
+  (`GaugeWidget<Spec>`, kind "ToqdasGauge.<rawValue>"; Batarya/12 V/Menzil
+  W5 kind'larını korur). **Kurulum kuralı:** saat uygulaması asla
+  `devicectl uninstall` ile silinmez — iPhone WCSession eşliği kopar
+  (`installed=false`, "Watch app is not installed."). Güncelleme iPhone
+  uygulamasına gömülü `Watch/ToqdasWatch.app` üzerine kurularak yapılır.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
