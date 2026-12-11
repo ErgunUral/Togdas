@@ -59,7 +59,28 @@ final class ProximityViewModel: ObservableObject {
     private var lastSample: (rssi: Int, at: Date)?
     /// Son kopma uzak eşiğinde oldu; uzun kopma sıfırlaması bu kanıtı korur.
     /// Bir sonraki yaklaşma kararında tüketilir.
-    private var farEvidenceFromLinkLoss = false
+    ///
+    /// **Kalıcıdır** (zaman damgası, VIN başına): yalnız bellekte tutulunca
+    /// uygulama yeniden başladığında (iOS bellekten attı / güncelleme) kanıt
+    /// siliniyor, dönüşte "önce uzaklaşma görülmedi" ile otomatik açma
+    /// yapılmıyordu (cihaz kaydı 2026-12-11 18:23). `farEvidenceMaxAge`'den
+    /// eski kanıt geçersizdir.
+    static let farEvidenceMaxAge: TimeInterval = 12 * 3_600
+    private var farEvidenceKey: String { "toqdas.proximity.farEvidenceAt.\(vehicle.vin)" }
+    private var farEvidenceFromLinkLoss: Bool {
+        get {
+            guard let at = UserDefaults.standard.object(forKey: farEvidenceKey) as? Date else { return false }
+            let age = Date().timeIntervalSince(at)
+            return age >= 0 && age <= Self.farEvidenceMaxAge
+        }
+        set {
+            if newValue {
+                UserDefaults.standard.set(Date(), forKey: farEvidenceKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: farEvidenceKey)
+            }
+        }
+    }
     /// Tanı satırı sönümlemesi: tür başına 30 sn.
     private var diagnosticThrottle: [String: Date] = [:]
     static let linkLossEvidenceMaxAge: TimeInterval = 30

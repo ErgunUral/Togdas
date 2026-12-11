@@ -37,7 +37,10 @@ final class ClimateViewModel: ObservableObject {
     /// Doğrulanmış okumanın sıcaklığını saklar ve kalıcı tanıya yazar
     /// (Trumore ile uyuşmazlıkta kanıt; değer VIN içermez).
     private func noteReported(_ value: Double?, active: Bool) {
-        reportedTemperature = ClimateTemperatureDisplay.validReported(value)
+        // Cihaz kanıtı (2026-12-11): klima açıkken araç Trumore'daki 24 °C'yi
+        // bildirdi; kapanınca alan 30,0'a döndü (anlamsız). Kapalıyken değer
+        // kullanılmaz; ham değer yalnız tanıya yazılır.
+        reportedTemperature = active ? ClimateTemperatureDisplay.validReported(value) : nil
         let raw = value.map { String($0) } ?? "yok"
         model.ble.recordDiagnostic("climate_status · active=\(active) araçta=\(raw) seçili=\(targetTemperature)")
     }

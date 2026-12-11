@@ -1276,7 +1276,17 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   farklıysa uyarı; not "araçta X · seçili hedef Y (uygulanmadı)". Tercih
   araç değeriyle ezilmez. Her okumada `climate_status · araçta=… seçili=…`
   tanısı (eski "24 → 30" gözlemi araç alanının güvenilirliğini sorgulatıyor;
-  kanıt toplanıyor).
+  kanıt toplanıyor). **Kanıt geldi:** klima açıkken araç 24,0 (Trumore ile
+  aynı), kapandıktan sonra 30,0 bildiriyor → kapalıyken değer kullanılmaz.
+
+- **Uzaklaşma kanıtı kalıcı (2026-12-11):** Cihaz kaydı 18:23: uygulama
+  yeniden başlayınca (güncelleme kurulumu) bellekteki "kopma uzakta oldu"
+  kanıtı silindi; uzun kopma sıfırlaması uzak taban istedi, kullanıcı
+  −37…−74 dBm'de yakındayken `proximity_near_ignored` ile açma yapılmadı,
+  kilit elle açıldı. Aynı şey iOS uygulamayı bellekten atınca da olurdu.
+  `farEvidenceFromLinkLoss` artık zaman damgasıyla kalıcı
+  (`toqdas.proximity.farEvidenceAt.<VIN>`, 12 sa geçerli); tek bilet
+  kuralı aynı (yaklaşmada tüketilir, güçlü sinyalde kopma kanıt sayılmaz).
 
 - **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
   App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
