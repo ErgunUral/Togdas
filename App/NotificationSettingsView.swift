@@ -1,0 +1,75 @@
+import SwiftUI
+
+/// Uygulama içi uyarı ayarları (#1 araç açık kaldı, #5 soğuk sabah).
+/// Hiçbiri araca komut göndermez; yalnız yerel bildirim kararlarını açar.
+struct NotificationSettingsView: View {
+    @AppStorage(GarageModel.leftOpenEnabledKey) private var leftOpenEnabled = true
+    @AppStorage(GarageModel.coldMorningEnabledKey) private var coldMorningEnabled = false
+    @AppStorage(GarageModel.coldMorningDepartureKey) private var departureMinutes = ColdMorningPolicy.defaultDepartureMinutes
+
+    private var departureBinding: Binding<Date> {
+        Binding(
+            get: {
+                Calendar.current.date(byAdding: .minute, value: departureMinutes,
+                                      to: Calendar.current.startOfDay(for: Date())) ?? Date()
+            },
+            set: { date in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                departureMinutes = (c.hour ?? 8) * 60 + (c.minute ?? 0)
+            })
+    }
+
+    var body: some View {
+        ZStack {
+            DSColor.background.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: DSSpace.md) {
+                    card(title: "Araç açık kaldı", icon: "lock.trianglebadge.exclamationmark") {
+                        Toggle("Uzaklaşınca uyar", isOn: $leftOpenEnabled)
+                            .tint(DSColor.accent)
+                        note("Bağlantı koptuğunda kilit, kapı ya da bagaj açık görünüyorsa 2 dk sonra bildirim gelir. Araca dönersen iptal olur. Son durum bilinmiyorsa uyarı yapılmaz.")
+                    }
+                    card(title: "Soğuk sabah önerisi", icon: "snowflake") {
+                        Toggle("Kalkıştan önce öner", isOn: $coldMorningEnabled)
+                            .tint(DSColor.accent)
+                        if coldMorningEnabled {
+                            DatePicker("Kalkış saati", selection: departureBinding, displayedComponents: .hourAndMinute)
+                                .tint(DSColor.accent)
+                        }
+                        note("Son bilinen dış sıcaklık \(Int(ColdMorningPolicy.thresholdC)) °C veya altındaysa kalkıştan \(ColdMorningPolicy.leadMinutes) dk önce bildirim gelir. Klima kendiliğinden açılmaz; bildirime dokunup uygulamadan onaylarsın.")
+                    }
+                }
+                .padding(DSSpace.md)
+            }
+        }
+        .navigationTitle("Uyarı ayarları")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: leftOpenEnabled) { value in
+            GarageModel.shared.leftOpenEnabled = value
+        }
+        .onChange(of: coldMorningEnabled) { _ in GarageModel.shared.evaluateColdMorning() }
+        .onChange(of: departureMinutes) { _ in GarageModel.shared.evaluateColdMorning() }
+    }
+
+    private func card<Content: View>(title: String, icon: String,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: DSSpace.sm) {
+            Label(title, systemImage: icon)
+                .font(ToggTheme.text(.body, weight: .semibold))
+                .foregroundStyle(.white)
+            content()
+                .font(ToggTheme.text(.caption, weight: .medium))
+                .foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DSSpace.md)
+        .dsCard()
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(ToggTheme.text(.micro))
+            .foregroundStyle(DSColor.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

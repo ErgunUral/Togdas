@@ -62,6 +62,23 @@ struct AccountCenterView: View {
             ScrollView {
                 VStack(spacing: DSSpace.md) {
                     header
+                    NavigationLink {
+                        NotificationSettingsView()
+                    } label: {
+                        HStack {
+                            Label("Uyarı ayarları", systemImage: "slider.horizontal.3")
+                                .font(ToggTheme.text(.caption, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(DSColor.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, DSSpace.md)
+                        .dsCard()
+                    }
+                    .buttonStyle(.plain)
                     tabs
                     state
                     ForEach(items) { item in

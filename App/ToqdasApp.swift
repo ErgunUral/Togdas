@@ -339,6 +339,36 @@ final class GarageModel: ObservableObject {
         refreshCloudIfStale()
     }
 
+    // MARK: - Soğuk sabah önerisi (#5)
+
+    static let coldMorningEnabledKey = "toqdas.coldmorning.enabled"
+    static let coldMorningDepartureKey = "toqdas.coldmorning.departureMinutes"
+
+    /// Son bilinen dış sıcaklık eşik altındaysa sıradaki kalkıştan 15 dk
+    /// önceye bildirim kurar; değilse bekleyen bildirimi kaldırır. Klima
+    /// kendiliğinden açılmaz (bildirim uygulamayı açar, komut onaylıdır).
+    @MainActor
+    func evaluateColdMorning(now: Date = Date()) {
+        let defaults = UserDefaults.standard
+        let enabled = defaults.bool(forKey: Self.coldMorningEnabledKey)
+        let departure = defaults.object(forKey: Self.coldMorningDepartureKey) as? Int
+            ?? ColdMorningPolicy.defaultDepartureMinutes
+        let age = cloud.updatedAt.map { now.timeIntervalSince($0) }
+        let center = UNUserNotificationCenter.current()
+        guard ColdMorningPolicy.shouldSchedule(enabled: enabled, outsideC: cloud.outsideTemperatureC, readingAge: age),
+              let outside = cloud.outsideTemperatureC,
+              let fire = ColdMorningPolicy.nextFireDate(departureMinutes: departure, now: now) else {
+            center.removePendingNotificationRequests(withIdentifiers: [ColdMorningPolicy.notificationIdentifier])
+            return
+        }
+        let content = ColdMorningPolicy.content(outsideC: outside, departureMinutes: departure)
+        NotificationPoster.post(
+            NotificationPoster.Draft(identifier: ColdMorningPolicy.notificationIdentifier,
+                                     title: content.title, body: content.body, timeSensitive: true),
+            using: SystemNotificationPoster(),
+            delay: max(1, fire.timeIntervalSince(now)))
+    }
+
     // MARK: - Lastik yavaş kaçak (#2)
 
     /// Bulut lastik ölçümünü günlük geçmişe yazar; bir lastik diğerlerinden
@@ -446,6 +476,7 @@ final class GarageModel: ObservableObject {
         cloud.tires = telemetry.tirePressureAvailable ? telemetry.tires : []
         cloud.updatedAt = telemetry.vehicleUpdatedAt ?? Date()
         evaluateTireLeak(tires: cloud.tires)
+        evaluateColdMorning()
         if let vin = selectedVin {
             cloudStore.save(
                 CloudSnapshot(

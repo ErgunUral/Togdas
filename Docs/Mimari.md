@@ -1183,6 +1183,17 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Geocoding yok; widget/komplikasyon/saate konum yazılmaz. Araç sekmesi
   kontroller listesinde "son görülme" kartının ardında.
 
+- **#5 Soğuk sabah önerisi + Uyarı ayarları (2026-12-11, 782 test):**
+  `Core/ColdMorningPolicy` (4 test). iOS zamanlanmış bildirimi önceden
+  kurar; bu yüzden her taze bulut verisinde son bilinen dış sıcaklık
+  ≤3 °C (≤12 sa eski) ise sıradaki kalkış − 15 dk'ya bildirim
+  (`toqdas.coldmorning.v1`) kurulur, değilse kaldırılır. Metin "son
+  bilinen" der; klima kendiliğinden açılmaz (dokunma uygulamayı açar).
+  Yeni `NotificationSettingsView` (Hesap merkezi → "Uyarı ayarları"):
+  #1 açık kaldı uyarısı düğmesi (`toqdas.leftopen.enabled`) ve soğuk sabah
+  açma + kalkış saati (`toqdas.coldmorning.enabled/departureMinutes`,
+  varsayılan kapalı / 08:00).
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
