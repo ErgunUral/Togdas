@@ -83,6 +83,32 @@ enum WatchLiveSyncPolicy {
     }
 }
 
+/// Yaklaşma ön bildirimi (özellik #9): iPhone yakınlık otomasyonuyla kilit
+/// açma isteği gönderdiğinde saat, doğrulama gelmeden önce "Kilit
+/// açılıyor…" der. Kapıya varmadan sonucun yolda olduğunu bilirsin.
+/// Komut göndermez; yalnız iPhone'un komut kaydını okur.
+enum ApproachUnlockNotice {
+    static let title = "Kilit açılıyor…"
+    static let body = "Yaklaşma algılandı; iPhone kilit açma isteği gönderdi. Sonuç doğrulanınca bildirilir."
+    /// Bu yaştan eski veri (ör. uygulama açılışında gelen eski kayıt) duyurulmaz.
+    static let maxAge: TimeInterval = 60
+    static let lastNotifiedKey = "toqdas.watch.approachNotice.lastText"
+
+    /// Kayıt "Otomatik kilit açma (yakınlık) · doğrulama yok · HH:mm" mı?
+    static func isPending(_ text: String?) -> Bool {
+        guard let t = text?.lowercased() else { return false }
+        return t.contains("(yakınlık)") && t.contains("kilit açma") && t.contains("doğrulama yok")
+    }
+
+    /// Duyurulmalı mı? Bekleyen kayıt, taze veri ve daha önce duyurulmamış
+    /// (kayıt metni saat içerir; aynı istek bir kez duyurulur).
+    static func shouldAnnounce(lastCommandText: String?, snapshotAge: TimeInterval,
+                               lastAnnouncedText: String?) -> Bool {
+        guard isPending(lastCommandText), snapshotAge >= 0, snapshotAge <= maxAge else { return false }
+        return lastCommandText != lastAnnouncedText
+    }
+}
+
 extension WatchSnapshot {
     /// Komplikasyon öncelikli kanalını hak eden değişikliklerin parmak izi:
     /// kilit, kapı/bagaj, şarj başlangıç/bitiş, komut sonucu, 12 V kritikliği.

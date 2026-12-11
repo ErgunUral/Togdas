@@ -2,6 +2,9 @@ import Foundation
 import WatchConnectivity
 import Combine
 import WidgetKit
+#if os(watchOS)
+import WatchKit
+#endif
 
 /// Saatten iPhone'a gönderilen kilit isteği. Komut kimliği, hedef araç ve son
 /// kullanma zamanı taşır; iPhone tarafı süresi geçmiş isteği çalıştırmaz.
@@ -411,6 +414,9 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         if let data = context["snapshot"] as? Data,
            let decoded = try? JSONDecoder().decode(WatchSnapshot.self, from: data) {
             snapshot = decoded
+            #if os(watchOS)
+            announceApproachUnlockIfNeeded(decoded)
+            #endif
         }
         cache(context)
         print("[WATCH] context received snapshot=\(snapshot != nil) names=\(vehicleNames.count) keys=\(context.keys.sorted())")
@@ -424,6 +430,31 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
             status = "Telefondan alınan son araç listesi"
         }
     }
+
+    #if os(watchOS)
+    /// #9 Yaklaşma ön bildirimi: iPhone yakınlıkla kilit açma isteği
+    /// gönderdiğinde (doğrulama gelmeden) hafif titreşim + "Kilit açılıyor…".
+    /// Saat uygulaması arka plandayken de çalışır (bu katman komplikasyon
+    /// kanalıyla uyanır). "Komut sesi" ayarına uyar; aynı istek bir kez.
+    private func announceApproachUnlockIfNeeded(_ snapshot: WatchSnapshot) {
+        let defaults = UserDefaults.standard
+        let age = Date().timeIntervalSince1970 - snapshot.updatedAt
+        guard ApproachUnlockNotice.shouldAnnounce(
+            lastCommandText: snapshot.lastCommandText, snapshotAge: age,
+            lastAnnouncedText: defaults.string(forKey: ApproachUnlockNotice.lastNotifiedKey)) else { return }
+        defaults.set(snapshot.lastCommandText, forKey: ApproachUnlockNotice.lastNotifiedKey)
+        guard WatchSoundSettings.isEnabled(.command) else {
+            WatchDiagnostics.log("yaklaşma ön bildirimi · ses kapalı")
+            return
+        }
+        WKInterfaceDevice.current().play(.directionUp)
+        NotificationPoster.post(
+            NotificationPoster.Draft(identifier: "toqdas.watch.approachNotice",
+                                     title: ApproachUnlockNotice.title, body: ApproachUnlockNotice.body),
+            using: SystemNotificationPoster())
+        WatchDiagnostics.log("yaklaşma ön bildirimi · gönderildi")
+    }
+    #endif
 
     /// Kuyruklu tazeleme isteği (saat canlı bağlantı bulamadığında).
     /// Komut kanalından farklıdır: teslim saatleri umursamaz, telefon

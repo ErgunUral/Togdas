@@ -1219,6 +1219,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `ComplicationPresentation.swift` saat uygulaması hedefine de eklendi.
   Kurulum: Ayarlar › Eylem Düğmesi › Kısayol › "Toqdas durumu".
 
+- **#9 Yaklaşma ön bildirimi (2026-12-11, 797 test):**
+  `ApproachUnlockNotice` (Core, 1 test): saat, iPhone'un komut kaydı
+  "Otomatik kilit açma (yakınlık) · doğrulama yok" olduğunda (≤60 sn taze,
+  aynı kayıt bir kez) hafif titreşim + "Kilit açılıyor…" bildirimi verir.
+  `WatchLink.accept` içinde (yalnız watchOS): komplikasyon kanalıyla arka
+  planda da çalışır; "Komut sesi" ayarına uyar. Doğrulama sonrası mevcut
+  kilit açılma sesi devam eder. Komut göndermez.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

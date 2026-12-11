@@ -63,6 +63,19 @@ final class WatchLiveSyncPolicyTests: XCTestCase {
                        "saat sapması negatif yaşı 0'a kelepçeler")
     }
 
+    func testApproachNoticeOnlyForPendingProximityUnlock() {
+        let pending = "Otomatik kilit açma (yakınlık) · doğrulama yok · 22:26"
+        XCTAssertTrue(ApproachUnlockNotice.shouldAnnounce(lastCommandText: pending, snapshotAge: 5, lastAnnouncedText: nil))
+        XCTAssertFalse(ApproachUnlockNotice.shouldAnnounce(lastCommandText: pending, snapshotAge: 5,
+                                                           lastAnnouncedText: pending), "aynı istek bir kez")
+        XCTAssertFalse(ApproachUnlockNotice.shouldAnnounce(lastCommandText: pending, snapshotAge: 120,
+                                                           lastAnnouncedText: nil), "eski veri duyurulmaz")
+        XCTAssertFalse(ApproachUnlockNotice.isPending("Otomatik kilit açma (yakınlık) · doğrulandı · 22:26"))
+        XCTAssertFalse(ApproachUnlockNotice.isPending("Kilit açma · doğrulama yok · 22:26"), "elle komut")
+        XCTAssertFalse(ApproachUnlockNotice.isPending("Kilitleme (yakınlık) · doğrulama yok · 22:26"))
+        XCTAssertFalse(ApproachUnlockNotice.isPending(nil))
+    }
+
     func testPollAndStaleThresholdsAreConsistent() {
         XCTAssertLessThan(WatchLiveSyncPolicy.pollInterval, WatchLiveSyncPolicy.staleRefreshThreshold)
     }
