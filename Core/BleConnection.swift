@@ -90,6 +90,38 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     private var lastPeripheral: CBPeripheral?
     private var lastPeripheralVIN = ""
     private var scanTimeoutTask: Task<Void, Never>?
+    /// Uygulama arka planda mı? (App katmanı yaşam döngüsü bildirimleriyle
+    /// ayarlar.) Arka planda doğrudan bağlanma bekçisiz "bekleyen bağlantı"dır.
+    var isAppInBackground = false {
+        didSet {
+            // Öne gelişte hâlâ bekleyen (bekçisiz) bağlantı varsa ön plan
+            // kuralı geri gelir: 4 sn içinde bağlanmazsa tarama yoluna dönülür.
+            guard oldValue, !isAppInBackground, state.isConnecting, scanTimeoutTask == nil,
+                  lastPeripheral?.state == .connecting else { return }
+            recordDiagnostic("gatt_pending_foreground · bekleyen bağlantıya ön plan bekçisi kuruldu")
+            armConnectWatchdog()
+        }
+    }
+    private let knownPeripheralStore = KnownPeripheralStore()
+
+    /// Bu araç için taramasız bağlanılabilecek çevrebirim biliniyor mu?
+    var hasKnownPeripheral: Bool {
+        if let lastPeripheral, lastPeripheralVIN == targetVIN, !targetVIN.isEmpty {
+            return lastPeripheral.state == .disconnected || lastPeripheral.state == .connecting
+        }
+        return knownPeripheralStore.identifier(vin: targetVIN) != nil
+    }
+
+    /// Bellekteki ya da kalıcı kimlikten (`retrievePeripherals`) bulunan araç.
+    private func resolveKnownPeripheral() -> CBPeripheral? {
+        if let known = lastPeripheral, lastPeripheralVIN == targetVIN { return known }
+        guard let id = knownPeripheralStore.identifier(vin: targetVIN),
+              let retrieved = transport.retrievePeripheral(identifier: id) else { return nil }
+        lastPeripheral = retrieved
+        lastPeripheralVIN = targetVIN
+        recordDiagnostic("gatt_retrieve · kayıtlı araç kimliği bulundu; tarama gerekmiyor")
+        return retrieved
+    }
 
     // El sıkışma durumu
     private var phoneKey: SecKey?
@@ -235,12 +267,30 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             state = .connecting
             // Araç oturumu 60 sn'de kapatıyor; yeniden taramak yerine bilinen
             // çevrebirime doğrudan bağlanmak kopma boşluğunu ~4 sn kısaltır.
-            if let known = lastPeripheral, known.state == .disconnected, lastPeripheralVIN == targetVIN {
-                lastEvent = "Araç yeniden bağlanıyor…"
-                recordDiagnostic("gatt_direct_reconnect · tarama atlandı")
-                connect(to: known)
-                armConnectWatchdog()
+            if isAppInBackground, let pending = lastPeripheral, lastPeripheralVIN == targetVIN,
+               pending.state == .connecting, peripheral === pending {
+                // Bekleyen bağlantı zaten sürüyor; yeniden başlatma/tarama yok.
+                lastEvent = "Araç bekleniyor; menzile girince bağlanacak"
                 return
+            }
+            if let known = resolveKnownPeripheral(), known.state == .disconnected {
+                lastEvent = "Araç yeniden bağlanıyor…"
+                connect(to: known)
+                if let watchdog = BleBackgroundConnectPolicy.connectWatchdog(isBackground: isAppInBackground) {
+                    recordDiagnostic("gatt_direct_reconnect · tarama atlandı")
+                    armConnectWatchdog(seconds: watchdog)
+                } else {
+                    // Arka plan: iOS isteği bekletir; araç menzile girince
+                    // bağlanır ve uygulamayı uyandırır. İptal edilmez.
+                    lastEvent = "Araç bekleniyor; menzile girince bağlanacak"
+                    recordDiagnostic("gatt_pending_connect · arka plan; bekçisiz bekleyen bağlantı")
+                }
+                return
+            }
+            if isAppInBackground {
+                // Arka planda filtresiz tarama sonuç vermez; yine de denenir
+                // (ön plana gelince tarama fazları normal çalışır).
+                recordDiagnostic("gatt_scan_background · kayıtlı araç kimliği yok; arka plan taraması sınırlı")
             }
             lastEvent = "Araç aranıyor…"
             beginScanPhase(0)
@@ -1058,10 +1108,10 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
 
     /// Doğrudan (taramasız) bağlanma denemesi yanıt vermezse temiz bir hata üretir;
     /// bir sonraki deneme taramaya döner.
-    private func armConnectWatchdog() {
+    private func armConnectWatchdog(seconds: TimeInterval = BleBackgroundConnectPolicy.foregroundConnectWatchdog) {
         cancelScanTimeout()
         scanTimeoutTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self else { return }
             await MainActor.run {
                 guard self.state.isConnecting else { return }
@@ -1619,6 +1669,10 @@ extension BleConnection: BLETransportDelegate {
         print("[BLE] state restored peripherals=\(count) plan=\(plan.action)")
         switch plan.action {
         case .resumeSession:
+            // Kendi `peripheral` kaydımız + delegate kurulur; aksi halde
+            // `didConnect` `===` kontrolünde düşüyordu (restore etkisizdi).
+            // Plan komut göndermez; yalnız oturum/telemetri sürer.
+            connect(to: peripheral)
             recordDiagnostic("gatt_restore · sistem bağlı oturumu geri verdi; el sıkışma sıfırdan değil, mevcut bağlantıyla devam ediyor")
         case .reconnect:
             recordDiagnostic("gatt_restore · restore bildirimi geldi; bağlantı kopuk, yeniden bağlanma politikası çalışacak")
@@ -1645,6 +1699,7 @@ extension BleConnection: BLETransportDelegate {
         sessionRSSISamples = []
         lastPeripheral = peripheral
         lastPeripheralVIN = targetVIN
+        knownPeripheralStore.save(peripheral.identifier, vin: targetVIN)
         state = .discovering
         lastEvent = "Bağlandı, servisler keşfediliyor"
         print("[BLE] connected; discovering services")

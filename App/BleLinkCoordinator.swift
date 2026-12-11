@@ -318,16 +318,24 @@ final class BleLinkCoordinator: ObservableObject {
         }
     }
 
-    private func scheduleReconnect(delay: TimeInterval, attempt: Int) {
+    private func scheduleReconnect(delay policyDelay: TimeInterval, attempt: Int) {
         guard reconnectTask == nil else { return }
         budget.startAttempt(attempt)
         reconnecting = true
         status = hasConnectedOnce ? "Bağlantı yeniden kuruluyor…" : "Araç aranıyor…"
+        // Arka planda `Task.sleep` askıdaki uygulamada çalışmaz; bilinen araç
+        // varsa hemen bekleyen bağlantı kurulur (iOS bekletir, döngü yok).
+        let delay = BleBackgroundConnectPolicy.reconnectDelay(
+            policyDelay: policyDelay,
+            isBackground: ble.isAppInBackground,
+            hasKnownPeripheral: ble.hasKnownPeripheral)
         ble.recordDiagnostic(
-            "ble_reconnect · \(TurkishFormat.decimal(delay, digits: 1)) sn sonra deneme \(attempt)/\(BleReconnectPolicy.maxAttempts)"
+            delay < policyDelay
+                ? "ble_reconnect · arka plan: bekleyen bağlantı hemen (politika \(TurkishFormat.decimal(policyDelay, digits: 1)) sn) deneme \(attempt)/\(BleReconnectPolicy.maxAttempts)"
+                : "ble_reconnect · \(TurkishFormat.decimal(delay, digits: 1)) sn sonra deneme \(attempt)/\(BleReconnectPolicy.maxAttempts)"
         )
         reconnectTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
             guard !Task.isCancelled, let self else { return }
             self.reconnectTask = nil
             guard self.autoConnectEnabled,

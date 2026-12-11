@@ -22,6 +22,12 @@ protocol BLETransporting: AnyObject {
     func connect(_ peripheral: CBPeripheral)
     func disconnect()
     func stop()
+    /// Daha önce bağlanılmış aracı tanıtıcısıyla, taramasız bulur.
+    func retrievePeripheral(identifier: UUID) -> CBPeripheral?
+}
+
+extension BLETransporting {
+    func retrievePeripheral(identifier: UUID) -> CBPeripheral? { nil }
 }
 
 final class BLETransport: NSObject, CBCentralManagerDelegate, BLETransporting {
@@ -38,6 +44,9 @@ final class BLETransport: NSObject, CBCentralManagerDelegate, BLETransporting {
 
     private var central: CBCentralManager?
     private(set) var peripheral: CBPeripheral?
+    /// `willRestoreState` radyo durumu henüz bilinmezken gelir; geri yüklenen
+    /// çevrebirimler radyo açılınca işlenmek üzere bekletilir.
+    private var pendingRestored: [CBPeripheral]?
 
     override init() {
         super.init()
@@ -81,28 +90,40 @@ final class BLETransport: NSObject, CBCentralManagerDelegate, BLETransporting {
         disconnect()
     }
 
+    func retrievePeripheral(identifier: UUID) -> CBPeripheral? {
+        guard isRadioOn else { return nil }
+        return central?.retrievePeripherals(withIdentifiers: [identifier]).first
+    }
+
     // MARK: - CBCentralManagerDelegate
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        // Geri yükleme önce işlenir: BleConnection `start()` çağrısından önce
+        // bilinen çevrebirimi öğrenmiş olur.
+        if central.state == .poweredOn { deliverPendingRestore() }
         delegate?.transportDidUpdateState(central.state)
     }
 
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
-        guard isRadioOn,
-              let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral],
-              let peripheral = restored.first else { return }
+        // iOS bu çağrıyı `centralManagerDidUpdateState`'ten ÖNCE yapar; radyo
+        // durumu henüz bilinmez. Eskiden `guard isRadioOn` burada çıkıyordu ve
+        // restore hiç işlenmiyordu. Radyo açılınca işlenmek üzere bekletilir.
+        guard let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral],
+              !restored.isEmpty else { return }
+        pendingRestored = restored
+        if isRadioOn { deliverPendingRestore() }
+    }
+
+    private func deliverPendingRestore() {
+        guard let restored = pendingRestored, let peripheral = restored.first else { return }
+        pendingRestored = nil
         let plan = BleRestorePlan.evaluate(
             restoredCount: restored.count,
             systemConnected: peripheral.state == .connected,
             isRadioOn: isRadioOn
         )
-        if plan.action == .resumeSession {
-            // Sistem bağlı oturumu verdi: connect çağrısı bağlantılı çevrebirim
-            // üzerinde didConnect tetikler; tam el sıkışma akışı sıfırdan
-            // değil, mevcut bağlantıyla devam eder. (Android boot-parite.)
-            self.connect(peripheral)
-        }
-        self.peripheral = peripheral
+        // Bağlantı kararı BleConnection'dadır (çevrebirimi kendi tarafında da
+        // kaydetmesi gerekir; aksi halde didConnect `===` kontrolünde düşer).
         delegate?.transportDidRestore(peripheral: peripheral, count: restored.count, plan: plan)
     }
 

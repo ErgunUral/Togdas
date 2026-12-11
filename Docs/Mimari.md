@@ -1099,6 +1099,25 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   (`installed=false`, "Watch app is not installed."). Güncelleme iPhone
   uygulamasına gömülü `Watch/ToqdasWatch.app` üzerine kurularak yapılır.
 
+- **Yaklaş-aç Faz 2 · arka planda bağlanma (2026-12-11, 748 test):**
+  Kod okumasıyla bulunan üç engel giderildi; **ön plan davranışı aynı**
+  (4 sn bekçi, tarama fazları, politika gecikmeleri).
+  (1) Arka planda doğrudan bağlanma bekçisiz **bekleyen bağlantı**
+  (`BleBackgroundConnectPolicy`): iOS isteği askıda bekletir, araç menzile
+  girince bağlanıp uygulamayı uyandırır (`gatt_pending_connect`); kopma
+  sonrası arka planda gecikme 0 (askıda `Task.sleep` çalışmıyordu).
+  Öne gelişte bekleyen istek hâlâ bağlanmadıysa 4 sn bekçi kurulur
+  (`gatt_pending_foreground`). (2) `KnownPeripheralStore`: son araç UUID'si
+  VIN başına kalıcı (`toqdas.ble.peripheral.v1.<VIN>`), uygulama yeniden
+  açılınca `retrievePeripherals` ile taramasız bulunur (`gatt_retrieve`);
+  arka planda filtresiz tarama sonuç vermez (`gatt_scan_background`).
+  (3) Restore: `willRestoreState` radyo durumu bilinmeden gelir — eskiden
+  `guard isRadioOn` ile atılıyordu; artık radyo açılınca işlenir ve
+  BleConnection `connect(to:)` ile kendi kaydını kurar (didConnect `===`
+  düşmesi giderildi). Restore komut göndermez (invariant korunur).
+  `GarageModel` yaşam döngüsü `ble.isAppInBackground`'ı ayarlar.
+  Araç başı doğrulama bekliyor (Faz 1 ile birlikte).
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

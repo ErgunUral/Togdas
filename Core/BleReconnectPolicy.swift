@@ -136,3 +136,56 @@ struct BleReconnectPolicy {
         return hasPendingTimerOrDisconnected
     }
 }
+
+/// Arka planda araca yaklaşınca bağlanma (yaklaş-aç Faz 2).
+///
+/// iOS'ta zaman aşımı olmayan `connect(_:)` isteği uygulama arka planda ve
+/// askıdayken de beklemede kalır; araç reklamı duyulunca sistem bağlanır
+/// ve uygulamayı uyandırır (`bluetooth-central`). Arka planda filtresiz
+/// tarama sonuç vermez, `Task.sleep` geri çekilmesi de askıda çalışmaz.
+/// Bu yüzden arka planda: bekçi yok, gecikme yok — bekleyen bağlantı.
+/// Ön plan davranışı **değişmez** (4 sn bekçi, politika gecikmesi).
+enum BleBackgroundConnectPolicy {
+    /// Ön planda doğrudan bağlanma bekçisi.
+    static let foregroundConnectWatchdog: TimeInterval = 4
+
+    /// Doğrudan bağlanma bekçisi süresi; arka planda nil (bekleyen bağlantı).
+    static func connectWatchdog(isBackground: Bool) -> TimeInterval? {
+        isBackground ? nil : foregroundConnectWatchdog
+    }
+
+    /// Kopma sonrası yeniden bağlanma gecikmesi. Arka planda bilinen araç
+    /// varsa hemen bekleyen bağlantı kurulur (iOS bekletir; pil maliyeti
+    /// radyo tarafında, döngü yok). Aksi halde politika gecikmesi aynen.
+    static func reconnectDelay(policyDelay: TimeInterval, isBackground: Bool,
+                               hasKnownPeripheral: Bool) -> TimeInterval {
+        (isBackground && hasKnownPeripheral) ? 0 : policyDelay
+    }
+}
+
+/// Son bağlanılan aracın CoreBluetooth tanıtıcısı (VIN başına). Uygulama
+/// yeniden açıldığında/restore edildiğinde `retrievePeripherals` ile tarama
+/// yapmadan bekleyen bağlantı kurulabilsin. Yalnız UUID saklanır; anahtar,
+/// sertifika ya da konum yok.
+struct KnownPeripheralStore {
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    static func key(vin: String) -> String { "toqdas.ble.peripheral.v1.\(vin.uppercased())" }
+
+    func identifier(vin: String) -> UUID? {
+        guard !vin.isEmpty, let raw = defaults.string(forKey: Self.key(vin: vin)) else { return nil }
+        return UUID(uuidString: raw)
+    }
+
+    func save(_ identifier: UUID, vin: String) {
+        guard !vin.isEmpty else { return }
+        defaults.set(identifier.uuidString, forKey: Self.key(vin: vin))
+    }
+
+    func clear(vin: String) {
+        guard !vin.isEmpty else { return }
+        defaults.removeObject(forKey: Self.key(vin: vin))
+    }
+}

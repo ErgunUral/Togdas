@@ -61,6 +61,9 @@ final class GarageModel: ObservableObject {
         self.ble = ble
         self.preferences = preferences
         self.selectedVin = preferences.selectedVin
+        // BLE restore ile arka planda yeniden başlatılmışsa bağlanma bekçisiz
+        // "bekleyen bağlantı" olmalı (yaklaş-aç Faz 2).
+        ble.isAppInBackground = UIApplication.shared.applicationState == .background
         proximityMonitor = ProximityDetectionMonitor(ble: ble)
         link = BleLinkCoordinator(ble: ble, api: api, preferences: preferences)
         #if DEBUG
@@ -186,6 +189,7 @@ final class GarageModel: ObservableObject {
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
                 Task { @MainActor in
+                    self?.ble.isAppInBackground = true
                     self?.proximityMonitor.appDidEnterBackground()
                     self?.publishWatchSnapshot()
                 }
@@ -194,6 +198,7 @@ final class GarageModel: ObservableObject {
         NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
             .sink { [weak self] _ in
                 Task { @MainActor in
+                    self?.ble.isAppInBackground = false
                     self?.proximityMonitor.appWillEnterForeground()
                     self?.link.handleForeground()
                     self?.publishWatchSnapshot()
