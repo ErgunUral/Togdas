@@ -46,6 +46,25 @@ final class LeftOpenPolicyTests: XCTestCase {
         XCTAssertNil(LeftOpenPolicy.content(reasons: [], telemetryAge: 10))
     }
 
+    func testSecurityAnswerSecuredAndProblems() {
+        let ok = VehicleSecurityAnswer.make(locked: true, openDoors: 0, trunkOpen: false, age: 30)
+        XCTAssertEqual(ok.secured, true)
+        XCTAssertEqual(ok.text, "Araç kilitli. Son bilinen durum az önce.")
+        let bad = VehicleSecurityAnswer.make(locked: false, openDoors: 1, trunkOpen: true, age: 600)
+        XCTAssertEqual(bad.secured, false)
+        XCTAssertEqual(bad.text, "Araç güvende değil: bir kapı açık, bagaj açık, kilit açık. Son bilinen durum 10 dk önce.")
+    }
+
+    func testSecurityAnswerUnknownIsHonestButCautiousForAutomation() {
+        let unknown = VehicleSecurityAnswer.make(locked: nil, openDoors: nil, trunkOpen: nil, age: 10)
+        XCTAssertNil(unknown.secured)
+        XCTAssertFalse(unknown.automationValue)
+        XCTAssertTrue(unknown.text.contains("bilinmiyor"))
+        XCTAssertNil(VehicleSecurityAnswer.make(locked: true, openDoors: 0, trunkOpen: false, age: 90_000).secured)
+        XCTAssertEqual(VehicleSecurityAnswer.make(locked: true, openDoors: nil, trunkOpen: false, age: 7_300).text,
+                       "Araç kilitli (kapı bilgisi yok). Son bilinen durum 2 sa önce.")
+    }
+
     func testIdentifierIsStableAndVinFree() {
         XCTAssertEqual(LeftOpenPolicy.notificationIdentifier, "toqdas.leftopen.v1")
         XCTAssertGreaterThanOrEqual(LeftOpenPolicy.delay, 60, "araç oturumu ~60 sn'de kapanıyor")

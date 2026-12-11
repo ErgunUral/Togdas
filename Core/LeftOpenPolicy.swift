@@ -13,6 +13,37 @@ import Foundation
 /// - Bilinmeyen/eski durumda uyarı yok (yanlış alarm yerine susma):
 ///   son imzalı telemetri `maxTelemetryAge`'den eskiyse karar verilmez.
 /// - Metinde VIN yok.
+/// Kısayollar "Araç güvende mi?" cevabı (#12). Bilinmeyen/eski veride
+/// `secured == nil`; otomasyon değeri temkinli tarafta `false` döner ama
+/// cümle açıkça "bilinmiyor" der (uydurma "güvende" yok).
+struct VehicleSecurityAnswer: Equatable {
+    let secured: Bool?
+    let text: String
+
+    static let maxAge: TimeInterval = 24 * 3_600
+
+    var automationValue: Bool { secured ?? false }
+
+    static func make(locked: Bool?, openDoors: Int?, trunkOpen: Bool?, age: TimeInterval?) -> VehicleSecurityAnswer {
+        guard let age, age >= 0, age <= maxAge, let locked else {
+            return VehicleSecurityAnswer(secured: nil,
+                                         text: "Araç güvenlik durumu bilinmiyor; son 24 saatte imzalı veri yok.")
+        }
+        var problems: [String] = []
+        if let n = openDoors, n > 0 { problems.append(n == 1 ? "bir kapı açık" : "\(n) kapı açık") }
+        if trunkOpen == true { problems.append("bagaj açık") }
+        if !locked { problems.append("kilit açık") }
+        let when = age < 120 ? "az önce" : (age < 3_600 ? "\(Int(age / 60)) dk önce"
+                                                         : "\(Int(age / 3_600)) sa önce")
+        if problems.isEmpty {
+            let doorsNote = openDoors == nil ? " (kapı bilgisi yok)" : ""
+            return VehicleSecurityAnswer(secured: true, text: "Araç kilitli\(doorsNote). Son bilinen durum \(when).")
+        }
+        return VehicleSecurityAnswer(secured: false,
+                                     text: "Araç güvende değil: \(problems.joined(separator: ", ")). Son bilinen durum \(when).")
+    }
+}
+
 enum LeftOpenPolicy {
     enum Reason: Equatable {
         case unlocked

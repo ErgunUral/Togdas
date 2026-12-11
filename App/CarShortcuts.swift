@@ -79,5 +79,16 @@ struct ToqdasShortcuts: AppShortcutsProvider {
                     phrases: ["\(.applicationName) son komut",
                               "\(.applicationName) son komut sonucu"],
                     shortTitle: "Son komut", systemImageName: "clock.arrow.circlepath")
+        AppShortcut(intent: VehicleSecuredIntent(),
+                    phrases: ["\(.applicationName) araç güvende mi",
+                              "\(.applicationName) arabam kilitli mi"],
+                    shortTitle: "Güvende mi", systemImageName: "lock.shield")
+        AppShortcut(intent: AuxiliaryBatteryIntent(),
+                    phrases: ["\(.applicationName) 12 volt akü",
+                              "\(.applicationName) akü durumu"],
+                    shortTitle: "12 V akü", systemImageName: "minus.plus.batteryblock")
+        AppShortcut(intent: TireStatusIntent(),
+                    phrases: ["\(.applicationName) lastik durumu"],
+                    shortTitle: "Lastikler", systemImageName: "tirepressure")
     }
 }

@@ -1243,6 +1243,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `toqdas://command?action=lock|unlock` düğmeleri onaysız komut gönderiyor
   ("widget salt okunur" kuralıyla çelişki) — kullanıcı kararı bekleniyor.
 
+- **#12 Kısayollar otomasyonları (2026-12-11, 803 test):** üç salt okunur
+  App Intent + AppShortcut (toplam 10, Apple sınırı): "Araç güvende mi"
+  (`VehicleSecurityAnswer`, 2 test; `ReturnsValue<Bool>`; taze BLE
+  verisinde kapılar dahil, yoksa diskteki son bilinen kilit/bagaj ≤24 sa;
+  bilinmiyorsa değer false, cümle "bilinmiyor"), "12 V akü durumu" (bulut
+  yüzdesi + eğilim + tahmin), "Lastik durumu" (bugünkü en düşük + kaçak
+  şüphesi). Komut göndermez.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
