@@ -56,7 +56,10 @@ struct ToqdasVehicleStatusWidget: Widget {
 
 @main
 struct ToqdasWidgetBundle: WidgetBundle {
-    var body: some Widget { ToqdasVehicleStatusWidget() }
+    var body: some Widget {
+        ToqdasVehicleStatusWidget()
+        ChargingLiveActivity()
+    }
 }
 
 /// Widget hedefinde App paletiyle aynı hex değerleri (karar Core'daki

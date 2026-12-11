@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import UIKit
+import ActivityKit
 import WidgetKit
 import UserNotifications
 
@@ -529,6 +530,57 @@ final class GarageModel: ObservableObject {
         chargingStore.save(chargingRecord, vin: vin)
         chargingLive = ChargingSessionTracker.liveView(record: chargingRecord, now: Date())
         chargingHistory = chargingRecord.history
+        updateChargingActivity(charging: chargingLive?.charging == true,
+                               percent: telemetry.batteryPercent,
+                               updatedAt: telemetry.vehicleUpdatedAt ?? Date())
+    }
+
+    // MARK: - Şarj canlı etkinliği (#10)
+
+    /// Şarj başlayınca kilit ekranı / Dynamic Island kartı açılır, her yeni
+    /// veride güncellenir, şarj bitince kapanır. APNs yok: kart yalnız
+    /// uygulama uyandığında güncellenir; 15 dk sonra iOS eski gösterir.
+    @MainActor
+    private func updateChargingActivity(charging: Bool, percent: Double?, updatedAt: Date) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let state = ChargingActivityState.make(percent: percent, target: chargingTarget,
+                                               ratePerMinute: chargingLive?.percentPerMinute,
+                                               updatedAt: updatedAt)
+        let current = Activity<ChargingActivityAttributes>.activities.first
+        let action = ChargingActivityAction.decide(charging: charging, hasState: state != nil,
+                                                   hasActivity: current != nil)
+        switch action {
+        case .start:
+            guard let state else { return }
+            let name = selectedVehicle?.title ?? "Araç"
+            do {
+                _ = try Activity.request(
+                    attributes: ChargingActivityAttributes(vehicleName: name),
+                    content: ActivityContent(state: state, staleDate: state.staleDate()))
+                ble.recordDiagnostic("charging_activity · başlatıldı")
+            } catch {
+                ble.recordDiagnostic("charging_activity · başlatılamadı")
+            }
+        case .update:
+            guard let state else { return }
+            let content = ActivityContent(state: state, staleDate: state.staleDate())
+            // Activity nesnesi görevler arası aktarılmaz (Swift 6); görevde yeniden alınır.
+            Task {
+                for activity in Activity<ChargingActivityAttributes>.activities {
+                    await activity.update(content)
+                }
+            }
+        case .end:
+            let final = state.map { ActivityContent(state: $0, staleDate: nil) }
+            Task {
+                for activity in Activity<ChargingActivityAttributes>.activities {
+                    await activity.end(final, dismissalPolicy: .default)
+                }
+            }
+            ble.recordDiagnostic("charging_activity · bitti")
+        case .none:
+            return
+        }
     }
 
     /// Seçili VIN değiştiğinde kök bulut durumu sıfır; eski aracın değerleri

@@ -1227,6 +1227,15 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   planda da çalışır; "Komut sesi" ayarına uyar. Doğrulama sonrası mevcut
   kilit açılma sesi devam eder. Komut göndermez.
 
+- **#10 Şarj canlı etkinliği (2026-12-11, 801 test):**
+  `Core/ChargingActivityState` (4 test): yüzde, hedef, ölçülmüş hızla
+  tahmini bitiş (hız >%0,02/dk yoksa "—"), 15 dk eskime, başlat/güncelle/
+  bitir kararı. `Shared/ChargingActivityAttributes` (uygulama + widget),
+  `Widget/ChargingLiveActivity` (kilit ekranı + Dynamic Island; son
+  güncelleme saati ve eski veri turuncu). `GarageModel` her şarj
+  güncellemesinde kartı yönetir; `NSSupportsLiveActivities` eklendi.
+  Sınır: APNs yok → kart yalnız uygulama uyandığında güncellenir.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
