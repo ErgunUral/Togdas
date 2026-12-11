@@ -339,6 +339,37 @@ final class GarageModel: ObservableObject {
         refreshCloudIfStale()
     }
 
+    // MARK: - Lastik yavaş kaçak (#2)
+
+    /// Bulut lastik ölçümünü günlük geçmişe yazar; bir lastik diğerlerinden
+    /// ayrışarak düşüyorsa lastik başına günde bir bildirim gönderir.
+    /// Eksik ölçüm kaydedilmez (0 psi yazılmaz).
+    @MainActor
+    private func evaluateTireLeak(tires: [TireReading]) {
+        guard let vin = selectedVin, !vin.isEmpty, !tires.isEmpty else { return }
+        let store = TirePressureHistoryStore()
+        var history = store.load(vin: vin)
+        let now = Date()
+        for tire in tires {
+            history.record(position: tire.position.rawValue, psi: tire.pressurePSI, on: now)
+        }
+        store.save(history, vin: vin)
+        let dedupe = NotificationDedupe(store: UserDefaults.standard)
+        for finding in TireLeakDetector.findings(history: history, today: now) {
+            let key = "toqdas.tire.leak.notified.\(vin).\(finding.position)"
+            guard dedupe.shouldNotify(key: key, now: now) else { continue }
+            let title = TirePosition(rawValue: finding.position)?.title ?? "Bir"
+            let message = TireLeakDetector.message(finding, title: title)
+            NotificationPoster.post(
+                NotificationPoster.Draft(identifier: "toqdas.tire.leak.\(finding.position)",
+                                         title: message.title, body: message.body),
+                using: SystemNotificationPoster()) {
+                    dedupe.record(key: key, now: now)
+                }
+            ble.recordDiagnostic("tire_leak · \(finding.position) \(finding.days) günde −\(String(format: "%.1f", finding.drop)) psi")
+        }
+    }
+
     // MARK: - Araç açık kaldı uyarısı (#1)
 
     /// Bağlantı hazır olduysa bir sonraki kopma "uzaklaşma adayı"dır.
@@ -414,6 +445,7 @@ final class GarageModel: ObservableObject {
         cloud.chargingState = telemetry.chargingState
         cloud.tires = telemetry.tirePressureAvailable ? telemetry.tires : []
         cloud.updatedAt = telemetry.vehicleUpdatedAt ?? Date()
+        evaluateTireLeak(tires: cloud.tires)
         if let vin = selectedVin {
             cloudStore.save(
                 CloudSnapshot(

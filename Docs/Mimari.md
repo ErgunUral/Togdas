@@ -1158,6 +1158,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Ayar `toqdas.leftopen.enabled` (varsayılan açık); UI düğmesi hesap
   sekmesindeki commit'lenmemiş değişiklik netleşince bağlanacak.
 
+- **#2 Lastik yavaş kaçak tespiti (2026-12-11, 769 test):**
+  `Core/TireLeakDetector` (8 test). Bulut lastik ölçümleri gün × lastik
+  başına en güncel değer olarak saklanır (`toqdas.tire.history.v1.<VIN>`,
+  30 gün; eksik/0 psi yazılmaz). Kaçak = 7 günlük pencerede ≥3 gün veriyle
+  ≥2,5 psi düşüş **ve** diğer lastiklerin ortalama düşüşünden ≥2 psi
+  fazlası (soğuk havada dört lastik birlikte düşer → uyarı yok). Lastik
+  başına günde bir bildirim (`NotificationDedupe`), tanı `tire_leak ·`.
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
