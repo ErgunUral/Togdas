@@ -515,9 +515,11 @@ struct CommandView: View {
     private func send(_ command: PendingCommand) {
         switch command {
         case .unlock:
+            ble.nextCommandSource = "komut ekranı"
             guard ble.unlock() else { return }
             record(action: "unlock", label: "Kilit açma")
         case .lock:
+            ble.nextCommandSource = "komut ekranı"
             guard ble.lock() else { return }
             record(action: "lock", label: "Kilitleme")
         case .trunkOpen:

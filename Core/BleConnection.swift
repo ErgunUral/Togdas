@@ -27,6 +27,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     @Published private(set) var phonePublicKeyHex = ""
     @Published private(set) var carPublicKeyHex = ""
     @Published private(set) var telemetry: BleTelemetry?
+    private var lockFlickerFilter = LockFlickerFilter()
     @Published private(set) var rssi: Int?
     @Published private(set) var rssiUpdatedAt: Date?
     @Published private(set) var needsRepair = false
@@ -69,6 +70,8 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         /// gibi kayıt/gösterim üretmez: "Son komut" kilit olarak kalır,
         /// başarısızlığı da kilit kaydını kirletmez.
         var isAuto: Bool = false
+        /// Komutu kim başlattı (tanı için; ör. pano/saat/kısayol/yakınlık).
+        var source: String = "uygulama"
     }
 
     private var connectedAt: Date?
@@ -420,6 +423,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         // Beklenmeyen kopmada son telemetri korunur: pano boşalıp "koptu"
         // görüntüsü oluşmasın. Tazelik `receivedAt` ile denetlenir.
         if !keepTelemetry { telemetry = nil }
+        lockFlickerFilter.reset()
     }
 
     func disconnect() { stop() }
@@ -694,6 +698,10 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     /// Kilit yalnız kilit komutunu gönderir. Cam kapatma ayrı ve açık bir
     /// eylemdir: cihaz kayıtları, cam adımının bağlantı koptuğunda kilidi
     /// tamamen engellediğini gösterdi (17.11 22:08 · linkLost).
+    /// Bir sonraki komutun kaynağı; çağıran komuttan hemen önce yazar,
+    /// `sendCommand` tüketir. Yalnız tanı kaydında kullanılır.
+    var nextCommandSource: String?
+
     @discardableResult
     func lock() -> Bool { sendCommand(code: 1, action: "Kilitle") }
     @discardableResult func unlock() -> Bool { sendCommand(code: 2, action: "Kilidi aç") }
@@ -709,6 +717,9 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
 
     @discardableResult
     private func sendCommand(code: UInt8, action: String, isAuto: Bool = false) -> Bool {
+        // Kaynak her durumda tüketilir; reddedilen komutun etiketi sonrakine sızmaz.
+        let source = nextCommandSource ?? (isAuto ? "otomatik" : "uygulama")
+        nextCommandSource = nil
         // Yeni komut, önceki kopmadan kalan "sonucu bilinmeyen kilit"
         // niyetini geçersiz kılar: artık yeni komutun sonucu konuşulur.
         // Otomatik yan komut bu niyeti iptal etmez.
@@ -753,7 +764,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
 
         if code == 1 || code == 2 { lockStateAtSend = telemetry?.isLocked }
-        pendingCommand = PendingCommand(code: code, action: action, isAuto: isAuto)
+        pendingCommand = PendingCommand(code: code, action: action, isAuto: isAuto, source: source)
         pendingCommandNonce = nil
         if !isAuto {
             // Kullanıcı komutu, bekleyen kilit doğrulamasını devralır; otomatik
@@ -867,7 +878,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
                 signature: signature
             )
             print("[BLE] signed command action=\(pendingCommand.action) code=\(pendingCommand.code) len=\(packet.count)")
-            recordDiagnostic("nonce_packet_prepared · imzalı komut gönderildi: \(pendingCommand.action)")
+            recordDiagnostic("nonce_packet_prepared · imzalı komut gönderildi: \(pendingCommand.action) · kaynak=\(pendingCommand.source)")
             lastEvent = "İmzalı \(pendingCommand.action.lowercased()) komutu gönderiliyor"
             if !pendingCommand.isAuto {
                 advanceCommandReceipt(.sent, detail: "Araç yanıtı bekleniyor.")
@@ -1419,6 +1430,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             failureSummary = nil
             failureCounter.reset()
             state = .ready
+            ConnectionCostLedger().noteSession(background: isAppInBackground)
             lastEvent = "Araç kimliği doğrulandı; komutlar hazır"
             recordDiagnostic("Araç kimliği doğrulandı; komut kanalı hazır")
             // Başarılı kimlik doğrulama, önceki oturumdan kalan onarım
@@ -1524,6 +1536,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             failureSummary = nil
             failureCounter.reset()
             state = .ready
+            ConnectionCostLedger().noteSession(background: isAppInBackground)
             lastEvent = "Araç kimliği doğrulandı; komutlar hazır"
         } catch {
             disarmTimeout()
@@ -1541,8 +1554,15 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
         let b = [UInt8](payload)
         guard b.count >= 16 else { return }
+        var lockedValue = Int(b[2])
+        if case .hold(let previous) = lockFlickerFilter.decide(
+            previousLocked: telemetry?.locked, newLocked: lockedValue,
+            powerState: Int(b[14]), commandPending: pendingLockVerification != nil || pendingCommand != nil) {
+            recordDiagnostic("lock_flicker_held · tek okumalık kilit değişimi (\(lockedValue)) bekletildi; güç durumu bilinmiyor")
+            lockedValue = previous
+        }
         let updatedTelemetry = BleTelemetry(
-            locked: Int(b[2]), doors: [Int(b[3]), Int(b[4]), Int(b[5]), Int(b[6])],
+            locked: lockedValue, doors: [Int(b[3]), Int(b[4]), Int(b[5]), Int(b[6])],
             trunkAjar: Int(b[7]), powerState: Int(b[14]), counter: Int(b[15]),
             receivedAt: Date()
         )

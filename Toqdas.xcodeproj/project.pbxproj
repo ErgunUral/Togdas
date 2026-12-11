@@ -278,6 +278,10 @@
 		F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */; };
 		FD593741F80E5D1BCB317F2D /* BLECommandPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19744B31775E323987033834 /* BLECommandPolicy.swift */; };
 		FE316FB93C1BDE077C180F54 /* ToqdasSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C03C4E5036E16BC226F6839 /* ToqdasSmokeTests.swift */; };
+		55AD54F093CE4162A03A5740 /* LockFlickerFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */; };
+		B398553DE6C140DCBBEF70CA /* ConnectionCostLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */; };
+		44935210AF25464684723387 /* LockFlickerFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */; };
+		BF2F5B6070574A7FB6639EB7 /* ConnectionCostLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -572,6 +576,8 @@
 		F8091A2B3C4D5E6F7081A2B3 /* ChargingSessionTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingSessionTracker.swift; path = Core/ChargingSessionTracker.swift; sourceTree = "<group>"; };
 		F9EB3AE99CA2F29A0F4ED1B7 /* VoiceCommandParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VoiceCommandParser.swift; path = Core/VoiceCommandParser.swift; sourceTree = "<group>"; };
 		FBE1205A21B8B73285145929 /* CertificateLifecycle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CertificateLifecycle.swift; path = Core/CertificateLifecycle.swift; sourceTree = "<group>"; };
+		BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockFlickerFilter.swift; path = Core/LockFlickerFilter.swift; sourceTree = "<group>"; };
+		A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ConnectionCostLedger.swift; path = Core/ConnectionCostLedger.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -787,6 +793,8 @@
 				85040453788C961DCF9A0558 /* ShareSheet.swift */,
 				B0F108ED96A711430BDEFE7D /* ReadOnlyIntents.swift */,
 				EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */,
+				A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */,
+				BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */,
 				5682048056DA67E947A73FEF /* ChargingBudgetCard.swift */,
 				80908C7EBEE8D40DBD5416C3 /* MaintenanceCard.swift */,
 				4F09661B230F595973341DA9 /* Localizable.xcstrings */,
@@ -1190,6 +1198,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BF2F5B6070574A7FB6639EB7 /* ConnectionCostLedger.swift in Sources */,
+				44935210AF25464684723387 /* LockFlickerFilter.swift in Sources */,
 				49808D4581BF8AB41A118BD0 /* BLEProtocol.swift in Sources */,
 				0E38E0360A699B6A77485B81 /* BleConnection.swift in Sources */,
 				01D2482999D0569E46DDFF10 /* ChargingEstimate.swift in Sources */,
@@ -1260,6 +1270,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B398553DE6C140DCBBEF70CA /* ConnectionCostLedger.swift in Sources */,
+				55AD54F093CE4162A03A5740 /* LockFlickerFilter.swift in Sources */,
 				5AEEE9B34A0AAC2CF800A3FF /* AccountCenterView.swift in Sources */,
 				76475D2E0285CC3A1895A043 /* BleAuth.swift in Sources */,
 				AF7550342ECF8FBD1B0124AD /* BleLinkCoordinator.swift in Sources */,

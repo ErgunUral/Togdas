@@ -124,6 +124,7 @@ extension DashboardView {
             proximity.autoUnlockReverifyTask?.cancel()
             proximity.autoUnlockReverifyTask = nil
             proximity.lastAutoUnlockAt = nil
+            ble.nextCommandSource = "pano"
             guard ble.lock() else { return }
             noteManualCommand(action: "lock", label: "Kilitleme")
             startCommandCooldown()
@@ -131,6 +132,7 @@ extension DashboardView {
             proximity.autoUnlockReverifyTask?.cancel()
             proximity.autoUnlockReverifyTask = nil
             proximity.lastAutoUnlockAt = nil
+            ble.nextCommandSource = "pano"
             guard ble.unlock() else { return }
             noteManualCommand(action: "unlock", label: "Kilit açma")
             startCommandCooldown()

@@ -58,5 +58,30 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate,
     ) {
         completionHandler([.banner, .sound, .list])
     }
+
+    /// "Açık kaldı" bildirimindeki Kilitle düğmesi komut GÖNDERMEZ: uygulamayı
+    /// açar ve mevcut onay kapısını ("Kilitle?" → Gönder/Vazgeç) gösterir.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let action = response.actionIdentifier
+        if action == LeftOpenPolicy.lockActionIdentifier {
+            Task { @MainActor in
+                GarageModel.shared.ble.recordDiagnostic("left_open_lock_tapped · bildirimden Kilitle; onay bekleniyor")
+                GarageModel.shared.pendingShortcutCommand = .lock
+            }
+        }
+        completionHandler()
+    }
+
+    static func registerCategories() {
+        let lock = UNNotificationAction(identifier: LeftOpenPolicy.lockActionIdentifier,
+                                        title: "Kilitle", options: [.foreground, .authenticationRequired])
+        let category = UNNotificationCategory(identifier: LeftOpenPolicy.categoryIdentifier,
+                                              actions: [lock], intentIdentifiers: [])
+        UNUserNotificationCenter.current().setNotificationCategories([category])
+    }
 }
 #endif

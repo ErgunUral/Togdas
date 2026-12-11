@@ -1312,3 +1312,15 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `BleBackgroundConnectPolicy.canReuse`: `connecting`/`connected` sahiplenilir
   (`gatt_adopt` tanısı), yalnız `disconnecting` beklenir. Yanıltıcı
   "kayıtlı araç kimliği yok" metni ayrıştırıldı.
+
+- **Kayıt kökenli iyileştirmeler (2026-12-11, 816 test):**
+  #2 komut kaynağı: `BleConnection.nextCommandSource` (pano/komut ekranı/
+  saat/kısayol/yakınlık/yakınlık-bilet/geofence) → `nonce_packet_prepared
+  … · kaynak=…`; reddedilen komutun etiketi sonrakine sızmaz.
+  #3 `LockFlickerFilter`: güç durumu bilinmeyen tek paketteki kilit değişimi
+  bir okuma bekletilir (`lock_flicker_held`); tekrar ya da bilinen güç
+  durumu kabul; bekleyen komut varken süzme yok.
+  #1 "Açık kaldı" bildirimine Kilitle düğmesi: komut göndermez, uygulamayı
+  açıp mevcut onay kapısını gösterir (`left_open_lock_tapped`).
+  #6 `ConnectionCostLedger` (saatlik kova, 48 sa): Tanı ekranında "son 24
+  saat N bağlantı (arka planda M)"; evde duraklatma kararı buna dayanır.

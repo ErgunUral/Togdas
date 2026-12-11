@@ -51,6 +51,8 @@ enum NotificationPoster {
         /// Uygulama paketine gömülü özel bildirim sesi (örn. saat kilit
         /// geçişlerinde tek/çift bip). Belirtilirse default sesi geçersiz kılır.
         var soundName: String?
+        /// Bildirim eylem kategorisi (ör. "açık kaldı" → Kilitle düğmesi).
+        var categoryIdentifier: String?
     }
 
     /// Sessiz izin isteği (mevcut fire-and-forget davranışı).
@@ -72,6 +74,7 @@ enum NotificationPoster {
         let content = UNMutableNotificationContent()
         content.title = draft.title
         content.body = draft.body
+        if let category = draft.categoryIdentifier { content.categoryIdentifier = category }
         #if os(watchOS)
         content.sound = draft.sound ? .default : nil
         #else

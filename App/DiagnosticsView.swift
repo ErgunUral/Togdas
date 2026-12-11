@@ -9,7 +9,8 @@ struct DiagnosticsView: View {
             ScrollView {
                 VStack(spacing: DSSpace.md) {
                     watchSyncCard
-                    bleEventsCard
+                    connectionCostCard
+                bleEventsCard
                 }
                 .padding(DSSpace.md)
             }
@@ -51,6 +52,23 @@ struct DiagnosticsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
+        .dsCard()
+    }
+
+    /// Pil kararı ölçümle verilsin: son 24 saatte kaç BLE oturumu kuruldu.
+    private var connectionCostCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Bağlantı maliyeti", systemImage: "battery.75")
+                .font(ToggTheme.text(.caption, weight: .semibold))
+                .foregroundStyle(.white)
+            Text(ConnectionCostLedger.text(ConnectionCostLedger().last24h()))
+                .font(ToggTheme.text(.caption))
+                .foregroundStyle(DSColor.muted)
+            Text("Her bağlantı tam bir sertifika el sıkışmasıdır. Evde saatte onlarca bağlantı pil tüketir.")
+                .font(.caption2).foregroundStyle(DSColor.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
         .dsCard()
     }
 

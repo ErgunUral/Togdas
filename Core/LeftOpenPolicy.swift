@@ -59,6 +59,9 @@ enum LeftOpenPolicy {
     /// Bekleyen/teslim edilen bildirimin sabit kimliği (VIN içermez; tek
     /// araç seçili olduğundan aynı kimlik öncekinin yerini alır).
     static let notificationIdentifier = "toqdas.leftopen.v1"
+    /// Bildirim düğmesi: uygulamayı açıp onay kapısını gösterir (komut göndermez).
+    static let categoryIdentifier = "toqdas.leftopen.category"
+    static let lockActionIdentifier = "toqdas.leftopen.lock"
 
     /// Açık kalan şeyler (öncelik: kapı > bagaj > kilit). Boş = uyarı yok.
     static func reasons(locked: Bool?, openDoors: Int, doorCount: Int, trunkAjar: Bool?,

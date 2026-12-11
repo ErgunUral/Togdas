@@ -230,11 +230,13 @@ final class ProximityViewModel: ObservableObject {
         let decision = guard_.decideApproach(now: Date())
         switch decision {
         case .sendUnlock:
+            ble.nextCommandSource = "yakınlık"
             if let recent = AutomaticCommandLedger.shared.recent(action: "unlock",
                                                                 vin: vehicle.vin,
                                                                 within: 30, excluding: .proximity) {
                 status = "Yakınlık algılandı; \(recent.source == .geofence ? "geofence" : "otomatik") açması yeni gönderildi, çift komut engellendi."
                 ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
+                ble.nextCommandSource = nil
             } else if ble.unlock() {
                 guard_.noteUnlockIssued()
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
@@ -294,6 +296,7 @@ final class ProximityViewModel: ObservableObject {
                     self.ble.recordDiagnostic("Yakınlık kilidi doğrulanmadı; otomatik kapatma sayacı başlamadı")
                 }
             }
+            ble.nextCommandSource = "yakınlık"
             if ble.lock() {
                 AutomaticCommandLedger.shared.note(source: .proximity, action: "lock", vin: vehicle.vin)
                 onSetPendingAutomaticCommand?(.lock, Date())
@@ -408,6 +411,7 @@ final class ProximityViewModel: ObservableObject {
                 self.ble.recordDiagnostic("auto_unlock_reverify_skipped · kullanıcı/geofence kilidi yeni")
                 return
             }
+            self.ble.nextCommandSource = "yakınlık"
             guard self.ble.unlock() else {
                 self.ble.recordDiagnostic("auto_unlock_reverify_failed · \(self.ble.lastEvent)")
                 return
@@ -528,6 +532,7 @@ final class ProximityViewModel: ObservableObject {
         case .send:
             deferredLockTicket = nil
             deferredLockSettings.setDeadline(nil, vin: vehicle.vin)
+            ble.nextCommandSource = "yakınlık-bilet"
             guard ble.lock() else {
                 deferredLockStatus = "Sinyal zayıfladı ancak kilitleme başlatılamadı: \(ble.lastEvent)"
                 ble.recordDiagnostic("deferred_lock_failed · komut başlatılamadı")

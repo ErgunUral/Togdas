@@ -166,6 +166,7 @@ final class GarageModel: ObservableObject {
                     self.ble.recordDiagnostic("geofence_unlock_skipped · son açma komutu \(recent.source.rawValue) kaynaklı; çift komut engellendi")
                     return
                 }
+                self.ble.nextCommandSource = "geofence"
                 guard self.ble.unlock() else {
                     self.ble.recordDiagnostic("geofence_unlock_failed · komut kapıda reddedildi")
                     return
@@ -183,6 +184,7 @@ final class GarageModel: ObservableObject {
                     self.ble.recordDiagnostic("geofence_lock_skipped · son kilitleme komutu \(recent.source.rawValue) kaynaklı; çift komut engellendi")
                     return
                 }
+                self.ble.nextCommandSource = "geofence"
                 guard self.ble.lock() else {
                     self.ble.recordDiagnostic("geofence_lock_failed · komut kapıda reddedildi")
                     return
@@ -457,7 +459,8 @@ final class GarageModel: ObservableObject {
         NotificationPoster.post(
             NotificationPoster.Draft(identifier: LeftOpenPolicy.notificationIdentifier,
                                      title: content.title, body: content.body,
-                                     timeSensitive: true),
+                                     timeSensitive: true,
+                                     categoryIdentifier: LeftOpenPolicy.categoryIdentifier),
             using: SystemNotificationPoster(),
             delay: LeftOpenPolicy.delay)
         ble.recordDiagnostic("left_open_scheduled · \(reasons.count) neden; \(Int(LeftOpenPolicy.delay)) sn sonra bildirim")
@@ -715,8 +718,8 @@ final class GarageModel: ObservableObject {
         // "telemetri eski" diyerek yanıltıyordu.
         let accepted: Bool
         switch request.action {
-        case "lock": accepted = ble.lock()
-        case "unlock": accepted = ble.unlock()
+        case "lock": ble.nextCommandSource = "saat"; accepted = ble.lock()
+        case "unlock": ble.nextCommandSource = "saat"; accepted = ble.unlock()
         case "trunkOpen": accepted = ble.trunkOpen()
         case "trunkClose": accepted = ble.trunkClose()
         default: accepted = false
@@ -761,8 +764,8 @@ final class GarageModel: ObservableObject {
         }
         let sent: Bool
         switch action {
-        case .lock: sent = ble.lock()
-        case .unlock: sent = ble.unlock()
+        case .lock: ble.nextCommandSource = "kısayol"; sent = ble.lock()
+        case .unlock: ble.nextCommandSource = "kısayol"; sent = ble.unlock()
         case .trunkOpen: sent = ble.trunkOpen()
         case .trunkClose: sent = ble.trunkClose()
         }
@@ -1098,6 +1101,7 @@ struct ToqdasApp: App {
         _model = ObservedObject(wrappedValue: GarageModel.shared)
         // Ön planda da bildirim banner'ı gösterilsin (ör. "Klima açıldı").
         UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
+        AppNotificationDelegate.registerCategories()
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-seedCertificate"),
            arguments.indices.contains(index + 1) {
