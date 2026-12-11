@@ -339,6 +339,20 @@ final class GarageModel: ObservableObject {
         refreshCloudIfStale()
     }
 
+    // MARK: - Sürüş günlüğü (#6)
+
+    /// Bulut örneğini günlüğe yazar. Örnek zamanı aracın güncelleme
+    /// zamanıdır: aynı bulut verisi iki kez gelse de iki kez sayılmaz.
+    @MainActor
+    private func recordDrivingLog(_ telemetry: VehicleTelemetry) {
+        guard let vin = selectedVin, !vin.isEmpty else { return }
+        let store = DrivingLogStore()
+        var log = store.load(vin: vin)
+        log.record(odometerKM: telemetry.odometerKM, batteryPercent: telemetry.batteryPercent,
+                   outsideC: telemetry.outsideTemperatureC, at: telemetry.vehicleUpdatedAt ?? Date())
+        store.save(log, vin: vin)
+    }
+
     // MARK: - Soğuk sabah önerisi (#5)
 
     static let coldMorningEnabledKey = "toqdas.coldmorning.enabled"
@@ -477,6 +491,7 @@ final class GarageModel: ObservableObject {
         cloud.updatedAt = telemetry.vehicleUpdatedAt ?? Date()
         evaluateTireLeak(tires: cloud.tires)
         evaluateColdMorning()
+        recordDrivingLog(telemetry)
         if let vin = selectedVin {
             cloudStore.save(
                 CloudSnapshot(

@@ -1194,6 +1194,16 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   açma + kalkış saati (`toqdas.coldmorning.enabled/departureMinutes`,
   varsayılan kapalı / 08:00).
 
+- **#6 Sürüş günlüğü ve tüketim (2026-12-11, 789 test):** `Core/DrivingLog`
+  (7 test). Ardışık bulut örnekleri (km, batarya %) arasında km artıp
+  batarya düştüyse sürüş aralığı (km + yüzde düşüşü); batarya arttıysa
+  km sayılır, tüketime girmez. Geri giden kilometre, >1.500 km sıçrama ve
+  zamanda geriye giden örnek yok sayılır; örnek zamanı aracın güncelleme
+  zamanı (aynı bulut verisi iki kez sayılmaz). Günlük km, %/100 km
+  (≥10 şarjsız km), ortalama dış sıcaklık; 30 gün
+  (`toqdas.drivinglog.v1.<VIN>`). Enerji sekmesinde `DrivingLogCard`
+  (bugün/dün/7 gün, "tahmini", kWh yok).
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.

@@ -250,6 +250,8 @@
 		6D1E2F3A4B5C6D7E8F901A32 /* VehicleLocationCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1E2F3A4B5C6D7E8F901A31 /* VehicleLocationCard.swift */; };
 		6D1E2F3A4B5C6D7E8F901A34 /* ColdMorningPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1E2F3A4B5C6D7E8F901A33 /* ColdMorningPolicy.swift */; };
 		6D1E2F3A4B5C6D7E8F901A36 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1E2F3A4B5C6D7E8F901A35 /* NotificationSettingsView.swift */; };
+		6D1E2F3A4B5C6D7E8F901A38 /* DrivingLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1E2F3A4B5C6D7E8F901A37 /* DrivingLog.swift */; };
+		6D1E2F3A4B5C6D7E8F901A3A /* DrivingLogCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1E2F3A4B5C6D7E8F901A39 /* DrivingLogCard.swift */; };
 		ECEB03DAD0F04F8187F0B837 /* DashboardView+Menu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F3F704283846788F73A5A0 /* DashboardView+Menu.swift */; };
 		ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */; };
 		ED5F18B6BD55035C6838E60E /* ToqdasWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 03818B913F27CF35EDB83E06 /* ToqdasWidget.appex */; };
@@ -457,6 +459,8 @@
 		6D1E2F3A4B5C6D7E8F901A2B /* LeftOpenPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LeftOpenPolicy.swift; path = Core/LeftOpenPolicy.swift; sourceTree = "<group>"; };
 		6D1E2F3A4B5C6D7E8F901A2D /* TireLeakDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TireLeakDetector.swift; path = Core/TireLeakDetector.swift; sourceTree = "<group>"; };
 		6D1E2F3A4B5C6D7E8F901A2F /* VehicleLocation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehicleLocation.swift; path = Core/VehicleLocation.swift; sourceTree = "<group>"; };
+		6D1E2F3A4B5C6D7E8F901A37 /* DrivingLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DrivingLog.swift; path = Core/DrivingLog.swift; sourceTree = "<group>"; };
+		6D1E2F3A4B5C6D7E8F901A39 /* DrivingLogCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DrivingLogCard.swift; path = App/Dashboard/DrivingLogCard.swift; sourceTree = "<group>"; };
 		6D1E2F3A4B5C6D7E8F901A33 /* ColdMorningPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ColdMorningPolicy.swift; path = Core/ColdMorningPolicy.swift; sourceTree = "<group>"; };
 		6D1E2F3A4B5C6D7E8F901A35 /* NotificationSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationSettingsView.swift; path = App/NotificationSettingsView.swift; sourceTree = "<group>"; };
 		6D1E2F3A4B5C6D7E8F901A31 /* VehicleLocationCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VehicleLocationCard.swift; path = App/Dashboard/VehicleLocationCard.swift; sourceTree = "<group>"; };
@@ -671,6 +675,7 @@
 				D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */,
 				E25D6E7F8A9B0C1D2E3F4A5B /* VehicleHealthCard.swift */,
 				6D1E2F3A4B5C6D7E8F901A31 /* VehicleLocationCard.swift */,
+				6D1E2F3A4B5C6D7E8F901A39 /* DrivingLogCard.swift */,
 				F36E7F8A9B0C1D2E3F4A5B6C /* BLESetupGuideSheet.swift */,
 				A47F8A9B0C1D2E3F4A5B6C7D /* LoginView.swift */,
 				F1A2B3C4D5E6061728394A03 /* KeyDiscoveryView.swift */,
@@ -803,6 +808,7 @@
 				6D1E2F3A4B5C6D7E8F901A2D /* TireLeakDetector.swift */,
 				6D1E2F3A4B5C6D7E8F901A2F /* VehicleLocation.swift */,
 				6D1E2F3A4B5C6D7E8F901A33 /* ColdMorningPolicy.swift */,
+				6D1E2F3A4B5C6D7E8F901A37 /* DrivingLog.swift */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -1382,6 +1388,8 @@
 				6D1E2F3A4B5C6D7E8F901A32 /* VehicleLocationCard.swift in Sources */,
 				6D1E2F3A4B5C6D7E8F901A34 /* ColdMorningPolicy.swift in Sources */,
 				6D1E2F3A4B5C6D7E8F901A36 /* NotificationSettingsView.swift in Sources */,
+				6D1E2F3A4B5C6D7E8F901A38 /* DrivingLog.swift in Sources */,
+				6D1E2F3A4B5C6D7E8F901A3A /* DrivingLogCard.swift in Sources */,
 				5E6F0A1B2C3D48596A7B8C9D0E /* AuxiliaryBatteryHistory.swift in Sources */,
 				8B9C0D1E2F3A4B5C6D7E8F9A /* BleStatusWatchdog.swift in Sources */,
 				AE2F3A4B5C6D7E8F9A0B1C2D /* NotificationDedupe.swift in Sources */,

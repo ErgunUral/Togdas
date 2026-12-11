@@ -379,6 +379,7 @@ extension DashboardView {
             liveChargingCard
             chargingTargetCard
             ChargingBudgetCard(vin: vehicle.vin)
+            DrivingLogCard(vin: vehicle.vin, refreshToken: vm.updatedAt)
             energyDetails
         }
     }
