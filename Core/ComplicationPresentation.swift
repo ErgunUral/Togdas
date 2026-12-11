@@ -162,6 +162,44 @@ struct ComplicationPresentation: Equatable {
     }
 }
 
+// MARK: - Sesli/yazılı durum özeti (özellik #8, Eylem Düğmesi)
+
+extension ComplicationPresentation {
+    /// Eylem Düğmesi / Kısayol için tek cümlelik durum. Komut göndermez.
+    /// Eksik değer söylenmez ("0" uydurulmaz); eski veride "son bilinen" der.
+    static func spokenStatus(snapshot: WatchSnapshot?, now: Date) -> String {
+        guard let s = snapshot else {
+            return "Toqdas: henüz araç verisi yok. iPhone'da Toqdas'ı açın."
+        }
+        let p = make(snapshot: s, now: now)
+        let name = s.vehicleName.isEmpty ? "Araç" : s.vehicleName
+        var parts: [String] = []
+        switch s.locked {
+        case true: parts.append(p.isStale ? "\(name) son bilinen durumda kilitli" : "\(name) kilitli")
+        case false: parts.append(p.isStale ? "\(name) son bilinen durumda kilitsiz" : "\(name) kilitsiz")
+        case nil: parts.append("\(name) kilit durumu bilinmiyor")
+        }
+        if s.doorCount > 0, s.openDoors > 0 { parts.append("\(s.openDoors) kapı açık") }
+        if s.trunkAjar == true { parts.append("bagaj açık") }
+        var values: [String] = []
+        if let b = s.batteryPercent, b.isFinite { values.append("batarya yüzde \(Int(b.rounded()))") }
+        if let r = s.rangeKM, r.isFinite { values.append("menzil \(Int(r.rounded())) kilometre") }
+        if let a = s.auxiliaryBatteryPercent, a.isFinite { values.append("12 volt yüzde \(Int(a.rounded()))") }
+        var text = parts.joined(separator: ", ") + "."
+        if !values.isEmpty { text += " " + values.joined(separator: ", ").capitalizedSentence + "." }
+        let age = ageText(from: Date(timeIntervalSince1970: s.updatedAt), now: now)
+        text += age == "az önce" ? " Veri az önce alındı." : " Veri \(age) önce alındı."
+        return text
+    }
+}
+
+private extension String {
+    var capitalizedSentence: String {
+        guard let first else { return self }
+        return first.uppercased() + dropFirst()
+    }
+}
+
 // MARK: - Akıllı Yığın önemi (özellik #7)
 
 /// watchOS Akıllı Yığın (Smart Stack) widget'ı hangi anda öne getireceğine

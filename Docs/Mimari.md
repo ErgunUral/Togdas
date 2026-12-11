@@ -1210,6 +1210,15 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   widget kayıtları `TimelineEntryRelevance` taşır; Smart Stack Toqdas'ı
   bu anlarda öne getirir.
 
+- **#8 Ultra Eylem Düğmesi / Kısayol (2026-12-11, 796 test):**
+  `Watch/WatchStatusIntent.swift`: salt okunur `ToqdasStatusIntent` +
+  `ToqdasWatchShortcuts` ("Toqdas durumu"). Saatin son bilinen
+  snapshot'ından `ComplicationPresentation.spokenStatus` (4 test) cümlesi:
+  kilit (eski veride "son bilinen"), açık kapı/bagaj, batarya, menzil,
+  12 V, veri yaşı; eksik değer söylenmez, VIN yok. Komut göndermez.
+  `ComplicationPresentation.swift` saat uygulaması hedefine de eklendi.
+  Kurulum: Ayarlar › Eylem Düğmesi › Kısayol › "Toqdas durumu".
+
 
 - Sıfırdan rewrite yok; strangler pattern benzeri kademeli geçiş.
 - Bir seferde tek sınır: önce BLE, sonra DI, sonra UI.
