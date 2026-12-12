@@ -1,6 +1,6 @@
 ---
 name: run-toqdas
-description: Toqdas iOS uygulamasını derle, iPhone'a kur, aç ve dokunmadan sür — ekran görüntüsü al, kilit/bagaj efektinin oynadığını doğrula, Ayarlar sayfalarını aç, BLE tanı kaydını çek, birim testlerini çalıştır. "run toqdas", "uygulamayı çalıştır", "telefona kur", "ekran görüntüsü al", "efekti test et", "ayarları kontrol et", "logları kontrol et", build/launch/screenshot/test istendiğinde kullan.
+description: Toqdas iOS uygulamasını derle, iPhone'a kur, aç ve dokunmadan sür — ekran görüntüsü al, kilit/bagaj efektinin oynadığını doğrula, Ayarlar sayfalarını aç, BLE tanı kaydını çek, birim ve Playwright web testlerini (KeySharing, EPDK) çalıştır. "run toqdas", "uygulamayı çalıştır", "telefona kur", "ekran görüntüsü al", "efekti test et", "ayarları kontrol et", "logları kontrol et", build/launch/screenshot/test istendiğinde kullan.
 ---
 
 # Toqdas'ı çalıştır ve sür
@@ -40,6 +40,8 @@ python3 .claude/skills/run-toqdas/driver.py diag --last 8
 ```
 - `demo` çıktısı: `OYNADI [kareler]` (çıkış 0), `OYNAMADI` (2), `GEÇERSİZ` (3: ekran
   kapalı ya da test dışında değişti). Özet görsel `out/demo_<tür>_sheet.png` — **açıp bak**.
+  Doğrulanmış örnek (2026-12-13): `lock: OYNADI [7, 8, 9, 10, 11, 12]` — farlar açık →
+  "Ayna katlanıyor" yakın çekimi → kırmızı alt ışık → kırmızı kilit, farlar söner.
 - `settings` son kareyi yazar (`out/settings_<sayfa>_10.png`); onu oku.
 - `launch` alt komutu argümanları `--` ile iletir (demo/settings bunu kullanır).
 
@@ -47,6 +49,14 @@ python3 .claude/skills/run-toqdas/driver.py diag --last 8
 ```bash
 python3 .claude/skills/run-toqdas/driver.py test     # swift test, 852 test
 ```
+
+Web yüzeyleri (Playwright; `playwright/` altında, `npm` bağımlılıkları kurulu):
+```bash
+cd playwright && npx playwright test tests/key-sharing.spec.ts --reporter=list     # KeySharing, 10 test, ~3 sn
+cd playwright && EPDK_CONTRACT_RUN=1 npx playwright test --project=epdk --trace on --reporter=list   # EPDK, 7 test
+```
+EPDK spec'i env olmadan **bilinçli olarak skip** eder (saatlik kota → günde en çok 1 koşum);
+"7 skipped" kırık değildir. Planlar: `Docs/Playwright-*-plan.md`, kapsam `Docs/Playwright-kapsam.md`.
 
 ## İnsan yolu
 Xcode'da `Toqdas` şemasını iPhone'a çalıştır. Dokunarak test gerekir (kalibrasyon,
@@ -56,6 +66,9 @@ yakınlık onayı, Fotoğraflar seçici) — sürücü bunları yapamaz; kullan�
 - **Kullanıcı telefonu kullanıyorsa sonuç geçersizdir.** Bu oturumda kareler WhatsApp
   dönüşü, kaydırılmış pano, Uygulama Arşivi ve kapalı ekran (tamamen siyah) gösterdi;
   sürücü bunları `GEÇERSİZ` sayar. Tekrar etmeden önce kullanıcıya sor.
+- Telefon kilitliyken `launch` ekranı uyandırır ama ilk kare **parola ekranıdır**; kilit
+  açma geçişi büyük fark üretir. Sürücü ilk 3 kareyi efekt saymaz (önceden bu yüzden
+  4 karelik koşu yanlış "OYNADI [2]" verdi).
 - Efekt bölgesi kırpması (`60,1550,1260,2150`, 1320×2868 ekran) Araç sekmesi **en
   üstteyken** Araç görünümü kartına denk gelir; pano kaydırılmışsa yanlış yere bakar.
 - `-lockEffectDemo` efekti **2,5 sn sonra** tetikler ve video 3–4 sn sürer; açılış süresi

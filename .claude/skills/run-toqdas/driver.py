@@ -74,7 +74,9 @@ def effect_frames(paths, region=(60, 1550, 1260, 2150)):
     crops = [Image.open(p).convert("RGB").crop(region) for p in paths]
     base = crops[-1]
     diffs = [round(sum(ImageStat.Stat(ImageChops.difference(c, base)).mean), 1) for c in crops]
-    return diffs, [i + 1 for i, d in enumerate(diffs) if 2 < d < 40]
+    # İlk 3 kare açılış dönemi (parola ekranı/kilit açma geçişi, yükleme) —
+    # efekt 2,5 sn'de tetiklenir, bu yüzden 4. kareden önce efekt sayılmaz.
+    return diffs, [i + 1 for i, d in enumerate(diffs) if i >= 3 and 2 < d < 40]
 
 
 def sheet(paths, out, crop=(0, 1350, 1320, 2650), w=330):
