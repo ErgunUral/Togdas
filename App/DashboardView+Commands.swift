@@ -252,9 +252,7 @@ extension DashboardView {
         // Geçmiş kaydı uyarıdan bağımsızdır: sağlıklı değer (> %40) de günün
         // en güncel ölçümü olarak yazılır; eksik/aralık dışı değer record
         // içinde reddedilir. Uyarı değerlendirmesi yalnız bildirimi yönetir.
-        if vm.auxiliaryHistory.record(percent: percent, on: Date()) {
-            saveAuxiliaryHistory()
-        }
+        vm.auxiliaryHistory = auxiliaryHistoryStore.record(percent: percent, on: Date(), key: auxiliaryHistoryKey)
         notifyAuxiliaryForecastIfNeeded()
         guard let assessment = AuxiliaryBatteryPolicy.assess(percent) else { return }
         let key = StorageKeys.auxiliaryNotified(vehicle.vin, severity: assessment.severity == .critical ? "critical" : "warning")

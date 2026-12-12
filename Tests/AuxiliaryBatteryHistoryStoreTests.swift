@@ -69,4 +69,16 @@ final class AuxiliaryBatteryHistoryStoreTests: XCTestCase {
         XCTAssertFalse(history.record(percent: 120, on: date(2026, 11, 11), calendar: calendar))
         XCTAssertEqual(store.load(key: "k"), AuxiliaryBatteryHistory())
     }
+
+    func testRecordAppendsToStoredHistoryNotOverwrite() {
+        // Uygulama yeniden açılınca (bellek boş) yeni ölçüm eski günleri silmemeli.
+        let memory = MemoryStore()
+        let first = AuxiliaryBatteryHistoryStore(store: memory)
+        first.record(percent: 80, on: date(2026, 12, 10), key: "k")
+        first.record(percent: 49, on: date(2026, 12, 11), key: "k")
+        let afterRelaunch = AuxiliaryBatteryHistoryStore(store: memory)
+        let history = afterRelaunch.record(percent: 96, on: date(2026, 12, 12), key: "k")
+        XCTAssertEqual(history.samples.map(\.percent), [80, 49, 96])
+        XCTAssertEqual(afterRelaunch.load(key: "k").samples.count, 3)
+    }
 }

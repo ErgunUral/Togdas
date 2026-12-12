@@ -492,6 +492,11 @@ final class GarageModel: ObservableObject {
         cloud.outsideTemperatureC = telemetry.outsideTemperatureC
         cloud.insideTemperatureC = telemetry.insideTemperatureC
         cloud.auxiliaryBatteryPercent = telemetry.auxiliaryBatteryPercent
+        // 12 V geçmişi arka planda da biriksin (pano açılmasa bile).
+        if let vin = selectedVin, !vin.isEmpty {
+            AuxiliaryBatteryHistoryStore(store: UserDefaults.standard)
+                .record(percent: telemetry.auxiliaryBatteryPercent, on: Date(), key: StorageKeys.auxiliaryHistory(vin))
+        }
         cloud.odometerKM = telemetry.odometerKM
         cloud.chargingState = telemetry.chargingState
         cloud.tires = telemetry.tirePressureAvailable ? telemetry.tires : []

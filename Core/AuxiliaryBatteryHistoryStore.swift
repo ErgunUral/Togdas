@@ -31,6 +31,19 @@ struct AuxiliaryBatteryHistoryStore {
 
     /// Geçmişi kaydeder; kodlama başarısızsa sessizce çıkar (önceki
     /// kayıt bozulmaz).
+    /// Diskteki geçmişe tek ölçüm ekler ve kaydeder; güncel geçmişi döner.
+    ///
+    /// Hata (2026-12-12): pano bellekte boş geçmişle başlayıp ilk ölçümü
+    /// ona ekleyerek kayıtlı 30 günün **üzerine yazıyordu**; her açılışta
+    /// önceki günler siliniyordu (kullanıcının %31 düşüşü kayıtta yoktu).
+    /// Artık her yazım diskteki kayda eklenir.
+    @discardableResult
+    func record(percent: Double?, on date: Date, key: String) -> AuxiliaryBatteryHistory {
+        var history = load(key: key)
+        if history.record(percent: percent, on: date) { save(history, key: key) }
+        return history
+    }
+
     func save(_ history: AuxiliaryBatteryHistory, key: String) {
         guard let data = try? JSONEncoder().encode(history) else { return }
         store.set(data, forKey: key)

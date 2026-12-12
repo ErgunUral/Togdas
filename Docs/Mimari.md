@@ -1359,3 +1359,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   KURULMAZ, 15 → 30 dk beklenir (`park_guard`); ön plan (`park_guard_reset`)
   ya da güçlü sinyal sıfırlar. Bedel: evden araca yürürken uygulama
   açılmazsa yaklaş-aç gecikebilir. Ölçüm: Tanı → Bağlantı maliyeti.
+
+- **12 V geçmişi siliniyordu (2026-12-12, 826 test):** Pano bellekte boş
+  geçmişle başlayıp ilk ölçümü ona ekleyip kayda yazıyordu → her açılışta
+  önceki günler gidiyordu (kayıtta yalnız bugünkü %96 vardı; %31 düşüş
+  yoktu). `AuxiliaryBatteryHistoryStore.record(percent:on:key:)` diskteki
+  kayda ekler; `GarageModel.noteCloudTelemetry` arka planda da yazar.
