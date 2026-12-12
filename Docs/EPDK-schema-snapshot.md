@@ -1,6 +1,6 @@
-# EPDK şema snapshot — 2026-12-05
+# EPDK şema snapshot — 2026-12-12
 
-numRows: 17349 · örneklenen kayıt: 20
+numRows: 17375 · örneklenen kayıt: 20
 (Değer YOK — yalnız alan adları; gizlilik invariant'ı gereği)
 
 - adres
