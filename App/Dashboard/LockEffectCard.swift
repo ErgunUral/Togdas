@@ -2,27 +2,25 @@
 // Yalnız araç durumuyla doğrulanan kilit değişikliğinde oynar (ACK'de değil).
 // Temsilîdir: araçtaki dörtlü/ayna/korna ölçülmez. Zamanlama Core/LockEffect.
 
-import Combine
 import SwiftUI
 import UIKit
 
 struct LockEffectCard: View {
     /// `nil` = kilit durumu bilinmiyor.
     let locked: Bool?
-    /// Doğrulama metinleri buradan dinlenir (BleConnection.$lastEvent).
-    let events: AnyPublisher<String, Never>
+    let vin: String
+    /// İşaretlenebilir görsel (kullanıcı fotoğrafı ya da sistem görseli).
+    let markable: (image: UIImage, source: LockEffectMarkerStore.Source)?
 
     @AppStorage(StorageKeys.lockEffectHornSound) private var hornSound = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var playing: LockEffect.Kind?
-    @State private var startedAt: Date?
-    @State private var isPreview = false
-    @State private var token = 0
+    @ObservedObject private var trigger = LockEffectTrigger.shared
+    @State private var showMarking = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: startedAt == nil)) { context in
-                CarTopView(frame: currentFrame(at: context.date), kind: playing ?? (locked == true ? .lock : .unlock))
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: trigger.request == nil)) { context in
+                CarTopView(frame: currentFrame(at: context.date),
+                           kind: trigger.request?.kind ?? (locked == true ? .lock : .unlock))
             }
             .frame(width: 92, height: 150)
             .accessibilityHidden(true)
@@ -47,8 +45,12 @@ struct LockEffectCard: View {
                     .font(ToggTheme.text(.body, weight: .semibold))
                     .foregroundStyle(statusColor)
                 Menu {
-                    Button("Kilitleme efektini göster") { play(.lock, preview: true) }
-                    Button("Açma efektini göster") { play(.unlock, preview: true) }
+                    Button("Kilitleme efektini göster") { trigger.fire(.lock, preview: true) }
+                    Button("Açma efektini göster") { trigger.fire(.unlock, preview: true) }
+                    if markable != nil {
+                        Divider()
+                        Button("Fotoğrafta far ve aynaları işaretle") { showMarking = true }
+                    }
                 } label: {
                     Label("Önizle", systemImage: "play.circle")
                         .font(ToggTheme.text(.caption, weight: .semibold))
@@ -63,16 +65,17 @@ struct LockEffectCard: View {
         .padding(20)
         .dsCard()
         .accessibilityElement(children: .contain)
-        .onReceive(events) { event in
-            guard let kind = LockEffect.kind(forEvent: event) else { return }
-            play(kind, preview: false)
+        .sheet(isPresented: $showMarking) {
+            if let markable {
+                LockEffectMarkingSheet(image: markable.image, vin: vin, source: markable.source)
+            }
         }
     }
 
     private var statusText: String {
-        if let playing {
-            let base = playing == .lock ? "Kilitlendi · doğrulandı" : "Kilit açıldı · doğrulandı"
-            return isPreview ? (playing == .lock ? "Önizleme · kilitleme" : "Önizleme · açma") : base
+        if let request = trigger.request {
+            if request.preview { return request.kind == .lock ? "Önizleme · kilitleme" : "Önizleme · açma" }
+            return request.kind == .lock ? "Kilitlendi · doğrulandı" : "Kilit açıldı · doğrulandı"
         }
         switch locked {
         case true: return "Kilitli"
@@ -82,7 +85,7 @@ struct LockEffectCard: View {
     }
 
     private var statusColor: Color {
-        if playing != nil { return DSColor.warning }
+        if trigger.request != nil { return DSColor.warning }
         switch locked {
         case true: return DSColor.positive
         case false: return DSColor.negative
@@ -91,33 +94,8 @@ struct LockEffectCard: View {
     }
 
     private func currentFrame(at date: Date) -> LockEffect.Frame {
-        guard let playing, let startedAt else { return LockEffect.resting(locked: locked) }
-        return LockEffect.frame(playing, at: date.timeIntervalSince(startedAt), reduceMotion: reduceMotion)
-    }
-
-    private func play(_ kind: LockEffect.Kind, preview: Bool) {
-        token += 1
-        let current = token
-        playing = kind
-        isPreview = preview
-        startedAt = Date()
-        if LockEffect.honks(kind) {
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: UInt64(LockEffect.hornAt * 1_000_000_000))
-                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                if hornSound { LockConfirmationSound.playHorn() }
-            }
-        } else {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        }
-        let duration = LockEffect.duration(kind, reduceMotion: reduceMotion)
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64((duration + 0.3) * 1_000_000_000))
-            guard token == current else { return }
-            playing = nil
-            startedAt = nil
-            isPreview = false
-        }
+        guard let request = trigger.request else { return LockEffect.resting(locked: locked) }
+        return request.frame(at: date)
     }
 }
 

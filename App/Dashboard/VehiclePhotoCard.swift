@@ -13,6 +13,8 @@ struct VehiclePhotoCard: View {
     let isBusy: Bool
     let onPick: (PhotosPickerItem) -> Void
     let onRemove: () -> Void
+    /// Yalnız efekt noktası kaydının anahtarı; ekrana yazılmaz.
+    var vin: String = ""
 
     @State private var selection: PhotosPickerItem?
 
@@ -60,6 +62,7 @@ struct VehiclePhotoCard: View {
                         .scaledToFill()
                         .frame(height: 196)
                         .frame(maxWidth: .infinity)
+                        .overlay(PhotoLockEffectOverlay(imageSize: image.size, vin: vin, source: .photo, fill: true))
                         .clipShape(RoundedRectangle(cornerRadius: DSRadius.card, style: .continuous))
                         .accessibilityLabel("Araç fotoğrafı" + (!plate.isEmpty ? ", \(plate)" : ""))
                         .overlay(alignment: .bottomTrailing) {
@@ -74,6 +77,7 @@ struct VehiclePhotoCard: View {
                         .scaledToFit()
                         .frame(height: 188)
                         .frame(maxWidth: .infinity)
+                        .overlay(PhotoLockEffectOverlay(imageSize: appearanceImage.size, vin: vin, source: .render, fill: false))
                         .padding(.horizontal, DSSpace.sm)
                         .padding(.vertical, DSSpace.xs)
                         .accessibilityLabel(

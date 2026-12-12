@@ -1381,3 +1381,10 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Korna sesi ayarı `toqdas.lockEffect.hornSound` (varsayılan kapalı; açıkken
   doğrulama çift bipinin yerini alır). "Önizle" araca komut göndermez.
   Temsilîdir; araçtaki gerçek dörtlü/ayna/korna ölçülmez (kartta not).
+- **Fotoğrafta kilit efekti (2026-12-12, 837 test):** `Core/LockEffectMarkers`
+  (normalize far/ayna noktaları, fill/fit dönüşümü, görsel boyutu parmak izi →
+  yeni fotoğrafta eski noktalar yok sayılır; `toqdas.lockEffect.markers.<kaynak>.<vin>`).
+  `App/Dashboard/LockEffectTrigger` tek tetikleyici (titreşim/korna bir kez);
+  `PhotoLockEffectOverlay` araç görünümü kartında: işaret yoksa kenar/köşe
+  parıltısı, varsa farlarda parıltı + aynalarda katlanma oku.
+  `LockEffectMarkingSheet` Kilit efekti → Önizle menüsünden açılır.

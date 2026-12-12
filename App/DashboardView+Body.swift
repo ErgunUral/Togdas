@@ -1,4 +1,3 @@
-import Combine
 import SwiftUI
 
 extension DashboardView {
@@ -59,7 +58,8 @@ extension DashboardView {
             plate: vehicle.plate,
             isBusy: vehiclePhotoBusy,
             onPick: handleVehiclePhotoPick,
-            onRemove: removeVehiclePhoto
+            onRemove: removeVehiclePhoto,
+            vin: vehicle.vin
         )
         .task(id: vehicle.vin) {
             loadVehiclePhoto()
@@ -68,8 +68,11 @@ extension DashboardView {
     }
 
     var lockEffectCard: some View {
-        LockEffectCard(locked: ble.telemetry?.isLocked,
-                       events: ble.$lastEvent.eraseToAnyPublisher())
+        LockEffectCard(
+            locked: ble.telemetry?.isLocked,
+            vin: vehicle.vin,
+            markable: vehiclePhoto.map { ($0, .photo) } ?? vehicleRenderImage.map { ($0, .render) }
+        )
     }
 
     // MARK: - Durum şeridi
@@ -827,6 +830,12 @@ extension DashboardView {
             feedProximityCalibrationSuggestion(value)
             processProximityRSSI(value)
             processDeferredLockTicket(value)
+        }
+        .onReceive(ble.$lastEvent) { event in
+            // Kilit efekti: yalnız araç durumuyla doğrulanan değişiklik.
+            if let kind = LockEffect.kind(forEvent: event) {
+                LockEffectTrigger.shared.fire(kind, preview: false)
+            }
         }
         .onReceive(ble.$lastEvent) { event in
             guard proximity.enabled,
