@@ -23,13 +23,16 @@
 | Togg KeySharing | K5b: TLS düşürme → https yükseltme/red | ✔ | ✔ | 2026-12-05 | **testli** |
 | Togg KeySharing | K6: `/notKeySharing` → 4xx | ✔ | ✔ | 2026-12-05 | **testli** |
 | Togg KeySharing | K7: geçerli link paylaşım/onay UX'i | ✔ | ✖ | — | **planlı** — saha doğrulaması (`Playwright-K7-saha-test-kaydi.md` boş) |
+| Togg KeySharing | K8: diğer izinli alan adlarında KeySharing içeriği sunulmaz | ✔ | ✖ | keşif 2026-12-13 | **planlı** |
+| Togg KeySharing | K9: iOS izin listesi ↔ gerçek link host'u | ✔ | ✖ | — | **planlı** — saha kaydına bağlı, [onay gerekli] |
+| Togg KeySharing | K10: sahte 200 ayrı sonuç sınıfı | ✔ | ✖ | — | **planlı** |
 | İleride: web panel | — (yüzey yok) | ✖ | ✖ | — | boş (varsayım; plan üretilmez) |
 
 ## Özet
 
 **Örtülü kritik yol sayısı:** **13 / 15**
 - EPDK: 6/7 (E1–E6 kodlu ve yeşil; E7 gözlemci, bilinçli kod dışı)
-- KeySharing: 7/8 (K1–K6 + K5b kodlu ve yeşil; K7 saha)
+- KeySharing: 7/11 (K1–K6 + K5b kodlu ve yeşil, yeniden koşum 2026-12-13; K7 saha; K8–K10 planlı)
 
 **Boşluklar (öncelik sırasıyla):**
 1. **EPDK CI'da değil** — `.github/workflows/ci.yml` yalnız `unit` + `ui` işleri içeriyor; plandaki `playwright-epdk` gece cron job'u henüz uygulanmadı. Koşum şu an manuel.
