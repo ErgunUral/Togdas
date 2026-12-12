@@ -71,6 +71,10 @@ public enum LockEffect {
         public let blue: Double
     }
 
+    /// Sinyal / dörtlü rengi (far, stop, ayna sinyali): her zaman turuncu.
+    /// Kırmızı/yeşil yalnız araç altı ışık, korna halkası ve son ikondadır.
+    public static let signalTint = Tint(red: 1.0, green: 0.62, blue: 0.1)
+
     public static func tint(_ kind: Kind) -> Tint {
         switch kind {
         case .lock: return Tint(red: 1.0, green: 0.23, blue: 0.19)

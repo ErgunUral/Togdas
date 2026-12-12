@@ -180,7 +180,7 @@ private struct CarTopView: View {
     let frame: LockEffect.Frame
     let kind: LockEffect.Kind
 
-    private var amber: Color { kind.effectColor }
+    private var amber: Color { LockEffect.signalColor }
 
     var body: some View {
         GeometryReader { geo in

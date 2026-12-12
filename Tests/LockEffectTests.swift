@@ -65,6 +65,9 @@ final class LockEffectTests: XCTestCase {
         let lock = LockEffect.tint(.lock), unlock = LockEffect.tint(.unlock)
         XCTAssertGreaterThan(lock.red, lock.green)
         XCTAssertGreaterThan(unlock.green, unlock.red)
+        // Sinyaller her iki yönde turuncu kalır.
+        XCTAssertEqual(LockEffect.signalTint, LockEffect.Tint(red: 1.0, green: 0.62, blue: 0.1))
+        XCTAssertNotEqual(LockEffect.signalTint, lock)
     }
 
     func testRestingAndEndStates() {

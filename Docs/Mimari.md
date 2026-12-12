@@ -1420,3 +1420,6 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   (kilitleme: dörtlüyle nabız → söner; açma: yumuşak yanar, 1,2 sn kalır →
   söner). Çizim kartında gövde çevresi, fotoğraf katmanında alt bant, videoda
   aracın arkasında zemin elipsi; renk efekt rengi (kırmızı/yeşil).
+- **Sinyal rengi sabit (2026-12-12):** far/stop/ayna sinyali (dörtlü) her iki
+  yönde turuncu (`LockEffect.signalTint`); kırmızı/yeşil yalnız araç altı
+  ışık, korna halkası, son ikon ve durum metninde. Açma karşılama farı beyaz.

@@ -144,7 +144,7 @@ struct PhotoLockEffectOverlay: View {
                         if let markers {
                             markerLayer(markers, frame: frame, kind: request.kind, size: geo.size)
                         } else {
-                            genericLayer(frame: frame, size: geo.size, color: request.kind.effectColor)
+                            genericLayer(frame: frame, size: geo.size, color: LockEffect.signalColor)
                         }
                         if let wave = frame.hornWave {
                             ForEach(0..<2, id: \.self) { i in
@@ -188,7 +188,7 @@ struct PhotoLockEffectOverlay: View {
 
     private func markerLayer(_ markers: LockEffectMarkers, frame: LockEffect.Frame,
                              kind: LockEffect.Kind, size: CGSize) -> some View {
-        let amber = kind.effectColor
+        let amber = LockEffect.signalColor
         return ZStack {
             ForEach(Array(markers.lights.enumerated()), id: \.offset) { _, p in
                 if let v = LockEffectMarkers.viewPoint(p, imageSize: imageSize, viewSize: size, fill: fill) {
@@ -523,6 +523,13 @@ private struct LoopingVideoPreview: View {
             player = nil
             looper = nil
         }
+    }
+}
+
+extension LockEffect {
+    /// Sinyal/dörtlü rengi: her iki yönde turuncu.
+    static var signalColor: Color {
+        Color(red: signalTint.red, green: signalTint.green, blue: signalTint.blue)
     }
 }
 
