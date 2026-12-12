@@ -1366,10 +1366,18 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   yoktu). `AuxiliaryBatteryHistoryStore.record(percent:on:key:)` diskteki
   kayda ekler; `GarageModel.noteCloudTelemetry` arka planda da yazar.
 
-- **Arka planda bulut sorgusu yok (2026-12-12, 828 test):** Kayıt: pano
+- **Arka planda bulut sorgusu yok (2026-12-12, 833 test):** Kayıt: pano
   döngüleri arka planda da (BLE uyanmalarıyla) araç durumunu 30 sn'de,
   klima durumunu ~95 sn'de sorguluyordu. Sunucunun araca iletip iletmediği
   bilinmiyor; 12 V riski. `CloudPollPolicy`: yalnız ön planda; klima
   kapalıyken 5 dk, açık/işlemdeyken 60 sn; ön plana dönüşte hemen.
   Aynı kayıtta 12.12 08:10'da 5 "Kilidi aç" ACK aldı ama kilit değişmedi
   (12 V boş → aktüatör çalışmadı); gece 11→12 saatte ~60 BLE oturumu vardı.
+- **Kilit efekti (2026-12-12, 833 test):** `Core/LockEffect` (saf zamanlama) +
+  `App/Dashboard/LockEffectCard` (panoda hızlı eylemlerin altında). Yalnız
+  "…araç durumuyla doğrulandı" metninde oynar (ACK'de değil). Kilitle: dörtlü
+  2 kez, aynalar katlanır, tek korna dalgası + titreşim; Aç: dörtlü 1 kez,
+  aynalar açılır, korna yok. Hareketi azalt: sabit dörtlü, hareketsiz.
+  Korna sesi ayarı `toqdas.lockEffect.hornSound` (varsayılan kapalı; açıkken
+  doğrulama çift bipinin yerini alır). "Önizle" araca komut göndermez.
+  Temsilîdir; araçtaki gerçek dörtlü/ayna/korna ölçülmez (kartta not).

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 extension DashboardView {
@@ -34,6 +35,7 @@ extension DashboardView {
             }
             prioritiesSection
             quickActions
+            lockEffectCard
             lastCommandCard
             controlsSection
         }
@@ -63,6 +65,11 @@ extension DashboardView {
             loadVehiclePhoto()
             loadVehicleAppearance()
         }
+    }
+
+    var lockEffectCard: some View {
+        LockEffectCard(locked: ble.telemetry?.isLocked,
+                       events: ble.$lastEvent.eraseToAnyPublisher())
     }
 
     // MARK: - Durum şeridi
@@ -834,7 +841,10 @@ extension DashboardView {
             }
             guard count > previous else { return }
             vm.lastLockSoundCount = count
-            LockConfirmationSound.playDoubleBeep()
+            // Kilit efektinde korna sesi açıksa çift bip yerine efektin tek kornası çalar.
+            if !UserDefaults.standard.bool(forKey: StorageKeys.lockEffectHornSound) {
+                LockConfirmationSound.playDoubleBeep()
+            }
             // Kilit/kilit açma komutu imzalı telemetriyle doğrulandıysa widget
             // kaydına yazılır; klima/bagaj gibi diğer komutlar etiket
             // filtresiyle dışarıda kalır.

@@ -44,6 +44,7 @@ enum StorageKeys {
     // MARK: Global anahtarlar
 
     static let theme = "toqdas.theme"
+    static let lockEffectHornSound = "toqdas.lockEffect.hornSound"
     static let dashboardLayout = "toqdas.dashboardLayout"
     static let chargeCapacityKWh = "toqdas.chargeCapacityKWh"
     static let chargePricePerKWh = "toqdas.chargePricePerKWh"

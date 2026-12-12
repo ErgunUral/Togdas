@@ -31,6 +31,13 @@ enum LockConfirmationSound {
         ]))
     }
 
+    /// Kilit efekti için tek, kısa korna (ayardan açılır; sessiz anahtara uyar).
+    static func playHorn() {
+        play(makeWave(duration: 0.36, beeps: [
+            Beep(start: 0, duration: 0.30, frequency: 400, secondFrequency: 500, amplitude: 0.22)
+        ]))
+    }
+
     private static func play(_ data: Data) {
         do {
             try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)

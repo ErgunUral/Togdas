@@ -285,6 +285,8 @@
 		93489DE06DB74A74AD59B406 /* ProximityScorecard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */; };
 		BBE25F811D1A4541AF8BA8D5 /* ChargingCostEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65230A2B11184721B142D169 /* ChargingCostEstimate.swift */; };
 		F277492D37094984A494BD62 /* CloudPollPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */; };
+		FD29F568C870486BA3902709 /* LockEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06538167AC8F4F58B987BC2D /* LockEffect.swift */; };
+		FCF8974FE0CB4C6B9535E903 /* LockEffectCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -584,6 +586,8 @@
 		A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityScorecard.swift; path = Core/ProximityScorecard.swift; sourceTree = "<group>"; };
 		65230A2B11184721B142D169 /* ChargingCostEstimate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingCostEstimate.swift; path = Core/ChargingCostEstimate.swift; sourceTree = "<group>"; };
 		EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CloudPollPolicy.swift; path = Core/CloudPollPolicy.swift; sourceTree = "<group>"; };
+		06538167AC8F4F58B987BC2D /* LockEffect.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffect.swift; path = Core/LockEffect.swift; sourceTree = "<group>"; };
+		ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectCard.swift; path = App/Dashboard/LockEffectCard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -699,6 +703,7 @@
 				BF2A3B4C5D6E7F8A9B0C1D2E /* QuickActionButton.swift */,
 				C03B4C5D6E7F8A9B0C1D2E3F /* PremiumControlsSection.swift */,
 				D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */,
+				ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */,
 				E25D6E7F8A9B0C1D2E3F4A5B /* VehicleHealthCard.swift */,
 				6D1E2F3A4B5C6D7E8F901A31 /* VehicleLocationCard.swift */,
 				6D1E2F3A4B5C6D7E8F901A39 /* DrivingLogCard.swift */,
@@ -801,6 +806,7 @@
 				EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */,
 				EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */,
 				65230A2B11184721B142D169 /* ChargingCostEstimate.swift */,
+				06538167AC8F4F58B987BC2D /* LockEffect.swift */,
 				A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */,
 				A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */,
 				BD0F5EB6291E47A1A0035F25 /* LockFlickerFilter.swift */,
@@ -1279,6 +1285,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FCF8974FE0CB4C6B9535E903 /* LockEffectCard.swift in Sources */,
+				FD29F568C870486BA3902709 /* LockEffect.swift in Sources */,
 				F277492D37094984A494BD62 /* CloudPollPolicy.swift in Sources */,
 				BBE25F811D1A4541AF8BA8D5 /* ChargingCostEstimate.swift in Sources */,
 				93489DE06DB74A74AD59B406 /* ProximityScorecard.swift in Sources */,

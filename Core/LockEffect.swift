@@ -1,0 +1,82 @@
+// Kilit / kilit açma görsel efekti — saf zamanlama mantığı.
+// Efekt yalnız kilit değişikliği araç durumuyla DOĞRULANINCA oynar (ACK değil).
+// Bu bir temsildir: araçtaki gerçek dörtlü, ayna, korna ölçülmez.
+
+import Foundation
+
+public enum LockEffect {
+    public enum Kind: Equatable, Sendable {
+        case lock
+        case unlock
+    }
+
+    /// Bir an için çizim durumu.
+    public struct Frame: Equatable, Sendable {
+        /// Dörtlüler yanıyor mu?
+        public var hazards: Bool
+        /// 0 = aynalar açık, 1 = tam katlı.
+        public var mirrorFold: Double
+        /// Korna dalgasının ilerlemesi (0…1); nil = dalga yok.
+        public var hornWave: Double?
+        /// Son durum ikonu (kilit / açık kilit) görünsün mü?
+        public var showsFinalIcon: Bool
+    }
+
+    public static let note = "Temsilî gösterim · araçtaki dörtlü, ayna ve korna ölçülmez."
+    /// Doğrulanmış kilitlemede kornanın (ses/titreşim) tetiklendiği an.
+    public static let hornAt: Double = 0.05
+
+    /// `BleConnection.lastEvent` doğrulama metninden efekt türü.
+    /// Sözleşme BleConnection'dadır: "Kapılar kilitli; …araç durumuyla doğrulandı."
+    /// / "Kapı kilitleri açık; …araç durumuyla doğrulandı." Doğrulanmamış
+    /// (ACK, gönderildi, doğrulanamadı) metinler efekt üretmez.
+    public static func kind(forEvent event: String) -> Kind? {
+        guard event.contains("araç durumuyla doğrulandı") else { return nil }
+        if event.hasPrefix("Kapılar kilitli") { return .lock }
+        if event.hasPrefix("Kapı kilitleri açık") { return .unlock }
+        return nil
+    }
+
+    public static func duration(_ kind: Kind, reduceMotion: Bool = false) -> Double {
+        if reduceMotion { return 1.2 }
+        return kind == .lock ? 2.4 : 1.6
+    }
+
+    /// Kornanın (ses + titreşim) çalınıp çalınmayacağı: yalnız kilitlemede.
+    public static func honks(_ kind: Kind) -> Bool { kind == .lock }
+
+    /// Efekt oynamıyorken sabit çizim: kilitliyse aynalar katlı.
+    public static func resting(locked: Bool?) -> Frame {
+        Frame(hazards: false, mirrorFold: locked == true ? 1 : 0, hornWave: nil, showsFinalIcon: false)
+    }
+
+    /// `t` saniyedeki kare. Süre dolunca son (dinlenme) kare döner.
+    public static func frame(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Frame {
+        let end = duration(kind, reduceMotion: reduceMotion)
+        let finalFold: Double = kind == .lock ? 1 : 0
+        if t >= end || t < 0 {
+            return Frame(hazards: false, mirrorFold: finalFold, hornWave: nil, showsFinalIcon: t >= end)
+        }
+        if reduceMotion {
+            // Yanıp sönme ve hareket yok: dörtlü sabit yanar, ayna anında son konumda.
+            return Frame(hazards: t < 0.8, mirrorFold: finalFold, hornWave: nil, showsFinalIcon: true)
+        }
+        switch kind {
+        case .lock:
+            // İki yanıp sönme: 0–0.35 ve 0.7–1.05.
+            let hazards = (t < 0.35) || (t >= 0.7 && t < 1.05)
+            let fold = progress(t, from: 0.2, to: 0.9)
+            let wave: Double? = t < 0.6 ? t / 0.6 : nil
+            return Frame(hazards: hazards, mirrorFold: fold, hornWave: wave, showsFinalIcon: t >= 1.1)
+        case .unlock:
+            // Tek yanıp sönme, aynalar açılır, korna yok.
+            let hazards = t < 0.4
+            let fold = 1 - progress(t, from: 0.2, to: 0.9)
+            return Frame(hazards: hazards, mirrorFold: fold, hornWave: nil, showsFinalIcon: t >= 0.9)
+        }
+    }
+
+    private static func progress(_ t: Double, from a: Double, to b: Double) -> Double {
+        min(1, max(0, (t - a) / (b - a)))
+    }
+}
