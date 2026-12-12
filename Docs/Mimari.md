@@ -1412,3 +1412,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Batarya/12 V büyük halkaları üst karttaki değerlerin tekrarıydı → kartın
   altında küçük `MiniGauge` satırı. "Fotoğraf ekle" başlıkta 44 pt ikon.
   Cihazda ekran görüntüsüyle doğrulandı (kilit efekti videosu tam genişlikte).
+- **Efekt renkleri (2026-12-12, 847 test, kullanıcı tercihi):** kilitleme
+  KIRMIZI, açma YEŞİL (`LockEffect.tint`); ışıklar, kenar parıltısı, korna
+  halkası, son ikon ve Kilit efekti kartı durum metni. Videolar yeniden üretildi.
+  Uygulamanın diğer kilit rozetleri (ör. "KİLİTLİ" yeşil) değişmedi.

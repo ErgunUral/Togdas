@@ -50,6 +50,12 @@ final class LockEffectTests: XCTestCase {
         XCTAssertTrue(samples.allSatisfy { $0.hornWave == nil && $0.mirrorFold == 1 })
     }
 
+    func testLockIsRedUnlockIsGreen() {
+        let lock = LockEffect.tint(.lock), unlock = LockEffect.tint(.unlock)
+        XCTAssertGreaterThan(lock.red, lock.green)
+        XCTAssertGreaterThan(unlock.green, unlock.red)
+    }
+
     func testRestingAndEndStates() {
         XCTAssertEqual(LockEffect.resting(locked: true).mirrorFold, 1)
         XCTAssertEqual(LockEffect.resting(locked: false).mirrorFold, 0)

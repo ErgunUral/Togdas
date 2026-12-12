@@ -121,7 +121,6 @@ struct PhotoLockEffectOverlay: View {
     let fill: Bool
 
     @ObservedObject private var trigger = LockEffectTrigger.shared
-    private let amber = Color(red: 1.0, green: 0.62, blue: 0.1)
 
     var body: some View {
         if let request = trigger.request,
@@ -135,7 +134,7 @@ struct PhotoLockEffectOverlay: View {
                         if let markers {
                             markerLayer(markers, frame: frame, kind: request.kind, size: geo.size)
                         } else {
-                            genericLayer(frame: frame, size: geo.size)
+                            genericLayer(frame: frame, size: geo.size, color: request.kind.effectColor)
                         }
                         if let wave = frame.hornWave {
                             ForEach(0..<2, id: \.self) { i in
@@ -149,7 +148,7 @@ struct PhotoLockEffectOverlay: View {
                         if frame.showsFinalIcon {
                             Image(systemName: request.kind == .lock ? "lock.fill" : "lock.open.fill")
                                 .font(.system(size: 26, weight: .bold))
-                                .foregroundStyle(request.kind == .lock ? DSColor.positive : DSColor.negative)
+                                .foregroundStyle(request.kind.effectColor)
                                 .padding(14)
                                 .background(Circle().fill(.black.opacity(0.55)))
                                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -162,7 +161,7 @@ struct PhotoLockEffectOverlay: View {
         }
     }
 
-    private func genericLayer(frame: LockEffect.Frame, size: CGSize) -> some View {
+    private func genericLayer(frame: LockEffect.Frame, size: CGSize, color amber: Color) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: DSRadius.card, style: .continuous)
                 .stroke(amber.opacity(frame.hazards ? 0.95 : 0), lineWidth: 5)
@@ -179,7 +178,8 @@ struct PhotoLockEffectOverlay: View {
 
     private func markerLayer(_ markers: LockEffectMarkers, frame: LockEffect.Frame,
                              kind: LockEffect.Kind, size: CGSize) -> some View {
-        ZStack {
+        let amber = kind.effectColor
+        return ZStack {
             ForEach(Array(markers.lights.enumerated()), id: \.offset) { _, p in
                 if let v = LockEffectMarkers.viewPoint(p, imageSize: imageSize, viewSize: size, fill: fill) {
                     Circle()
@@ -471,7 +471,7 @@ struct LockEffectVideosSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: kind == .lock ? "lock.fill" : "lock.open.fill")
-                    .foregroundStyle(kind == .lock ? DSColor.positive : DSColor.negative)
+                    .foregroundStyle(kind.effectColor)
                 Text(title).font(.headline).foregroundStyle(.white)
             }
             if let url = LockEffectVideo.existing(kind: kind, vin: vin) {
@@ -513,5 +513,13 @@ private struct LoopingVideoPreview: View {
             player = nil
             looper = nil
         }
+    }
+}
+
+extension LockEffect.Kind {
+    /// Efekt rengi: kilitleme kırmızı, açma yeşil (Core/LockEffect.tint).
+    var effectColor: Color {
+        let t = LockEffect.tint(self)
+        return Color(red: t.red, green: t.green, blue: t.blue)
     }
 }

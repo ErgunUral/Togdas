@@ -161,10 +161,10 @@ struct LockEffectCard: View {
     }
 
     private var statusColor: Color {
-        if trigger.request != nil { return DSColor.warning }
+        if let request = trigger.request { return request.kind.effectColor }
         switch locked {
-        case true: return DSColor.positive
-        case false: return DSColor.negative
+        case true: return LockEffect.Kind.lock.effectColor
+        case false: return LockEffect.Kind.unlock.effectColor
         case nil: return DSColor.muted
         }
     }
@@ -180,7 +180,7 @@ private struct CarTopView: View {
     let frame: LockEffect.Frame
     let kind: LockEffect.Kind
 
-    private let amber = Color(red: 1.0, green: 0.62, blue: 0.1)
+    private var amber: Color { kind.effectColor }
 
     var body: some View {
         GeometryReader { geo in
@@ -239,7 +239,7 @@ private struct CarTopView: View {
                 if frame.showsFinalIcon {
                     Image(systemName: kind == .lock ? "lock.fill" : "lock.open.fill")
                         .font(.system(size: w * 0.28, weight: .bold))
-                        .foregroundStyle(kind == .lock ? DSColor.positive : DSColor.negative)
+                        .foregroundStyle(kind.effectColor)
                         .position(x: cx, y: cy + h * 0.06)
                         .transition(.opacity)
                 }

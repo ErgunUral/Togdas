@@ -42,6 +42,21 @@ public enum LockEffect {
         return kind == .lock ? 2.4 : 1.6
     }
 
+    /// Efekt rengi (kullanıcı tercihi 2026-12-12): kilitleme KIRMIZI,
+    /// açma YEŞİL. Işıklar, kenar parıltısı ve son ikon bu renkle çizilir.
+    public struct Tint: Equatable, Sendable {
+        public let red: Double
+        public let green: Double
+        public let blue: Double
+    }
+
+    public static func tint(_ kind: Kind) -> Tint {
+        switch kind {
+        case .lock: return Tint(red: 1.0, green: 0.23, blue: 0.19)
+        case .unlock: return Tint(red: 0.19, green: 0.82, blue: 0.35)
+        }
+    }
+
     /// Kornanın (ses + titreşim) çalınıp çalınmayacağı: yalnız kilitlemede.
     public static func honks(_ kind: Kind) -> Bool { kind == .lock }
 
