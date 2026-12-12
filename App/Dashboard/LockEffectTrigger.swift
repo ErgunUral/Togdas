@@ -16,6 +16,8 @@ final class LockEffectTrigger: ObservableObject {
         let kind: LockEffect.Kind
         let preview: Bool
         let startedAt: Date
+        /// Değişikliğin gerçekleştiği an (bekletilip sonra oynatıldıysa daha eski).
+        let occurredAt: Date
         let reduceMotion: Bool
 
         func frame(at date: Date) -> LockEffect.Frame {
@@ -29,12 +31,61 @@ final class LockEffectTrigger: ObservableObject {
     /// Video eklenince/kaldırılınca kart ve katman yeniden okur.
     @Published var videosRevision = 0
     private var counter = 0
+    /// Efekti gösterebilen görünür kart sayısı (Araç sekmesi).
+    private var viewers = 0
+    /// Görülemeyen anda olan son değişiklik.
+    private var pending: (kind: LockEffect.Kind, at: Date)?
+    private var decider = LockEffectDecider()
 
+    private init() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                                               object: nil, queue: .main) { _ in
+            Task { @MainActor in LockEffectTrigger.shared.playPendingIfVisible() }
+        }
+    }
+
+    /// İmzalı telemetrideki kilit durumu. Gerçek değişiklikte efekt oynar
+    /// (ya da görülemiyorsa bekletilir).
+    func observe(locked: Bool?, at date: Date) {
+        guard let kind = decider.observe(locked: locked, at: date) else { return }
+        if canShowNow {
+            play(kind, preview: false, occurredAt: date)
+        } else {
+            pending = (kind, date)
+        }
+    }
+
+    /// Önizleme: araca komut göndermez.
     func fire(_ kind: LockEffect.Kind, preview: Bool) {
+        play(kind, preview: preview, occurredAt: Date())
+    }
+
+    func viewerAppeared() {
+        viewers += 1
+        playPendingIfVisible()
+    }
+
+    func viewerDisappeared() {
+        viewers = max(0, viewers - 1)
+    }
+
+    private var canShowNow: Bool {
+        viewers > 0 && UIApplication.shared.applicationState == .active
+    }
+
+    private func playPendingIfVisible() {
+        guard canShowNow, let pending else { return }
+        self.pending = nil
+        guard LockEffectPending.playable(occurredAt: pending.at, now: Date()) else { return }
+        play(pending.kind, preview: false, occurredAt: pending.at)
+    }
+
+    private func play(_ kind: LockEffect.Kind, preview: Bool, occurredAt: Date) {
         counter += 1
         let id = counter
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        request = Request(id: id, kind: kind, preview: preview, startedAt: Date(), reduceMotion: reduceMotion)
+        request = Request(id: id, kind: kind, preview: preview, startedAt: Date(),
+                          occurredAt: occurredAt, reduceMotion: reduceMotion)
         if LockEffect.honks(kind) {
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: UInt64(LockEffect.hornAt * 1_000_000_000))
@@ -46,13 +97,18 @@ final class LockEffectTrigger: ObservableObject {
         } else {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
-        let duration = LockEffect.duration(kind, reduceMotion: reduceMotion)
+        // Video varsa en az video süresi kadar "oynuyor" kalır (durum satırı).
+        var duration = LockEffect.duration(kind, reduceMotion: reduceMotion)
+        if LockEffectVideo.existing(kind: kind, vin: currentVIN) != nil { duration = max(duration, 3.6) }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64((duration + 0.3) * 1_000_000_000))
             guard self.request?.id == id else { return }
             self.request = nil
         }
     }
+
+    /// Video süresi için hangi aracın videosuna bakılacağı (kart ayarlar).
+    var currentVIN = ""
 }
 
 /// Araç fotoğrafı / sistem görseli üzerine binen efekt katmanı. İşaret yoksa

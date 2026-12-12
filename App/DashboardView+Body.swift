@@ -831,11 +831,11 @@ extension DashboardView {
             processProximityRSSI(value)
             processDeferredLockTicket(value)
         }
-        .onReceive(ble.$lastEvent) { event in
-            // Kilit efekti: yalnız araç durumuyla doğrulanan değişiklik.
-            if let kind = LockEffect.kind(forEvent: event) {
-                LockEffectTrigger.shared.fire(kind, preview: false)
-            }
+        .onReceive(ble.$telemetry) { telemetry in
+            // Kilit efekti: imzalı araç durumundaki gerçek değişiklik (kaynak
+            // fark etmez: pano, yakınlık, saat, kart anahtar, aracın kendisi).
+            guard let telemetry else { return }
+            LockEffectTrigger.shared.observe(locked: telemetry.isLocked, at: telemetry.receivedAt)
         }
         .onReceive(ble.$lastEvent) { event in
             guard proximity.enabled,

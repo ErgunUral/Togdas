@@ -59,3 +59,43 @@ final class LockEffectTests: XCTestCase {
         XCTAssertNil(end.hornWave)
     }
 }
+
+final class LockEffectDeciderTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_000_000)
+
+    func testFirstReadingAndUnchangedStateDoNotPlay() {
+        var d = LockEffectDecider()
+        XCTAssertNil(d.observe(locked: true, at: t0), "ilk okuma değişiklik değildir")
+        XCTAssertNil(d.observe(locked: true, at: t0 + 30), "zaten kilitli: efekt yok")
+        XCTAssertNil(d.observe(locked: nil, at: t0 + 40), "bilinmeyen durum yok sayılır")
+        XCTAssertEqual(d.lastLocked, true)
+    }
+
+    func testRealTransitionsPlayMatchingEffect() {
+        var d = LockEffectDecider()
+        _ = d.observe(locked: true, at: t0)
+        XCTAssertEqual(d.observe(locked: false, at: t0 + 20), .unlock)
+        XCTAssertEqual(d.observe(locked: true, at: t0 + 50), .lock)
+    }
+
+    func testChangeAfterLongGapIsNotPresentedAsNow() {
+        var d = LockEffectDecider()
+        _ = d.observe(locked: false, at: t0)
+        XCTAssertNil(d.observe(locked: true, at: t0 + 3_600), "saatler sonra ilk okuma: sessiz güncelle")
+        XCTAssertEqual(d.observe(locked: false, at: t0 + 3_630), .unlock)
+    }
+
+    func testOutOfOrderReadingIgnored() {
+        var d = LockEffectDecider()
+        _ = d.observe(locked: true, at: t0 + 100)
+        XCTAssertNil(d.observe(locked: false, at: t0))
+    }
+
+    func testPendingWindowAndAgeText() {
+        XCTAssertTrue(LockEffectPending.playable(occurredAt: t0, now: t0 + 90))
+        XCTAssertFalse(LockEffectPending.playable(occurredAt: t0, now: t0 + 200))
+        XCTAssertNil(LockEffectPending.ageText(occurredAt: t0, now: t0 + 3))
+        XCTAssertEqual(LockEffectPending.ageText(occurredAt: t0, now: t0 + 25), "25 sn önce")
+        XCTAssertEqual(LockEffectPending.ageText(occurredAt: t0, now: t0 + 95), "1 dk önce")
+    }
+}

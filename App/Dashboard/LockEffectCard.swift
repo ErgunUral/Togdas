@@ -101,6 +101,11 @@ struct LockEffectCard: View {
         .padding(20)
         .dsCard()
         .accessibilityElement(children: .contain)
+        .onAppear {
+            trigger.currentVIN = vin
+            trigger.viewerAppeared()
+        }
+        .onDisappear { trigger.viewerDisappeared() }
         .photosPicker(isPresented: $pickVideo, selection: $videoItem, matching: .videos)
         .onChange(of: videoItem) { item in
             guard let item else { return }
@@ -131,7 +136,11 @@ struct LockEffectCard: View {
     private var statusText: String {
         if let request = trigger.request {
             if request.preview { return request.kind == .lock ? "Önizleme · kilitleme" : "Önizleme · açma" }
-            return request.kind == .lock ? "Kilitlendi · doğrulandı" : "Kilit açıldı · doğrulandı"
+            let base = request.kind == .lock ? "Kilitlendi · araç bildirdi" : "Kilit açıldı · araç bildirdi"
+            if let age = LockEffectPending.ageText(occurredAt: request.occurredAt, now: request.startedAt) {
+                return base + " · " + age
+            }
+            return base
         }
         switch locked {
         case true: return "Kilitli"

@@ -80,3 +80,50 @@ public enum LockEffect {
         min(1, max(0, (t - a) / (b - a)))
     }
 }
+
+/// Efekti aracın imzalı kilit durumundaki GERÇEK değişikliğe bağlar; komutun
+/// kaynağı (pano, yakınlık, saat, kart anahtar, aracın kendi kilitlemesi)
+/// fark etmez. "Zaten kilitliydi" gibi değişmeyen durum efekt üretmez.
+public struct LockEffectDecider: Sendable {
+    /// Önceki okuma bundan eskiyse (ör. uzun kopukluk sonrası ilk okuma)
+    /// değişiklik "şimdi oldu" sayılmaz; sessizce güncellenir.
+    public static let continuityWindow: TimeInterval = 120
+
+    public private(set) var lastLocked: Bool?
+    public private(set) var lastSeenAt: Date?
+
+    public init() {}
+
+    public mutating func observe(locked: Bool?, at date: Date) -> LockEffect.Kind? {
+        guard let locked else { return nil }
+        // Daha eski bir okuma (sıra dışı) durumu geri almaz.
+        if let seen = lastSeenAt, date < seen { return nil }
+        defer {
+            lastLocked = locked
+            lastSeenAt = date
+        }
+        guard let previous = lastLocked, let seen = lastSeenAt,
+              previous != locked,
+              date >= seen, date.timeIntervalSince(seen) <= Self.continuityWindow
+        else { return nil }
+        return locked ? .lock : .unlock
+    }
+}
+
+/// Görülemeyen anda (uygulama arka planda / başka sekme) olan değişiklik
+/// bekletilir; bu süre içinde ekrana dönülürse bir kez oynar.
+public enum LockEffectPending {
+    public static let maxAge: TimeInterval = 120
+
+    public static func playable(occurredAt: Date, now: Date) -> Bool {
+        let age = now.timeIntervalSince(occurredAt)
+        return age >= 0 && age <= maxAge
+    }
+
+    /// Durum satırına eklenen gecikme notu ("· 1 dk önce"); taze ise nil.
+    public static func ageText(occurredAt: Date, now: Date) -> String? {
+        let age = now.timeIntervalSince(occurredAt)
+        guard age >= 10 else { return nil }
+        return age < 60 ? "\(Int(age)) sn önce" : "\(Int(age / 60)) dk önce"
+    }
+}

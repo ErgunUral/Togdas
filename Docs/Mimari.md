@@ -1399,3 +1399,12 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   iki videoyu sessiz döngüde gösterir; içe aktarmadan hemen sonra açılır
   (yanlış seçim görülsün). "Yer değiştir" (`LockEffectVideo.swap`) ve aynı
   video uyarısı (`identical`). Giriş: kartta "Video efekti açık · videoları gör".
+- **Kilit efekti tetiği yeniden (2026-12-12, 846 test):** Analiz: (1) hızlı
+  doğrulama metni yön içermediğinden en sık yolda efekt oynamıyordu; (2) kart
+  anahtar/aracın kendi kilitlemesi efekt üretmiyordu; (3) gecikmeli yolda
+  "zaten kilitliydi" durumunda efekt oynuyordu; (4) arka planda/başka sekmede
+  efekt kayboluyordu. Artık `LockEffectDecider` imzalı telemetrideki GERÇEK
+  kilit geçişini izler (ilk okuma, aynı durum, 120 sn'den eski önceki okuma ve
+  sıra dışı okuma efekt üretmez). Görülemeyen anda olan geçiş
+  `LockEffectPending` ile 120 sn bekletilir; Araç sekmesi görünür ve uygulama
+  aktif olunca bir kez oynar ("· 25 sn önce"). Titreşim/korna yalnız oynarken.
