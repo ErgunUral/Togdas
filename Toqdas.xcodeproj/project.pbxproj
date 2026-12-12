@@ -289,6 +289,7 @@
 		FCF8974FE0CB4C6B9535E903 /* LockEffectCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */; };
 		79A0D3F1AFDE48F3AE1A504B /* LockEffectMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9678CF4A0F04F28B0D21CAD /* LockEffectMarkers.swift */; };
 		0B96EA8862534658A392F267 /* LockEffectTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734452F046DD48D9808CFBC4 /* LockEffectTrigger.swift */; };
+		7EE81DFFA1D7420C9CAA77FD /* LockEffectVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -592,6 +593,7 @@
 		ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectCard.swift; path = App/Dashboard/LockEffectCard.swift; sourceTree = "<group>"; };
 		F9678CF4A0F04F28B0D21CAD /* LockEffectMarkers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectMarkers.swift; path = Core/LockEffectMarkers.swift; sourceTree = "<group>"; };
 		734452F046DD48D9808CFBC4 /* LockEffectTrigger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectTrigger.swift; path = App/Dashboard/LockEffectTrigger.swift; sourceTree = "<group>"; };
+		4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectVideo.swift; path = Core/LockEffectVideo.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -812,6 +814,7 @@
 				EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */,
 				65230A2B11184721B142D169 /* ChargingCostEstimate.swift */,
 				06538167AC8F4F58B987BC2D /* LockEffect.swift */,
+				4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */,
 				F9678CF4A0F04F28B0D21CAD /* LockEffectMarkers.swift */,
 				A344F07ECDB84F928C283E13 /* ProximityScorecard.swift */,
 				A61B6BA91F3B47C8A2470ABF /* ConnectionCostLedger.swift */,
@@ -1291,6 +1294,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7EE81DFFA1D7420C9CAA77FD /* LockEffectVideo.swift in Sources */,
 				0B96EA8862534658A392F267 /* LockEffectTrigger.swift in Sources */,
 				79A0D3F1AFDE48F3AE1A504B /* LockEffectMarkers.swift in Sources */,
 				FCF8974FE0CB4C6B9535E903 /* LockEffectCard.swift in Sources */,

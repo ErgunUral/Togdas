@@ -1,6 +1,9 @@
 // Kilit efektinin tek tetikleyicisi: çizim kartı ve araç fotoğrafı aynı
 // oynatmayı izler; titreşim/korna yalnız burada bir kez çalar.
 
+import AVFoundation
+import CoreTransferable
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -23,6 +26,8 @@ final class LockEffectTrigger: ObservableObject {
     @Published private(set) var request: Request?
     /// İşaretler kaydedilince fotoğraf katmanı yeniden okur.
     @Published var markersRevision = 0
+    /// Video eklenince/kaldırılınca kart ve katman yeniden okur.
+    @Published var videosRevision = 0
     private var counter = 0
 
     func fire(_ kind: LockEffect.Kind, preview: Bool) {
@@ -63,7 +68,8 @@ struct PhotoLockEffectOverlay: View {
     private let amber = Color(red: 1.0, green: 0.62, blue: 0.1)
 
     var body: some View {
-        if let request = trigger.request {
+        if let request = trigger.request,
+           LockEffectVideo.existing(kind: request.kind, vin: vin) == nil {
             let markers = LockEffectMarkerStore.valid(vin: vin, source: source, imageSize: imageSize)
             let _ = trigger.markersRevision
             TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
@@ -241,6 +247,101 @@ struct LockEffectMarkingSheet: View {
                     .overlay(Circle().stroke(.white, lineWidth: 2))
                     .position(v)
             }
+        }
+    }
+}
+
+/// Kullanıcının içe aktardığı kilitleme/açma videosunu doğrulanan kilit
+/// değişikliğinde bir kez, sessiz oynatır; bitince fotoğrafa döner.
+struct LockEffectVideoOverlay: View {
+    let vin: String
+    let fill: Bool
+
+    @ObservedObject private var trigger = LockEffectTrigger.shared
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        ZStack {
+            if let player {
+                PlayerLayerView(player: player, fill: fill)
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: trigger.request?.id) { _ in start() }
+        .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
+            guard let item = note.object as? AVPlayerItem, item === player?.currentItem else { return }
+            withAnimation(.easeOut(duration: 0.4)) { player = nil }
+        }
+    }
+
+    private func start() {
+        guard let request = trigger.request,
+              let url = LockEffectVideo.existing(kind: request.kind, vin: vin) else { return }
+        let p = AVPlayer(url: url)
+        p.isMuted = true
+        p.preventsDisplaySleepDuringVideoPlayback = false
+        withAnimation(.easeIn(duration: 0.2)) { player = p }
+        p.play()
+    }
+}
+
+private struct PlayerLayerView: UIViewRepresentable {
+    let player: AVPlayer
+    let fill: Bool
+
+    final class LayerView: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+
+    func makeUIView(context: Context) -> LayerView {
+        let v = LayerView()
+        v.backgroundColor = .clear
+        v.playerLayer.player = player
+        v.playerLayer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
+        return v
+    }
+
+    func updateUIView(_ uiView: LayerView, context: Context) {
+        uiView.playerLayer.player = player
+    }
+}
+
+/// Fotoğraflar'dan seçilen videoyu geçici dosyaya kopyalar.
+struct LockEffectVideoFile: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { file in
+            SentTransferredFile(file.url)
+        } importing: { received in
+            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return Self(url: copy)
+        }
+    }
+
+    /// Doğrular ve kalıcı yere kurar; kullanıcıya gösterilecek sonucu döner.
+    @MainActor
+    static func importVideo(_ item: PhotosPickerItem, kind: LockEffect.Kind, vin: String) async -> String {
+        do {
+            guard let file = try await item.loadTransferable(type: LockEffectVideoFile.self) else {
+                return "Video alınamadı."
+            }
+            defer { try? FileManager.default.removeItem(at: file.url) }
+            let asset = AVURLAsset(url: file.url)
+            let duration = try? await asset.load(.duration).seconds
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: file.url.path)[.size] as? NSNumber)?.int64Value
+            if let reason = LockEffectVideo.rejection(duration: duration, bytes: bytes) { return reason }
+            try LockEffectVideo.install(from: file.url, kind: kind, vin: vin)
+            LockEffectTrigger.shared.videosRevision += 1
+            return kind == .lock ? "Kilitleme videosu kaydedildi." : "Açma videosu kaydedildi."
+        } catch {
+            return "Video kaydedilemedi: \(error.localizedDescription)"
         }
     }
 }

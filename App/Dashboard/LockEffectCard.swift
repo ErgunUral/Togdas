@@ -2,6 +2,7 @@
 // Yalnız araç durumuyla doğrulanan kilit değişikliğinde oynar (ACK'de değil).
 // Temsilîdir: araçtaki dörtlü/ayna/korna ölçülmez. Zamanlama Core/LockEffect.
 
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -15,6 +16,16 @@ struct LockEffectCard: View {
     @AppStorage(StorageKeys.lockEffectHornSound) private var hornSound = false
     @ObservedObject private var trigger = LockEffectTrigger.shared
     @State private var showMarking = false
+    @State private var pickVideo = false
+    @State private var videoKind: LockEffect.Kind = .lock
+    @State private var videoItem: PhotosPickerItem?
+    @State private var videoNote: String?
+
+    private var hasVideos: Bool {
+        _ = trigger.videosRevision
+        return LockEffectVideo.existing(kind: .lock, vin: vin) != nil
+            || LockEffectVideo.existing(kind: .unlock, vin: vin) != nil
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
@@ -51,13 +62,30 @@ struct LockEffectCard: View {
                         Divider()
                         Button("Fotoğrafta far ve aynaları işaretle") { showMarking = true }
                     }
+                    Divider()
+                    Button("Kilitleme videosu seç…") { videoKind = .lock; pickVideo = true }
+                    Button("Açma videosu seç…") { videoKind = .unlock; pickVideo = true }
+                    if hasVideos {
+                        Button("Videoları kaldır", role: .destructive) {
+                            LockEffectVideo.remove(vin: vin)
+                            trigger.videosRevision += 1
+                            videoNote = "Videolar kaldırıldı; fotoğraf efekti kullanılır."
+                        }
+                    }
                 } label: {
-                    Label("Önizle", systemImage: "play.circle")
+                    Label("Önizle · ayarla", systemImage: "play.circle")
                         .font(ToggTheme.text(.caption, weight: .semibold))
                         .foregroundStyle(DSColor.info)
                         .frame(minHeight: 44)
                 }
                 .accessibilityHint("Araca komut göndermez; yalnız efekti gösterir")
+                if let videoNote {
+                    Text(videoNote)
+                        .font(.caption2).foregroundStyle(DSColor.info)
+                } else if hasVideos {
+                    Text("Video efekti açık · fotoğrafta oynar")
+                        .font(.caption2).foregroundStyle(DSColor.info)
+                }
                 Text(LockEffect.note)
                     .font(.caption2).foregroundStyle(DSColor.muted)
             }
@@ -65,6 +93,16 @@ struct LockEffectCard: View {
         .padding(20)
         .dsCard()
         .accessibilityElement(children: .contain)
+        .photosPicker(isPresented: $pickVideo, selection: $videoItem, matching: .videos)
+        .onChange(of: videoItem) { item in
+            guard let item else { return }
+            let kind = videoKind
+            videoNote = "Video yükleniyor…"
+            Task { @MainActor in
+                videoNote = await LockEffectVideoFile.importVideo(item, kind: kind, vin: vin)
+                videoItem = nil
+            }
+        }
         .sheet(isPresented: $showMarking) {
             if let markable {
                 LockEffectMarkingSheet(image: markable.image, vin: vin, source: markable.source)

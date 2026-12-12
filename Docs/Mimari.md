@@ -1388,3 +1388,10 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   `PhotoLockEffectOverlay` araç görünümü kartında: işaret yoksa kenar/köşe
   parıltısı, varsa farlarda parıltı + aynalarda katlanma oku.
   `LockEffectMarkingSheet` Kilit efekti → Önizle menüsünden açılır.
+- **Video kilit efekti (2026-12-12, 840 test):** `Core/LockEffectVideo`
+  (≤15 sn, ≤150 MB; Application Support/LockEffectVideos, VIN+tür başına).
+  Kullanıcı kendi ürettiği (ör. yapay zekâyla canlandırılmış fotoğraf)
+  kilitleme/açma videosunu Kilit efekti → "Önizle · ayarla" menüsünden
+  içe aktarır; doğrulanan değişiklikte `LockEffectVideoOverlay` araç
+  görünümünde bir kez sessiz oynar, video varsa parıltı katmanı çizilmez.
+  Uygulama hiçbir yapay zekâ servisine bağlanmaz; video cihazdan çıkmaz.
