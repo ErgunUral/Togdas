@@ -104,6 +104,17 @@ struct LockEffectCard: View {
         .onAppear {
             trigger.currentVIN = vin
             trigger.viewerAppeared()
+            #if DEBUG
+            // Geliştirme: `-lockEffectDemo lock|unlock` ile açılışta önizleme
+            // (araca komut gitmez). Cihazda ekran kontrolü için.
+            if let demo = UserDefaults.standard.string(forKey: "lockEffectDemo") {
+                let kind: LockEffect.Kind = demo == "unlock" ? .unlock : .lock
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    trigger.fire(kind, preview: true)
+                }
+            }
+            #endif
         }
         .onDisappear { trigger.viewerDisappeared() }
         .photosPicker(isPresented: $pickVideo, selection: $videoItem, matching: .videos)
