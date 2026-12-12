@@ -8,12 +8,12 @@
 
 | Yüzey | Senaryo | Plan | Kod | Son çalıştırma | Durum |
 |---|---|---|---|---|---|
-| EPDK API sözleşmesi | E1: GET + `{}` gövdesi → 200; `statusCode`/`numRows` mevcut | ✔ | ✔ | 2026-12-05 | **testli** |
-| EPDK API sözleşmesi | E2: istasyon şeması (ad/adres/koordinat/soket) + E2b şema snapshot | ✔ | ✔ | 2026-12-05 | **testli** — snapshot üretildi; E2 hâlâ regex, kesin alan adlarına geçiş bekliyor |
-| EPDK API sözleşmesi | E3: `numRows > 0` (0 = katalog bozulması) | ✔ | ✔ | 2026-12-05 | **testli** |
-| EPDK API sözleşmesi | E4: koordinatlar Türkiye sınırlarında | ✔ | ✔ | 2026-12-05 | **testli** |
-| EPDK API sözleşmesi | E5: yanıt gövdesi < 32 MB | ✔ | ✔ | 2026-12-05 | **testli** |
-| EPDK API sözleşmesi | E6: gövdesiz GET → 400 (UI yok paritesi) | ✔ | ✔ | 2026-12-05 | **testli** |
+| EPDK API sözleşmesi | E1: GET + `{}` gövdesi → 200; `statusCode`/`numRows` mevcut | ✔ | ✔ | 2026-12-13 | **testli** |
+| EPDK API sözleşmesi | E2: istasyon şeması (ad/adres/koordinat/soket) + E2b şema snapshot | ✔ | ✔ | 2026-12-13 | **testli** — snapshot üretildi; E2 hâlâ regex, kesin alan adlarına geçiş bekliyor |
+| EPDK API sözleşmesi | E3: `numRows > 0` (0 = katalog bozulması) | ✔ | ✔ | 2026-12-13 | **testli** |
+| EPDK API sözleşmesi | E4: koordinatlar Türkiye sınırlarında | ✔ | ✔ | 2026-12-13 | **testli** |
+| EPDK API sözleşmesi | E5: yanıt gövdesi < 32 MB | ✔ | ✔ | 2026-12-13 | **testli** |
+| EPDK API sözleşmesi | E6: gövdesiz GET → 400 (UI yok paritesi) | ✔ | ✔ | 2026-12-13 | **testli** |
 | EPDK API sözleşmesi | E7: 429 + `Retry-After` gözlemcisi | ✔ | ✖ | — | **planlı** — bilinçli kodlanmadı (aktif tetikleme yasak) |
 | Togg KeySharing | K1: geçersiz `seId` → 4xx, 5xx yok | ✔ | ✔ | 2026-12-05 | **testli** |
 | Togg KeySharing | K2: mükerrer `seId` → 4xx | ✔ | ✔ | 2026-12-05 | **testli** |
