@@ -1395,3 +1395,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   içe aktarır; doğrulanan değişiklikte `LockEffectVideoOverlay` araç
   görünümünde bir kez sessiz oynar, video varsa parıltı katmanı çizilmez.
   Uygulama hiçbir yapay zekâ servisine bağlanmaz; video cihazdan çıkmaz.
+- **Efekt videoları ekranı (2026-12-12, 841 test):** `LockEffectVideosSheet`
+  iki videoyu sessiz döngüde gösterir; içe aktarmadan hemen sonra açılır
+  (yanlış seçim görülsün). "Yer değiştir" (`LockEffectVideo.swap`) ve aynı
+  video uyarısı (`identical`). Giriş: kartta "Video efekti açık · videoları gör".

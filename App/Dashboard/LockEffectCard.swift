@@ -20,6 +20,8 @@ struct LockEffectCard: View {
     @State private var videoKind: LockEffect.Kind = .lock
     @State private var videoItem: PhotosPickerItem?
     @State private var videoNote: String?
+    @State private var showVideos = false
+    @State private var importedKind: LockEffect.Kind?
 
     private var hasVideos: Bool {
         _ = trigger.videosRevision
@@ -66,11 +68,7 @@ struct LockEffectCard: View {
                     Button("Kilitleme videosu seç…") { videoKind = .lock; pickVideo = true }
                     Button("Açma videosu seç…") { videoKind = .unlock; pickVideo = true }
                     if hasVideos {
-                        Button("Videoları kaldır", role: .destructive) {
-                            LockEffectVideo.remove(vin: vin)
-                            trigger.videosRevision += 1
-                            videoNote = "Videolar kaldırıldı; fotoğraf efekti kullanılır."
-                        }
+                        Button("Videoları görüntüle") { importedKind = nil; showVideos = true }
                     }
                 } label: {
                     Label("Önizle · ayarla", systemImage: "play.circle")
@@ -82,9 +80,19 @@ struct LockEffectCard: View {
                 if let videoNote {
                     Text(videoNote)
                         .font(.caption2).foregroundStyle(DSColor.info)
-                } else if hasVideos {
-                    Text("Video efekti açık · fotoğrafta oynar")
-                        .font(.caption2).foregroundStyle(DSColor.info)
+                }
+                if hasVideos {
+                    Button {
+                        importedKind = nil
+                        showVideos = true
+                    } label: {
+                        Label(LockEffectVideo.identical(vin: vin) ? "İki video aynı · kontrol et" : "Video efekti açık · videoları gör",
+                              systemImage: LockEffectVideo.identical(vin: vin) ? "exclamationmark.triangle.fill" : "film")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(LockEffectVideo.identical(vin: vin) ? DSColor.warning : DSColor.info)
+                            .frame(minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
                 }
                 Text(LockEffect.note)
                     .font(.caption2).foregroundStyle(DSColor.muted)
@@ -99,9 +107,19 @@ struct LockEffectCard: View {
             let kind = videoKind
             videoNote = "Video yükleniyor…"
             Task { @MainActor in
-                videoNote = await LockEffectVideoFile.importVideo(item, kind: kind, vin: vin)
+                let result = await LockEffectVideoFile.importVideo(item, kind: kind, vin: vin)
                 videoItem = nil
+                if LockEffectVideo.existing(kind: kind, vin: vin) != nil, result.hasSuffix("kaydedildi.") {
+                    videoNote = nil
+                    importedKind = kind
+                    showVideos = true
+                } else {
+                    videoNote = result
+                }
             }
+        }
+        .sheet(isPresented: $showVideos) {
+            LockEffectVideosSheet(vin: vin, justImported: importedKind)
         }
         .sheet(isPresented: $showMarking) {
             if let markable {

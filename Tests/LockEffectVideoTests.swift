@@ -29,4 +29,25 @@ final class LockEffectVideoTests: XCTestCase {
         LockEffectVideo.remove(vin: "V", in: dir)
         XCTAssertNil(LockEffectVideo.existing(kind: .lock, vin: "V", in: dir))
     }
+
+    func testSwapAndIdentical() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let a = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+        let b = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+        try Data([1]).write(to: a); try Data([2]).write(to: b)
+        try LockEffectVideo.install(from: a, kind: .lock, vin: "V", in: dir)
+        try LockEffectVideo.install(from: b, kind: .unlock, vin: "V", in: dir)
+        XCTAssertFalse(LockEffectVideo.identical(vin: "V", in: dir))
+        try LockEffectVideo.swap(vin: "V", in: dir)
+        XCTAssertEqual(try Data(contentsOf: LockEffectVideo.url(kind: .lock, vin: "V", in: dir)), Data([2]))
+        XCTAssertEqual(try Data(contentsOf: LockEffectVideo.url(kind: .unlock, vin: "V", in: dir)), Data([1]))
+        try LockEffectVideo.install(from: b, kind: .unlock, vin: "V", in: dir)
+        XCTAssertTrue(LockEffectVideo.identical(vin: "V", in: dir))
+        // Tek video varken yer değiştirme diğer tarafa taşır
+        LockEffectVideo.remove(vin: "V", in: dir)
+        try LockEffectVideo.install(from: a, kind: .lock, vin: "V", in: dir)
+        try LockEffectVideo.swap(vin: "V", in: dir)
+        XCTAssertNil(LockEffectVideo.existing(kind: .lock, vin: "V", in: dir))
+        XCTAssertNotNil(LockEffectVideo.existing(kind: .unlock, vin: "V", in: dir))
+    }
 }

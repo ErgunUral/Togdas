@@ -345,3 +345,117 @@ struct LockEffectVideoFile: Transferable {
         }
     }
 }
+
+/// Kaydedilen kilitleme/açma videolarını izleme, yer değiştirme ve kaldırma.
+/// İçe aktarmadan hemen sonra açılır: kullanıcı doğru videoyu seçtiğini görür.
+struct LockEffectVideosSheet: View {
+    let vin: String
+    /// Az önce kaydedilen tür (varsa üstte doğrulama notu gösterilir).
+    var justImported: LockEffect.Kind? = nil
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var trigger = LockEffectTrigger.shared
+    @State private var errorText: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    let _ = trigger.videosRevision
+                    if let justImported {
+                        Text("\(justImported == .lock ? "Kilitleme" : "Açma") videosu kaydedildi. Aşağıda izleyip doğru yere konduğunu kontrol et; yanlışsa \"Yer değiştir\"e dokun.")
+                            .font(.footnote).foregroundStyle(DSColor.info)
+                    }
+                    if LockEffectVideo.identical(vin: vin) {
+                        Label("İki video aynı. Kilitleme ve açma için farklı videolar seç.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(DSColor.warning)
+                    }
+                    videoSection(.lock, title: "Kilitleme videosu", hint: "Kilit doğrulanınca oynar · sonunda kilitli görünmeli")
+                    videoSection(.unlock, title: "Açma videosu", hint: "Kilit açılışı doğrulanınca oynar · sonunda açık görünmeli")
+                    if let errorText {
+                        Text(errorText).font(.footnote).foregroundStyle(DSColor.negative)
+                    }
+                    HStack {
+                        Button {
+                            do {
+                                try LockEffectVideo.swap(vin: vin)
+                                trigger.videosRevision += 1
+                            } catch {
+                                errorText = "Yer değiştirilemedi: \(error.localizedDescription)"
+                            }
+                        } label: {
+                            Label("Yer değiştir", systemImage: "arrow.left.arrow.right")
+                                .frame(minHeight: 44)
+                        }
+                        Spacer()
+                        Button(role: .destructive) {
+                            LockEffectVideo.remove(vin: vin)
+                            trigger.videosRevision += 1
+                            dismiss()
+                        } label: {
+                            Label("Videoları kaldır", systemImage: "trash").frame(minHeight: 44)
+                        }
+                    }
+                    Text("Videolar yalnız bu telefonda saklanır.")
+                        .font(.caption2).foregroundStyle(DSColor.muted)
+                }
+                .padding()
+            }
+            .background(DSColor.background.ignoresSafeArea())
+            .navigationTitle("Efekt videoları")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Tamam") { dismiss() } }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func videoSection(_ kind: LockEffect.Kind, title: String, hint: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: kind == .lock ? "lock.fill" : "lock.open.fill")
+                    .foregroundStyle(kind == .lock ? DSColor.positive : DSColor.negative)
+                Text(title).font(.headline).foregroundStyle(.white)
+            }
+            if let url = LockEffectVideo.existing(kind: kind, vin: vin) {
+                LoopingVideoPreview(url: url)
+                    .id("\(url.path)-\(trigger.videosRevision)")
+                    .aspectRatio(16 / 9.5, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Text(hint).font(.caption2).foregroundStyle(DSColor.muted)
+            } else {
+                Text("Video yok — bu durumda fotoğraf parıltı efekti oynar.")
+                    .font(.footnote).foregroundStyle(DSColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 80)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
+            }
+        }
+    }
+}
+
+/// Sessiz, döngüde oynayan önizleme (kontrol çubuğu yok).
+private struct LoopingVideoPreview: View {
+    let url: URL
+    @State private var player: AVQueuePlayer?
+    @State private var looper: AVPlayerLooper?
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let player { PlayerLayerView(player: player, fill: false) }
+        }
+        .onAppear {
+            let p = AVQueuePlayer()
+            p.isMuted = true
+            looper = AVPlayerLooper(player: p, templateItem: AVPlayerItem(url: url))
+            player = p
+            p.play()
+        }
+        .onDisappear {
+            player?.pause()
+            player = nil
+            looper = nil
+        }
+    }
+}

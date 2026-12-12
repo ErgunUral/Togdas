@@ -49,6 +49,26 @@ public enum LockEffectVideo {
         return target
     }
 
+    /// Kilitleme ve açma videolarının yerini değiştirir (yanlış seçim düzeltme).
+    public static func swap(vin: String, in directory: URL = directory(), fileManager: FileManager = .default) throws {
+        let lock = url(kind: .lock, vin: vin, in: directory)
+        let unlock = url(kind: .unlock, vin: vin, in: directory)
+        let temp = directory.appendingPathComponent("swap-\(UUID().uuidString).mov")
+        let hasLock = fileManager.fileExists(atPath: lock.path)
+        let hasUnlock = fileManager.fileExists(atPath: unlock.path)
+        if hasLock { try fileManager.moveItem(at: lock, to: temp) }
+        if hasUnlock { try fileManager.moveItem(at: unlock, to: lock) }
+        if hasLock { try fileManager.moveItem(at: temp, to: unlock) }
+    }
+
+    /// İki video bayt bayt aynıysa true (aynı video iki kez seçilmiş).
+    public static func identical(vin: String, in directory: URL = directory()) -> Bool {
+        guard let a = try? Data(contentsOf: url(kind: .lock, vin: vin, in: directory), options: .mappedIfSafe),
+              let b = try? Data(contentsOf: url(kind: .unlock, vin: vin, in: directory), options: .mappedIfSafe)
+        else { return false }
+        return a == b
+    }
+
     public static func remove(vin: String, in directory: URL = directory(), fileManager: FileManager = .default) {
         for kind in [LockEffect.Kind.lock, .unlock] {
             try? fileManager.removeItem(at: url(kind: kind, vin: vin, in: directory))
