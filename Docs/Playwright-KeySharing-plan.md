@@ -33,9 +33,9 @@ tarayıcıda KeySharing içeriği **sunmadığı** da doğrulanır.
 | K5b | TLS düşürme (`http://share.togg.cloud/...`) | http istek https yönlendirilmeli veya 3xx/4xx reddedilir; http içerik sunulmamalı | **testli** (2026-12-05, 2026-12-13) |
 | K6 | Yanlış yol (`/notKeySharing`) | 4xx; doğru yol yalnız `/KeySharing` | **testli** (2026-12-05, 2026-12-13) |
 | K7 | Geçerli link (gerçek cihaz oturumundan) açıldığında paylaşım/onay UX'i render edilir | Sayfa görünür, token/seId değeri DOM/log/ekran görüntüsünde **geçmez** | **saha doğrulaması** — Playwright dışı; `Docs/Playwright-K7-saha-test-kaydi.md` şablonu var, doldurulmadı |
-| K8 | iOS'un kabul ettiği diğer alan adlarında link tarayıcıda açılır: `togg.com.tr/KeySharing?…`, `trumore.com.tr/KeySharing?…` | KeySharing içeriği sunulmaz. Keşif 2026-12-13: `togg.com.tr` → **200 + `<title>Not Found`** (her yolda aynı 47 KB sayfa); `trumore.com.tr` → 301 `www.trumore.com.tr` → 404; `share.trumore.com.tr`, `share.togg.com.tr` → DNS yok | plan |
+| K8 | iOS'un kabul ettiği diğer alan adlarında link tarayıcıda açılır: `togg.com.tr/KeySharing?…`, `trumore.com.tr/KeySharing?…` | KeySharing içeriği sunulmaz. Keşif 2026-12-13: `togg.com.tr` → **200 + `<title>Not Found`** (her yolda aynı 47 KB sayfa); `trumore.com.tr` → 301 `www.trumore.com.tr` → 404; `share.trumore.com.tr`, `share.togg.com.tr` → DNS yok | **testli** (2026-12-13; togg.com.tr = soft404, trumore.com.tr = rejected) |
 | K9 | iOS izin listesi ↔ gerçek link üreten alan adları | Trumore davetinin gerçek host'u K7 saha kaydında not edilir; iOS listesi bundan geniş mi karar verilir **[onay gerekli: izin listesi daraltılsın mı]** | plan — saha kaydına bağlı |
-| K10 | Sahte 200 tespiti (K1–K8 genelinde) | Durum kodu 2xx olsa bile `<title>` "Not Found" ya da gövde, her yolda aynı sayfa ise "içerik sunuldu" **denmez**; sonuç "içerik yok (sahte 200)" olarak raporlanır | plan |
+| K10 | Sahte 200 tespiti (K1–K8 genelinde) | Durum kodu 2xx olsa bile `<title>` "Not Found" ya da gövde, her yolda aynı sayfa ise "içerik sunuldu" **denmez**; sonuç "içerik yok (sahte 200)" olarak raporlanır | **testli** (2026-12-13; `classify()`; negatif kontrol: togg.com.tr ana sayfası "content" sınıflanır) |
 
 ## 3. Veri kuralları (Invariants)
 
@@ -87,4 +87,6 @@ tarayıcıda KeySharing içeriği **sunmadığı** da doğrulanır.
 
 **Plan güncellemesi (2026-12-13, rev. 3):** K1–K6 + K5b yeniden koşuldu (7/7, 2,6 sn). K8–K10 eklendi: iOS'un kabul ettiği
 diğer alan adlarının keşfi yapıldı (yukarıdaki K8 satırı); kodlama `playwright-test-generate` ile, onaydan sonra.
+**Kodlama (2026-12-13):** K8 (iki host) + K10 `playwright/tests/key-sharing.spec.ts`'e eklendi; `classify()` sonuç
+sınıfları content / soft404 / rejected / unreachable, test ek açıklamasında raporlanır. Koşum 10/10 passed (2,8 sn).
 
