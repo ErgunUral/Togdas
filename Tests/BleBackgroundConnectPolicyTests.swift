@@ -108,4 +108,18 @@ final class BleBackgroundStartTests: XCTestCase {
         XCTAssertTrue(BleBackgroundConnectPolicy.canReuse(.connected))
         XCTAssertFalse(BleBackgroundConnectPolicy.canReuse(.disconnecting))
     }
+
+    func testParkGuardPausesWeakBackgroundReconnects() {
+        // Gece evde −93 dBm: ilk zayıf kopmada henüz koruma yok, ikincide 15 dk, sonra 30 dk.
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 1, pauseLevel: 0))
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 2, pauseLevel: 0), 900)
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 5, pauseLevel: 1), 1800)
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 9, pauseLevel: 4), 1800)
+    }
+
+    func testParkGuardOffWhenNearForegroundOrUnknown() {
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -70, consecutiveWeakDrops: 9, pauseLevel: 0), "yakında: normal")
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: false, lastRSSI: -93, consecutiveWeakDrops: 9, pauseLevel: 0), "ön plan: normal")
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: nil, consecutiveWeakDrops: 9, pauseLevel: 0))
+    }
 }

@@ -1348,3 +1348,14 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   0 ise DC'de AC fiyatı). `ChargingTariff.astor` AC 9,89 / DC 13,99 ₺
   (Eyl–Eki 2026 kamu listeleri; resmi siteye erişilemedi) — Şarj
   hesaplayıcısında "Astor tarifesini uygula" düğmesi; tarih metinde.
+
+- **Park koruması / 12 V (2026-12-12, 825 test):** Kullanıcı 12 V'ta %31
+  düşüş ve çalışmayan araç bildirdi. Kayıt: 12.12 00:00–08:00 telefon evde
+  (−93 dBm) saatte ~60 tam BLE oturumu kurdu (Faz 2 `reconnectDelay`
+  arka planda zayıf-sinyal seyreltmesini de 0'a çekiyordu) → araç anahtar
+  modülü gece boyunca uyanık. Kesin pay ölçülemedi (araç 12 V tüketimi
+  görünmüyor) ama güçlü aday. `BleBackgroundConnectPolicy.parkPause`:
+  arka planda ≤−85 dBm'de üst üste 2 kopmadan sonra bekleyen bağlantı
+  KURULMAZ, 15 → 30 dk beklenir (`park_guard`); ön plan (`park_guard_reset`)
+  ya da güçlü sinyal sıfırlar. Bedel: evden araca yürürken uygulama
+  açılmazsa yaklaş-aç gecikebilir. Ölçüm: Tanı → Bağlantı maliyeti.

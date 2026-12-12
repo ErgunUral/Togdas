@@ -162,6 +162,32 @@ enum BleBackgroundConnectPolicy {
         (isBackground && hasKnownPeripheral) ? 0 : policyDelay
     }
 
+    // MARK: Park koruması (12 V)
+
+    /// Bu RSSI ve altı "araç uzakta park" sayılır (evde ~−90…−99 dBm görüldü).
+    static let parkWeakRSSI = -85
+    /// Üst üste bu kadar zayıf kopmadan sonra koruma devreye girer.
+    static let parkWeakDropsToPause = 2
+    static let parkBasePause: TimeInterval = 15 * 60
+    static let parkMaxPause: TimeInterval = 30 * 60
+
+    /// Arka planda araç uzakta park hâlindeyken yeniden bağlanma beklemesi;
+    /// koruma gerekmiyorsa nil.
+    ///
+    /// Cihaz kaydı (2026-12-12 00:00–08:00): telefon evde (−93 dBm) iken
+    /// araç oturumu 60 sn'de kapattı, telefon hemen yeniden bağlandı →
+    /// saatte ~60 tam el sıkışma, araç gece boyunca uyanık kaldı; kullanıcı
+    /// 12 V'ta %31 düşüş ve çalışmayan araç bildirdi. Her bağlantı aracın
+    /// anahtar modülünü uyandırır; bu yüzden zayıf sinyalde bağlantı
+    /// seyreltilir. Ön plan, komut ya da güçlü sinyal korumayı sıfırlar.
+    static func parkPause(isBackground: Bool, lastRSSI: Int?, consecutiveWeakDrops: Int,
+                          pauseLevel: Int) -> TimeInterval? {
+        guard isBackground, let rssi = lastRSSI, rssi <= parkWeakRSSI,
+              consecutiveWeakDrops >= parkWeakDropsToPause else { return nil }
+        let factor = pow(2.0, Double(max(0, pauseLevel)))
+        return min(parkBasePause * factor, parkMaxPause)
+    }
+
     /// Bilinen çevrebirimin iOS tarafındaki durumu (CBPeripheralState ile
     /// birebir; Core'u CoreBluetooth'a bağlamamak için ayrı).
     enum KnownLinkState { case disconnected, connecting, connected, disconnecting }
