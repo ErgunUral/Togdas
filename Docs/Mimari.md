@@ -1423,3 +1423,8 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
 - **Sinyal rengi sabit (2026-12-12):** far/stop/ayna sinyali (dörtlü) her iki
   yönde turuncu (`LockEffect.signalTint`); kırmızı/yeşil yalnız araç altı
   ışık, korna halkası, son ikon ve durum metninde. Açma karşılama farı beyaz.
+- **Ayna yakın çekimi + video betikleri (2026-12-12):** videoda efekt
+  sırasında sol üstte ayna büyüteci ("Ayna katlanıyor/açılıyor"); kartta ayna
+  hareketi küçük kaldığı için. Üretim betikleri `Scripts/lock-effect-video/`.
+  Cihaz testi: kilit 5/5, açma 3/4 denemede oynadı (ilk açma denemesi test
+  açılışıyla çakıştı).
