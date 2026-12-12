@@ -11,26 +11,7 @@ extension DashboardView {
             // Kokpit paneli: üst şerit (durum) + büyük gösterge + araç görseli
             VStack(spacing: DSSpace.md) {
                 statusHero
-                HStack(alignment: .top, spacing: DSSpace.md) {
-                    vehiclePhotoCard
-                    VStack(spacing: DSSpace.sm) {
-                        GaugeRing(
-                            title: "Batarya",
-                            valueText: battery.map { "%\($0)" } ?? "—",
-                            progress: battery.map { Double($0) / 100.0 },
-                            tint: batteryColor,
-                            subtitle: range.map { "\($0) km" } ?? "menzil —"
-                        )
-                        GaugeRing(
-                            title: "12 V",
-                            valueText: auxiliaryValueText,
-                            progress: vm.telemetry?.auxiliaryBatteryPercent.map { $0 / 100.0 },
-                            tint: auxiliaryTint,
-                            subtitle: nil
-                        )
-                    }
-                    .frame(width: 124)
-                }
+                vehiclePhotoCard
             }
             prioritiesSection
             quickActions
@@ -59,6 +40,17 @@ extension DashboardView {
             isBusy: vehiclePhotoBusy,
             onPick: handleVehiclePhotoPick,
             onRemove: removeVehiclePhoto,
+            gauges: [
+                MiniGaugeItem(title: "Batarya",
+                              valueText: battery.map { "%\($0)" } ?? "—",
+                              progress: battery.map { Double($0) / 100.0 },
+                              tint: batteryColor,
+                              subtitle: range.map { "\($0) km" }),
+                MiniGaugeItem(title: "12 V",
+                              valueText: auxiliaryValueText,
+                              progress: vm.telemetry?.auxiliaryBatteryPercent.map { $0 / 100.0 },
+                              tint: auxiliaryTint)
+            ],
             vin: vehicle.vin
         )
         .task(id: vehicle.vin) {

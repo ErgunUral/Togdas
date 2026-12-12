@@ -1408,3 +1408,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   sıra dışı okuma efekt üretmez). Görülemeyen anda olan geçiş
   `LockEffectPending` ile 120 sn bekletilir; Araç sekmesi görünür ve uygulama
   aktif olunca bir kez oynar ("· 25 sn önce"). Titreşim/korna yalnız oynarken.
+- **Araç görünümü düzeni (2026-12-12):** kart tam genişlik (araç ~2 kat);
+  Batarya/12 V büyük halkaları üst karttaki değerlerin tekrarıydı → kartın
+  altında küçük `MiniGauge` satırı. "Fotoğraf ekle" başlıkta 44 pt ikon.
+  Cihazda ekran görüntüsüyle doğrulandı (kilit efekti videosu tam genişlikte).

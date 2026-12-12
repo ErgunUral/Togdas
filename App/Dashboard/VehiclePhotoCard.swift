@@ -13,6 +13,8 @@ struct VehiclePhotoCard: View {
     let isBusy: Bool
     let onPick: (PhotosPickerItem) -> Void
     let onRemove: () -> Void
+    /// Kartın altındaki küçük göstergeler (batarya, 12 V). Boşsa satır yok.
+    var gauges: [MiniGaugeItem] = []
     /// Yalnız efekt noktası kaydının anahtarı; ekrana yazılmaz.
     var vin: String = ""
 
@@ -30,6 +32,19 @@ struct VehiclePhotoCard: View {
                         .foregroundStyle(DSColor.muted)
                 }
                 Spacer()
+                PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
+                    Image(systemName: image == nil ? "photo.badge.plus" : "photo.on.rectangle.angled")
+                        .font(ToggTheme.text(.body, weight: .semibold))
+                        .foregroundStyle(DSColor.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .disabled(isBusy)
+                .accessibilityLabel(image == nil ? "Araç fotoğrafı ekle" : "Araç fotoğrafını değiştir")
+                .onChange(of: selection) { newValue in
+                    guard let newValue else { return }
+                    onPick(newValue)
+                    selection = nil
+                }
                 if image != nil {
                     Button(role: .destructive, action: onRemove) {
                         Text("Kaldır")
@@ -76,12 +91,10 @@ struct VehiclePhotoCard: View {
                     Image(uiImage: appearanceImage)
                         .resizable()
                         .scaledToFit()
-                        .frame(height: 188)
+                        .frame(height: 196)
                         .frame(maxWidth: .infinity)
                         .overlay(LockEffectVideoOverlay(vin: vin, fill: false))
                         .overlay(PhotoLockEffectOverlay(imageSize: appearanceImage.size, vin: vin, source: .render, fill: false))
-                        .padding(.horizontal, DSSpace.sm)
-                        .padding(.vertical, DSSpace.xs)
                         .accessibilityLabel(
                             "Araç görseli"
                             + (appearanceCaption.map { ", \($0)" } ?? "")
@@ -120,19 +133,11 @@ struct VehiclePhotoCard: View {
                 }
             }
 
-            PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
-                Label(image == nil ? "Fotoğraf ekle" : "Fotoğrafı değiştir", systemImage: "photo.badge.plus")
-                    .font(ToggTheme.text(.caption, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(DSColor.accent)
-            .disabled(isBusy)
-            .accessibilityLabel(image == nil ? "Araç fotoğrafı ekle" : "Araç fotoğrafını değiştir")
-            .onChange(of: selection) { newValue in
-                guard let newValue else { return }
-                onPick(newValue)
-                selection = nil
+            if !gauges.isEmpty {
+                Divider().overlay(DSColor.outline.opacity(0.4))
+                HStack(spacing: DSSpace.md) {
+                    ForEach(gauges) { MiniGauge(item: $0) }
+                }
             }
         }
         .padding(DSSpace.md)
@@ -174,5 +179,62 @@ struct VehiclePhotoCard: View {
                 .stroke(Color.black.opacity(0.18), lineWidth: 0.6)
         )
         .accessibilityLabel("Plaka \(plate)")
+    }
+}
+
+/// Araç görünümü kartının alt satırındaki küçük halka gösterge.
+struct MiniGaugeItem: Identifiable {
+    let title: String
+    let valueText: String
+    /// nil = veri yok (halka boş, değer "—").
+    let progress: Double?
+    let tint: Color
+    var subtitle: String? = nil
+    var id: String { title }
+}
+
+private struct MiniGauge: View {
+    let item: MiniGaugeItem
+
+    private var clamped: Double? {
+        guard let p = item.progress, p.isFinite else { return nil }
+        return min(max(p, 0), 1)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                Circle().stroke(DSColor.surfaceVariant, lineWidth: 4)
+                if let clamped {
+                    Circle()
+                        .trim(from: 0, to: clamped)
+                        .stroke(item.tint, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
+            .frame(width: 26, height: 26)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.title)
+                    .font(ToggTheme.text(.micro, weight: .semibold))
+                    .foregroundStyle(DSColor.muted)
+                HStack(spacing: 4) {
+                    Text(item.valueText)
+                        .font(ToggTheme.text(.body, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                    if let subtitle = item.subtitle {
+                        Text("· \(subtitle)")
+                            .font(ToggTheme.text(.caption))
+                            .foregroundStyle(DSColor.muted)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.title)
+        .accessibilityValue([item.valueText, item.subtitle].compactMap { $0 }.joined(separator: ", "))
     }
 }
