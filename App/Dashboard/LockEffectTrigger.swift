@@ -325,6 +325,8 @@ struct LockEffectVideoOverlay: View {
 
     @ObservedObject private var trigger = LockEffectTrigger.shared
     @State private var player: AVPlayer?
+    /// Bu katmanın başlattığı son istek (aynı istek iki kez oynamasın).
+    @State private var startedID: Int?
 
     var body: some View {
         ZStack {
@@ -336,6 +338,10 @@ struct LockEffectVideoOverlay: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onChange(of: trigger.request?.id) { _ in start() }
+        // Katman, istek verildikten SONRA ekrana geldiyse (ör. bekletilen
+        // efekt uygulama açılırken, kart henüz kurulmadan oynatıldı) onChange
+        // tetiklenmez; görünür olunca etkin isteği kendisi başlatır.
+        .onAppear { start() }
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
             guard let item = note.object as? AVPlayerItem, item === player?.currentItem else { return }
             withAnimation(.easeOut(duration: 0.4)) { player = nil }
@@ -343,8 +349,9 @@ struct LockEffectVideoOverlay: View {
     }
 
     private func start() {
-        guard let request = trigger.request,
+        guard let request = trigger.request, request.id != startedID,
               let url = LockEffectVideo.existing(kind: request.kind, vin: vin) else { return }
+        startedID = request.id
         let p = AVPlayer(url: url)
         p.isMuted = true
         p.preventsDisplaySleepDuringVideoPlayback = false
