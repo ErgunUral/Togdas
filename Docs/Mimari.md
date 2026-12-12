@@ -1416,3 +1416,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   KIRMIZI, açma YEŞİL (`LockEffect.tint`); ışıklar, kenar parıltısı, korna
   halkası, son ikon ve Kilit efekti kartı durum metni. Videolar yeniden üretildi.
   Uygulamanın diğer kilit rozetleri (ör. "KİLİTLİ" yeşil) değişmedi.
+- **Araç altı aydınlatma (2026-12-12, 848 test):** `LockEffect.underglow`
+  (kilitleme: dörtlüyle nabız → söner; açma: yumuşak yanar, 1,2 sn kalır →
+  söner). Çizim kartında gövde çevresi, fotoğraf katmanında alt bant, videoda
+  aracın arkasında zemin elipsi; renk efekt rengi (kırmızı/yeşil).

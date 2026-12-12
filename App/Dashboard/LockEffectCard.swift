@@ -201,6 +201,15 @@ private struct CarTopView: View {
                     }
                 }
 
+                // Araç altı aydınlatma (gövdenin çevresinde zemin ışığı)
+                if frame.underglow > 0 {
+                    RoundedRectangle(cornerRadius: w * 0.4, style: .continuous)
+                        .fill(kind.effectColor.opacity(0.7 * frame.underglow))
+                        .frame(width: w * 1.3, height: h * 1.06)
+                        .blur(radius: 14)
+                        .position(x: cx, y: cy)
+                }
+
                 // Aynalar (gövdeye göre katlanır)
                 mirror(side: -1).position(x: cx - w / 2, y: cy - h * 0.18)
                 mirror(side: 1).position(x: cx + w / 2, y: cy - h * 0.18)

@@ -20,6 +20,27 @@ public enum LockEffect {
         public var hornWave: Double?
         /// Son durum ikonu (kilit / açık kilit) görünsün mü?
         public var showsFinalIcon: Bool
+        /// Araç altı aydınlatma yoğunluğu (0…1).
+        public var underglow: Double = 0
+    }
+
+    /// Araç altı aydınlatma. Kilitleme: dörtlülerle birlikte nabız, sonra söner.
+    /// Açma: yumuşak yanar, bir süre kalır (karşılama), sonra söner.
+    public static func underglow(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Double {
+        let end = duration(kind, reduceMotion: reduceMotion)
+        guard t >= 0, t < end else { return 0 }
+        if reduceMotion { return t < 0.8 ? 0.6 : 0 }
+        switch kind {
+        case .lock:
+            let blinking = (t < 0.35) || (t >= 0.7 && t < 1.05)
+            if blinking { return 1 }
+            if t < 1.05 { return 0.35 }
+            return max(0, 0.35 * (1 - (t - 1.05) / 0.9))
+        case .unlock:
+            if t < 0.4 { return t / 0.4 }
+            if t < 1.2 { return 1 }
+            return max(0, 1 - (t - 1.2) / 0.4)
+        }
     }
 
     public static let note = "Temsilî gösterim · araçtaki dörtlü, ayna ve korna ölçülmez."
@@ -67,6 +88,12 @@ public enum LockEffect {
 
     /// `t` saniyedeki kare. Süre dolunca son (dinlenme) kare döner.
     public static func frame(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Frame {
+        var f = rawFrame(kind, at: t, reduceMotion: reduceMotion)
+        f.underglow = underglow(kind, at: t, reduceMotion: reduceMotion)
+        return f
+    }
+
+    private static func rawFrame(_ kind: Kind, at t: Double, reduceMotion: Bool) -> Frame {
         let end = duration(kind, reduceMotion: reduceMotion)
         let finalFold: Double = kind == .lock ? 1 : 0
         if t >= end || t < 0 {

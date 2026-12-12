@@ -50,6 +50,17 @@ final class LockEffectTests: XCTestCase {
         XCTAssertTrue(samples.allSatisfy { $0.hornWave == nil && $0.mirrorFold == 1 })
     }
 
+    func testUnderglowPulsesOnLockAndWelcomesOnUnlock() {
+        XCTAssertEqual(LockEffect.frame(.lock, at: 0.1).underglow, 1)
+        XCTAssertEqual(LockEffect.frame(.lock, at: 0.5).underglow, 0.35)
+        XCTAssertEqual(LockEffect.frame(.lock, at: 2.3).underglow, 0, accuracy: 0.05)
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 0.2).underglow, 0.5, accuracy: 0.01)
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 1.0).underglow, 1)
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 5).underglow, 0)
+        XCTAssertEqual(LockEffect.resting(locked: true).underglow, 0)
+        XCTAssertEqual(LockEffect.frame(.lock, at: 0.5, reduceMotion: true).underglow, 0.6)
+    }
+
     func testLockIsRedUnlockIsGreen() {
         let lock = LockEffect.tint(.lock), unlock = LockEffect.tint(.unlock)
         XCTAssertGreaterThan(lock.red, lock.green)

@@ -131,6 +131,16 @@ struct PhotoLockEffectOverlay: View {
                 let frame = request.frame(at: context.date)
                 GeometryReader { geo in
                     ZStack {
+                        // Araç altı aydınlatma: görselin alt bandında zemin ışığı.
+                        if frame.underglow > 0 {
+                            Ellipse()
+                                .fill(RadialGradient(colors: [request.kind.effectColor.opacity(0.85 * frame.underglow), .clear],
+                                                     center: .center, startRadius: 0, endRadius: geo.size.width * 0.42))
+                                .frame(width: geo.size.width * 0.9, height: geo.size.height * 0.24)
+                                .blur(radius: 8)
+                                .position(x: geo.size.width / 2, y: geo.size.height * 0.84)
+                                .blendMode(.screen)
+                        }
                         if let markers {
                             markerLayer(markers, frame: frame, kind: request.kind, size: geo.size)
                         } else {
