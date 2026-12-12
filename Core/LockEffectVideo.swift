@@ -20,7 +20,14 @@ public enum LockEffectVideo {
 
     public static func fileName(kind: LockEffect.Kind, vin: String) -> String {
         let safe = vin.filter { $0.isLetter || $0.isNumber }
-        return "lock-effect-\(kind == .lock ? "lock" : "unlock")-\(safe.isEmpty ? "default" : safe).mov"
+        let name: String
+        switch kind {
+        case .lock: name = "lock"
+        case .unlock: name = "unlock"
+        case .trunkOpen: name = "trunk-open"
+        case .trunkClose: name = "trunk-close"
+        }
+        return "lock-effect-\(name)-\(safe.isEmpty ? "default" : safe).mov"
     }
 
     public static func directory(fileManager: FileManager = .default) -> URL {
@@ -70,7 +77,7 @@ public enum LockEffectVideo {
     }
 
     public static func remove(vin: String, in directory: URL = directory(), fileManager: FileManager = .default) {
-        for kind in [LockEffect.Kind.lock, .unlock] {
+        for kind in LockEffect.Kind.allCases {
             try? fileManager.removeItem(at: url(kind: kind, vin: vin, in: directory))
         }
     }

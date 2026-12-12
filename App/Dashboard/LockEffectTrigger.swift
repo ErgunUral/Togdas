@@ -36,6 +36,7 @@ final class LockEffectTrigger: ObservableObject {
     /// Görülemeyen anda olan son değişiklik.
     private var pending: (kind: LockEffect.Kind, at: Date)?
     private var decider = LockEffectDecider()
+    private var trunkDecider = LockEffectDecider()
 
     private init() {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
@@ -48,6 +49,17 @@ final class LockEffectTrigger: ObservableObject {
     /// (ya da görülemiyorsa bekletilir).
     func observe(locked: Bool?, at date: Date) {
         guard let kind = decider.observe(locked: locked, at: date) else { return }
+        if canShowNow {
+            play(kind, preview: false, occurredAt: date)
+        } else {
+            pending = (kind, date)
+        }
+    }
+
+    /// İmzalı telemetrideki bagaj durumu (true = açık). Gerçek değişiklikte
+    /// bagaj efekti oynar (ya da bekletilir).
+    func observe(trunkOpen: Bool?, at date: Date) {
+        guard let kind = trunkDecider.observeTrunk(open: trunkOpen, at: date) else { return }
         if canShowNow {
             play(kind, preview: false, occurredAt: date)
         } else {
@@ -156,7 +168,7 @@ struct PhotoLockEffectOverlay: View {
                             }
                         }
                         if frame.showsFinalIcon {
-                            Image(systemName: request.kind == .lock ? "lock.fill" : "lock.open.fill")
+                            Image(systemName: request.kind.iconName)
                                 .font(.system(size: 26, weight: .bold))
                                 .foregroundStyle(request.kind.effectColor)
                                 .padding(14)
@@ -202,7 +214,7 @@ struct PhotoLockEffectOverlay: View {
             }
             ForEach(Array(markers.mirrors.enumerated()), id: \.offset) { _, p in
                 if let v = LockEffectMarkers.viewPoint(p, imageSize: imageSize, viewSize: size, fill: fill),
-                   !frame.showsFinalIcon {
+                   frame.affectsMirrors, !frame.showsFinalIcon {
                     Image(systemName: kind == .lock ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
@@ -412,7 +424,7 @@ struct LockEffectVideoFile: Transferable {
             if let reason = LockEffectVideo.rejection(duration: duration, bytes: bytes) { return reason }
             try LockEffectVideo.install(from: file.url, kind: kind, vin: vin)
             LockEffectTrigger.shared.videosRevision += 1
-            return kind == .lock ? "Kilitleme videosu kaydedildi." : "Açma videosu kaydedildi."
+            return "\(kind.title) videosu kaydedildi."
         } catch {
             return "Video kaydedilemedi: \(error.localizedDescription)"
         }
@@ -436,7 +448,7 @@ struct LockEffectVideosSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     let _ = trigger.videosRevision
                     if let justImported {
-                        Text("\(justImported == .lock ? "Kilitleme" : "Açma") videosu kaydedildi. Aşağıda izleyip doğru yere konduğunu kontrol et; yanlışsa \"Yer değiştir\"e dokun.")
+                        Text("\(justImported.title) videosu kaydedildi. Aşağıda izleyip doğru yere konduğunu kontrol et; yanlışsa \"Yer değiştir\"e dokun.")
                             .font(.footnote).foregroundStyle(DSColor.info)
                     }
                     if LockEffectVideo.identical(vin: vin) {
@@ -445,6 +457,8 @@ struct LockEffectVideosSheet: View {
                     }
                     videoSection(.lock, title: "Kilitleme videosu", hint: "Kilit doğrulanınca oynar · sonunda kilitli görünmeli")
                     videoSection(.unlock, title: "Açma videosu", hint: "Kilit açılışı doğrulanınca oynar · sonunda açık görünmeli")
+                    videoSection(.trunkOpen, title: "Bagaj açma videosu", hint: "Bagaj açıldığı bildirilince oynar")
+                    videoSection(.trunkClose, title: "Bagaj kapama videosu", hint: "Bagaj kapandığı bildirilince oynar")
                     if let errorText {
                         Text(errorText).font(.footnote).foregroundStyle(DSColor.negative)
                     }
@@ -457,7 +471,7 @@ struct LockEffectVideosSheet: View {
                                 errorText = "Yer değiştirilemedi: \(error.localizedDescription)"
                             }
                         } label: {
-                            Label("Yer değiştir", systemImage: "arrow.left.arrow.right")
+                            Label("Kilit videolarını yer değiştir", systemImage: "arrow.left.arrow.right")
                                 .frame(minHeight: 44)
                         }
                         Spacer()
@@ -487,7 +501,7 @@ struct LockEffectVideosSheet: View {
     private func videoSection(_ kind: LockEffect.Kind, title: String, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(systemName: kind == .lock ? "lock.fill" : "lock.open.fill")
+                Image(systemName: kind.iconName)
                     .foregroundStyle(kind.effectColor)
                 Text(title).font(.headline).foregroundStyle(.white)
             }
@@ -541,6 +555,36 @@ extension LockEffect {
 }
 
 extension LockEffect.Kind {
+    /// Kullanıcıya görünen ad ("Kilitleme", "Bagaj açma"…).
+    var title: String {
+        switch self {
+        case .lock: return "Kilitleme"
+        case .unlock: return "Açma"
+        case .trunkOpen: return "Bagaj açma"
+        case .trunkClose: return "Bagaj kapama"
+        }
+    }
+
+    /// Olay metni (durum satırı).
+    var eventText: String {
+        switch self {
+        case .lock: return "Kilitlendi"
+        case .unlock: return "Kilit açıldı"
+        case .trunkOpen: return "Bagaj açıldı"
+        case .trunkClose: return "Bagaj kapandı"
+        }
+    }
+
+    /// Son durum ikonu (iOS 16 SF Symbols).
+    var iconName: String {
+        switch self {
+        case .lock: return "lock.fill"
+        case .unlock: return "lock.open.fill"
+        case .trunkOpen: return "arrow.up.square.fill"
+        case .trunkClose: return "arrow.down.square.fill"
+        }
+    }
+
     /// Efekt rengi: kilitleme kırmızı, açma yeşil (Core/LockEffect.tint).
     var effectColor: Color {
         let t = LockEffect.tint(self)

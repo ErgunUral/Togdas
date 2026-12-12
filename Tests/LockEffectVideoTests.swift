@@ -13,6 +13,8 @@ final class LockEffectVideoTests: XCTestCase {
     func testFileNamesSeparateKindAndVehicle() {
         XCTAssertEqual(LockEffectVideo.fileName(kind: .lock, vin: "NLT/123"), "lock-effect-lock-NLT123.mov")
         XCTAssertEqual(LockEffectVideo.fileName(kind: .unlock, vin: ""), "lock-effect-unlock-default.mov")
+        XCTAssertEqual(LockEffectVideo.fileName(kind: .trunkOpen, vin: "V1"), "lock-effect-trunk-open-V1.mov")
+        XCTAssertEqual(LockEffectVideo.fileName(kind: .trunkClose, vin: "V1"), "lock-effect-trunk-close-V1.mov")
     }
 
     func testInstallReplaceAndRemove() throws {

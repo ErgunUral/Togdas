@@ -6,19 +6,22 @@ car = Image.open(SRC).convert("RGBA")
 W, H = car.size  # 1560x924
 BG = (20, 29, 36, 255)
 FPS = 30
-AMBER = (255, 59, 48) if KIND == "lock" else (48, 209, 89)   # efekt rengi (alt ışık, halka, ikon)
+AMBER = (255, 59, 48) if KIND == "lock" else ((51, 153, 255) if KIND in ("trunkOpen", "trunkClose") else (48, 209, 89))   # efekt rengi (alt ışık, halka, ikon)
 SIGNAL = (255, 158, 26)                                          # sinyaller her zaman turuncu
 LIGHTS = [(515, 437), (540, 560), (172, 440), (1350, 318), (985, 300)]   # sol far, gündüz/sinyal, sağ far, stop
 MIRROR = (905, 250, 1012, 322)   # yakın ayna kutusu
 ANCHOR_X = 1005                  # aynanın kapıya bağlandığı yan
 HORN = (300, 470)
 HOLD = 0.4
-DUR = 2.4 if KIND == "lock" else 1.6
+DUR = 1.6 if KIND == "unlock" else 2.4
 TOTAL = HOLD + DUR + 0.8
 
 def prog(t, a, b): return min(1, max(0, (t - a) / (b - a)))
 
 def frame_state(t):
+    if KIND in ("trunkOpen", "trunkClose"):
+        hz = 0 <= t < 0.4
+        return hz, 0.0, None, t >= 1.9
     if KIND == "lock":
         hz = t < 0.35 or (0.7 <= t < 1.05)
         fold = prog(t, 0.2, 0.9)
@@ -94,6 +97,10 @@ def padlock(d, cx, cy, s, locked, color):
 
 def underglow(t):
     if t < 0 or t >= DUR: return 0.0
+    if KIND in ("trunkOpen", "trunkClose"):
+        if t < 0.3: return t / 0.3
+        if t < 1.8: return 1.0
+        return max(0.0, 1 - (t - 1.8) / 0.5)
     if KIND == "lock":
         if t < 0.35 or (0.7 <= t < 1.05): return 1.0
         if t < 1.05: return 0.35
@@ -149,6 +156,44 @@ def ImageEnhanceBrightness(im, f):
     from PIL import ImageEnhance
     return ImageEnhance.Brightness(im).enhance(f)
 
+def draw_trunk_loupe(img, t):
+    if not (0 <= t < 1.9): return
+    fade = min(1.0, t / 0.15, (1.9 - t) / 0.2)
+    openness = prog(t, 0.3, 1.6)
+    if KIND == "trunkClose": openness = 1 - openness
+    R = 135; S = 2 * R
+    disk = Image.new("RGBA", (S, S), BG); dd = ImageDraw.Draw(disk)
+    # yandan arka görünüm (araç sağa bakan arka)
+    dd.polygon([(-10, 205), (-10, 150), (40, 112), (150, 92), (190, 100), (232, 160), (238, 205)], fill=(120, 122, 126, 255))
+    dd.polygon([(60, 112), (150, 97), (178, 104), (150, 140), (60, 140)], fill=(40, 46, 52, 255))      # yan cam
+    for x in (40, 190):
+        dd.ellipse((x - 30, 180, x + 30, 240), fill=(25, 25, 28, 255)); dd.ellipse((x - 14, 196, x + 14, 224), fill=(150, 150, 155, 255))
+    import math as _m
+    hx, hy = 186, 100                                  # menteşe (tavan arkası)
+    ang = _m.radians(-8 - 95 * openness)               # kapalı: aşağı eğik; açık: yukarı
+    L = 78
+    ex, ey = hx + L * _m.cos(_m.radians(62) + (ang + _m.radians(8))), hy + L * _m.sin(_m.radians(62) + (ang + _m.radians(8)))
+    if openness > 0.05:
+        dd.polygon([(hx, hy), (232, 160), (226, 175), (200, 175)], fill=(20, 22, 26, 255))         # açılan boşluk
+    dd.line((hx, hy, ex, ey), fill=(205, 207, 212, 255), width=14)
+    dd.ellipse((ex - 9, ey - 9, ex + 9, ey + 9), fill=(255, 158, 26, 255) if 0 <= t < 0.4 else (200, 40, 40, 255))  # stop
+    m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).ellipse((0, 0, S - 1, S - 1), fill=int(255 * fade))
+    disk.putalpha(m)
+    cx, cy = W - 40 - R, 30 + R
+    img.alpha_composite(disk, (cx - R, cy - R))
+    ring = Image.new("RGBA", (W, H), (0, 0, 0, 0)); rd = ImageDraw.Draw(ring)
+    rd.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(255, 255, 255, int(200 * fade)), width=5)
+    rd.line((cx - R * 0.5, cy + R * 0.85, 1340, 330), fill=(255, 255, 255, int(110 * fade)), width=3)
+    try:
+        from PIL import ImageFont
+        font = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 40)
+    except Exception:
+        font = None
+    label = "Bagaj açılıyor" if KIND == "trunkOpen" else "Bagaj kapanıyor"
+    tw = rd.textlength(label, font=font) if font else 200
+    rd.text((cx - R - 18 - tw, 34), label, fill=(255, 255, 255, int(230 * fade)), font=font)
+    img.alpha_composite(ring)
+
 n = int(TOTAL * FPS)
 for i in range(n):
     t = i / FPS - HOLD
@@ -169,10 +214,13 @@ for i in range(n):
         oy = HINGE[1] - int((HINGE[1] - bbox[1]) * sy)
         body.alpha_composite(m, (ox, oy))
     img.alpha_composite(body)
-    headlight_layers(img, img.copy(), headlights(t))
+    if KIND not in ("trunkOpen", "trunkClose"):
+        headlight_layers(img, img.copy(), headlights(t))
     # Ayna yakın çekimi (büyüteç): katlanma/açılma kartta da net görünsün
     lo, hi = (0.0, 1.5) if KIND == "lock" else (0.0, 1.3)
-    if lo <= t < hi:
+    if KIND in ("trunkOpen", "trunkClose"):
+        draw_trunk_loupe(img, t)
+    elif lo <= t < hi:
         fade = min(1.0, (t - lo) / 0.15, (hi - t) / 0.2)
         R = 135                                   # büyüteç yarıçapı
         src = (875, 235, 1020, 330)               # ayna bölgesi (145x95)
@@ -206,9 +254,18 @@ for i in range(n):
         img.alpha_composite(ring.filter(ImageFilter.GaussianBlur(1.5)))
     if icon:
         ov = Image.new("RGBA", (W, H), (0,0,0,0)); d = ImageDraw.Draw(ov)
-        a = prog(t, 1.1 if KIND == "lock" else 0.9, 1.4 if KIND == "lock" else 1.2)
+        a = prog(t, 1.9, 2.2) if KIND in ("trunkOpen", "trunkClose") else prog(t, 1.1 if KIND == "lock" else 0.9, 1.4 if KIND == "lock" else 1.2)
         col = AMBER
-        padlock(d, W - 230, 190, 125, KIND == "lock", col + (255,))
+        if KIND in ("trunkOpen", "trunkClose"):
+            cx0, cy0, r0 = W - 230, 190, 125
+            d.ellipse((cx0 - r0, cy0 - r0, cx0 + r0, cy0 + r0), fill=(0, 0, 0, 150))
+            d.rounded_rectangle((cx0 - 62, cy0 - 62, cx0 + 62, cy0 + 62), radius=18, fill=col + (255,))
+            up = KIND == "trunkOpen"
+            tip = cy0 - 34 if up else cy0 + 34; base = cy0 + 30 if up else cy0 - 30
+            d.line((cx0, base, cx0, tip), fill=(255, 255, 255, 255), width=14)
+            d.polygon([(cx0, tip - (14 if up else -14)), (cx0 - 30, tip + (18 if up else -18)), (cx0 + 30, tip + (18 if up else -18))], fill=(255, 255, 255, 255))
+        else:
+            padlock(d, W - 230, 190, 125, KIND == "lock", col + (255,))
         ov.putalpha(ImageChops.multiply(ov.getchannel("A"), Image.new("L", (W, H), int(255 * a))))
         img.alpha_composite(ov)
     img.convert("RGB").resize((1280, 758), Image.LANCZOS).save(f"{OUT}/f{i:04d}.png")

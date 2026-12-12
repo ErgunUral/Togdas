@@ -5,9 +5,14 @@
 import Foundation
 
 public enum LockEffect {
-    public enum Kind: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable, CaseIterable {
         case lock
         case unlock
+        case trunkOpen
+        case trunkClose
+
+        /// Bagaj efekti mi (aynalara/kilide dokunmaz)?
+        public var isTrunk: Bool { self == .trunkOpen || self == .trunkClose }
     }
 
     /// Bir an için çizim durumu.
@@ -24,6 +29,25 @@ public enum LockEffect {
         public var underglow: Double = 0
         /// Ön farlar (beyaz) yoğunluğu (0…1).
         public var headlights: Double = 0
+        /// Bagaj kapağı: 0 = kapalı, 1 = tam açık.
+        public var trunkOpen: Double = 0
+        /// false = bu efekt aynaları hareket ettirmez (bagaj); çizim dinlenme
+        /// konumunu kullanır.
+        public var affectsMirrors: Bool = true
+    }
+
+    /// Bagaj kapağı konumu. Açma: 0.3–1.6 sn arası kalkar; kapama tersi.
+    public static func trunkPosition(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Double {
+        switch kind {
+        case .trunkOpen:
+            if reduceMotion { return t >= 0 ? 1 : 0 }
+            return progress(t, from: 0.3, to: 1.6)
+        case .trunkClose:
+            if reduceMotion { return t >= 0 ? 0 : 1 }
+            return 1 - progress(t, from: 0.3, to: 1.6)
+        case .lock, .unlock:
+            return 0
+        }
     }
 
     /// Ön farlar. Açma: dörtlüden sonra yanar ve efekt sonuna kadar açık
@@ -37,6 +61,8 @@ public enum LockEffect {
             return min(1, max(0, (t - 0.45) / 0.3))
         case .lock:
             return 1 - min(1, max(0, (t - 1.1) / 0.4))
+        case .trunkOpen, .trunkClose:
+            return 0
         }
     }
 
@@ -56,6 +82,11 @@ public enum LockEffect {
             if t < 0.4 { return t / 0.4 }
             if t < 1.2 { return 1 }
             return max(0, 1 - (t - 1.2) / 0.4)
+        case .trunkOpen, .trunkClose:
+            // Mavi: kapak hareketi boyunca yanar, sonra söner.
+            if t < 0.3 { return t / 0.3 }
+            if t < 1.8 { return 1 }
+            return max(0, 1 - (t - 1.8) / 0.5)
         }
     }
 
@@ -76,7 +107,11 @@ public enum LockEffect {
 
     public static func duration(_ kind: Kind, reduceMotion: Bool = false) -> Double {
         if reduceMotion { return 1.2 }
-        return kind == .lock ? 2.4 : 1.6
+        switch kind {
+        case .lock: return 2.4
+        case .unlock: return 1.6
+        case .trunkOpen, .trunkClose: return 2.4
+        }
     }
 
     /// Efekt rengi (kullanıcı tercihi 2026-12-12): kilitleme KIRMIZI,
@@ -95,6 +130,7 @@ public enum LockEffect {
         switch kind {
         case .lock: return Tint(red: 1.0, green: 0.23, blue: 0.19)
         case .unlock: return Tint(red: 0.19, green: 0.82, blue: 0.35)
+        case .trunkOpen, .trunkClose: return Tint(red: 0.2, green: 0.6, blue: 1.0)
         }
     }
 
@@ -111,12 +147,21 @@ public enum LockEffect {
         var f = rawFrame(kind, at: t, reduceMotion: reduceMotion)
         f.underglow = underglow(kind, at: t, reduceMotion: reduceMotion)
         f.headlights = headlights(kind, at: t, reduceMotion: reduceMotion)
+        f.trunkOpen = trunkPosition(kind, at: t, reduceMotion: reduceMotion)
+        f.affectsMirrors = !kind.isTrunk
         return f
     }
 
     private static func rawFrame(_ kind: Kind, at t: Double, reduceMotion: Bool) -> Frame {
         let end = duration(kind, reduceMotion: reduceMotion)
         let finalFold: Double = kind == .lock ? 1 : 0
+        if kind.isTrunk {
+            // Tek yanıp sönme (dikkat), korna yok, ikon kapak durduktan sonra.
+            let active = t >= 0 && t < end
+            return Frame(hazards: active && !reduceMotion ? t < 0.4 : (active && t < 0.8),
+                         mirrorFold: 0, hornWave: nil,
+                         showsFinalIcon: t >= (reduceMotion ? 0 : 1.6))
+        }
         if t >= end || t < 0 {
             return Frame(hazards: false, mirrorFold: finalFold, hornWave: nil, showsFinalIcon: t >= end)
         }
@@ -136,6 +181,8 @@ public enum LockEffect {
             let hazards = t < 0.4
             let fold = 1 - progress(t, from: 0.2, to: 0.9)
             return Frame(hazards: hazards, mirrorFold: fold, hornWave: nil, showsFinalIcon: t >= 0.9)
+        case .trunkOpen, .trunkClose:
+            return Frame(hazards: false, mirrorFold: 0, hornWave: nil, showsFinalIcon: false)
         }
     }
 
@@ -156,6 +203,15 @@ public struct LockEffectDecider: Sendable {
     public private(set) var lastSeenAt: Date?
 
     public init() {}
+
+    /// Bagaj durumu (true = açık) için aynı geçiş kuralı.
+    public mutating func observeTrunk(open: Bool?, at date: Date) -> LockEffect.Kind? {
+        switch observe(locked: open, at: date) {
+        case .lock: return .trunkOpen
+        case .unlock: return .trunkClose
+        default: return nil
+        }
+    }
 
     public mutating func observe(locked: Bool?, at date: Date) -> LockEffect.Kind? {
         guard let locked else { return nil }

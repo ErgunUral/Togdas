@@ -62,6 +62,7 @@ extension DashboardView {
     var lockEffectCard: some View {
         LockEffectCard(
             locked: ble.telemetry?.isLocked,
+            trunkOpen: ble.telemetry.map { $0.trunkAjar == 1 },
             vin: vehicle.vin,
             markable: vehiclePhoto.map { ($0, .photo) } ?? vehicleRenderImage.map { ($0, .render) }
         )
@@ -828,6 +829,9 @@ extension DashboardView {
             // fark etmez: pano, yakınlık, saat, kart anahtar, aracın kendisi).
             guard let telemetry else { return }
             LockEffectTrigger.shared.observe(locked: telemetry.isLocked, at: telemetry.receivedAt)
+            // Bagaj: 1 = açık, 0 = kapalı; diğer değerler bilinmiyor sayılır.
+            let trunk: Bool? = telemetry.trunkAjar == 1 ? true : (telemetry.trunkAjar == 0 ? false : nil)
+            LockEffectTrigger.shared.observe(trunkOpen: trunk, at: telemetry.receivedAt)
         }
         .onReceive(ble.$lastEvent) { event in
             guard proximity.enabled,

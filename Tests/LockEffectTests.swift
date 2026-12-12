@@ -70,6 +70,32 @@ final class LockEffectTests: XCTestCase {
         XCTAssertEqual(LockEffect.resting(locked: false).headlights, 0)
     }
 
+    func testTrunkOpensAndClosesWithoutTouchingMirrorsOrHorn() {
+        XCTAssertEqual(LockEffect.frame(.trunkOpen, at: 0.1).trunkOpen, 0)
+        XCTAssertEqual(LockEffect.frame(.trunkOpen, at: 2.0).trunkOpen, 1)
+        XCTAssertEqual(LockEffect.frame(.trunkClose, at: 0.1).trunkOpen, 1)
+        XCTAssertEqual(LockEffect.frame(.trunkClose, at: 2.0).trunkOpen, 0)
+        XCTAssertFalse(LockEffect.frame(.trunkOpen, at: 1).affectsMirrors)
+        XCTAssertTrue(LockEffect.frame(.lock, at: 1).affectsMirrors)
+        XCTAssertFalse(LockEffect.honks(.trunkOpen))
+        XCTAssertNil(LockEffect.frame(.trunkOpen, at: 0.1).hornWave)
+        XCTAssertTrue(LockEffect.frame(.trunkOpen, at: 0.1).hazards, "tek yanıp sönme")
+        XCTAssertFalse(LockEffect.frame(.trunkOpen, at: 0.6).hazards)
+        XCTAssertEqual(LockEffect.frame(.trunkOpen, at: 1.0).underglow, 1)
+        let blue = LockEffect.tint(.trunkOpen)
+        XCTAssertGreaterThan(blue.blue, blue.red)
+        XCTAssertEqual(LockEffect.frame(.trunkOpen, at: 1.0).headlights, 0)
+    }
+
+    func testTrunkDecider() {
+        var d = LockEffectDecider()
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        XCTAssertNil(d.observeTrunk(open: false, at: t0))
+        XCTAssertEqual(d.observeTrunk(open: true, at: t0 + 10), .trunkOpen)
+        XCTAssertEqual(d.observeTrunk(open: false, at: t0 + 40), .trunkClose)
+        XCTAssertNil(d.observeTrunk(open: false, at: t0 + 50))
+    }
+
     func testLockIsRedUnlockIsGreen() {
         let lock = LockEffect.tint(.lock), unlock = LockEffect.tint(.unlock)
         XCTAssertGreaterThan(lock.red, lock.green)

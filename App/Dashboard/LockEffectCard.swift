@@ -9,6 +9,8 @@ import UIKit
 struct LockEffectCard: View {
     /// `nil` = kilit durumu bilinmiyor.
     let locked: Bool?
+    /// Bagaj açık mı (imzalı telemetri); nil = bilinmiyor.
+    var trunkOpen: Bool? = nil
     let vin: String
     /// İşaretlenebilir görsel (kullanıcı fotoğrafı ya da sistem görseli).
     let markable: (image: UIImage, source: LockEffectMarkerStore.Source)?
@@ -25,8 +27,7 @@ struct LockEffectCard: View {
 
     private var hasVideos: Bool {
         _ = trigger.videosRevision
-        return LockEffectVideo.existing(kind: .lock, vin: vin) != nil
-            || LockEffectVideo.existing(kind: .unlock, vin: vin) != nil
+        return LockEffect.Kind.allCases.contains { LockEffectVideo.existing(kind: $0, vin: vin) != nil }
     }
 
     var body: some View {
@@ -60,6 +61,8 @@ struct LockEffectCard: View {
                 Menu {
                     Button("Kilitleme efektini göster") { trigger.fire(.lock, preview: true) }
                     Button("Açma efektini göster") { trigger.fire(.unlock, preview: true) }
+                    Button("Bagaj açma efektini göster") { trigger.fire(.trunkOpen, preview: true) }
+                    Button("Bagaj kapama efektini göster") { trigger.fire(.trunkClose, preview: true) }
                     if markable != nil {
                         Divider()
                         Button("Fotoğrafta far ve aynaları işaretle") { showMarking = true }
@@ -67,6 +70,8 @@ struct LockEffectCard: View {
                     Divider()
                     Button("Kilitleme videosu seç…") { videoKind = .lock; pickVideo = true }
                     Button("Açma videosu seç…") { videoKind = .unlock; pickVideo = true }
+                    Button("Bagaj açma videosu seç…") { videoKind = .trunkOpen; pickVideo = true }
+                    Button("Bagaj kapama videosu seç…") { videoKind = .trunkClose; pickVideo = true }
                     if hasVideos {
                         Button("Videoları görüntüle") { importedKind = nil; showVideos = true }
                     }
@@ -108,7 +113,8 @@ struct LockEffectCard: View {
             // Geliştirme: `-lockEffectDemo lock|unlock` ile açılışta önizleme
             // (araca komut gitmez). Cihazda ekran kontrolü için.
             if let demo = UserDefaults.standard.string(forKey: "lockEffectDemo") {
-                let kind: LockEffect.Kind = demo == "unlock" ? .unlock : .lock
+                let kind: LockEffect.Kind = ["unlock": .unlock, "trunkOpen": .trunkOpen,
+                                             "trunkClose": .trunkClose][demo] ?? .lock
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 2_500_000_000)
                     trigger.fire(kind, preview: true)
@@ -146,8 +152,8 @@ struct LockEffectCard: View {
 
     private var statusText: String {
         if let request = trigger.request {
-            if request.preview { return request.kind == .lock ? "Önizleme · kilitleme" : "Önizleme · açma" }
-            let base = request.kind == .lock ? "Kilitlendi · araç bildirdi" : "Kilit açıldı · araç bildirdi"
+            if request.preview { return "Önizleme · \(request.kind.title.lowercased())" }
+            let base = "\(request.kind.eventText) · araç bildirdi"
             if let age = LockEffectPending.ageText(occurredAt: request.occurredAt, now: request.startedAt) {
                 return base + " · " + age
             }
@@ -170,8 +176,13 @@ struct LockEffectCard: View {
     }
 
     private func currentFrame(at date: Date) -> LockEffect.Frame {
-        guard let request = trigger.request else { return LockEffect.resting(locked: locked) }
-        return request.frame(at: date)
+        var rest = LockEffect.resting(locked: locked)
+        rest.trunkOpen = trunkOpen == true ? 1 : 0
+        guard let request = trigger.request else { return rest }
+        var f = request.frame(at: date)
+        if !f.affectsMirrors { f.mirrorFold = rest.mirrorFold }
+        if !request.kind.isTrunk { f.trunkOpen = rest.trunkOpen }
+        return f
     }
 }
 
@@ -234,6 +245,16 @@ private struct CarTopView: View {
                     .frame(width: w, height: h)
                     .position(x: cx, y: cy)
 
+                // Bagaj kapağı: açıldıkça arkaya doğru taşar (üstten görünüm)
+                if frame.trunkOpen > 0 {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(DSColor.surfaceVariant)
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(LockEffect.Kind.trunkOpen.effectColor, lineWidth: 1.5))
+                        .frame(width: w * 0.8, height: h * (0.14 + 0.14 * frame.trunkOpen))
+                        .position(x: cx, y: cy + h * 0.36 + h * 0.08 * frame.trunkOpen)
+                }
+
                 // Ön cam + tavan + arka cam
                 RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.18))
                     .frame(width: w * 0.74, height: h * 0.16)
@@ -267,7 +288,7 @@ private struct CarTopView: View {
 
                 // Son durum ikonu
                 if frame.showsFinalIcon {
-                    Image(systemName: kind == .lock ? "lock.fill" : "lock.open.fill")
+                    Image(systemName: kind.iconName)
                         .font(.system(size: w * 0.28, weight: .bold))
                         .foregroundStyle(kind.effectColor)
                         .position(x: cx, y: cy + h * 0.06)

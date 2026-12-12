@@ -1434,3 +1434,10 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   lambalar; videoda far ışıması + yere düşen hüzme, kapalıyken far camı
   karartılır. Gösterimdir; araçtaki farları yakmaz/söndürmez.
   Düzeltme: geç kurulan video katmanı etkin isteği `onAppear`'da başlatır.
+- **Bagaj efekti (2026-12-12, 851 test):** `LockEffect.Kind` +trunkOpen/trunkClose
+  (`isTrunk`, `trunkPosition`, `affectsMirrors=false`). İmzalı telemetride
+  `trunkAjar` 0↔1 geçişi `LockEffectDecider.observeTrunk` ile; aynı bekletme
+  kuralı. Mavi alt ışık, tek turuncu sinyal, korna yok, hafif titreşim; son ikon
+  yukarı/aşağı ok. Çizim kartında üstten kapak; videoda sağ üstte bagaj yakın
+  çekimi ("Bagaj açılıyor/kapanıyor"). Video dosyaları
+  `lock-effect-trunk-open|close-<VIN>.mov`; menüde önizleme + video seçimi.
