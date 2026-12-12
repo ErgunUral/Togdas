@@ -14,7 +14,7 @@ ANCHOR_X = 1005                  # aynanın kapıya bağlandığı yan
 HORN = (300, 470)
 HOLD = 0.4
 DUR = 1.6 if KIND == "unlock" else 2.4
-TOTAL = HOLD + DUR + 0.8
+TOTAL = HOLD + DUR + (1.3 if KIND in ("trunkOpen", "trunkClose") else 0.8)
 
 def prog(t, a, b): return min(1, max(0, (t - a) / (b - a)))
 
@@ -156,43 +156,106 @@ def ImageEnhanceBrightness(im, f):
     from PIL import ImageEnhance
     return ImageEnhance.Brightness(im).enhance(f)
 
+def _ease(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
 def draw_trunk_loupe(img, t):
-    if not (0 <= t < 1.9): return
-    fade = min(1.0, t / 0.15, (1.9 - t) / 0.2)
-    openness = prog(t, 0.3, 1.6)
-    if KIND == "trunkClose": openness = 1 - openness
-    R = 135; S = 2 * R
-    disk = Image.new("RGBA", (S, S), BG); dd = ImageDraw.Draw(disk)
-    # yandan arka görünüm (araç sağa bakan arka)
-    dd.polygon([(-10, 205), (-10, 150), (40, 112), (150, 92), (190, 100), (232, 160), (238, 205)], fill=(120, 122, 126, 255))
-    dd.polygon([(60, 112), (150, 97), (178, 104), (150, 140), (60, 140)], fill=(40, 46, 52, 255))      # yan cam
-    for x in (40, 190):
-        dd.ellipse((x - 30, 180, x + 30, 240), fill=(25, 25, 28, 255)); dd.ellipse((x - 14, 196, x + 14, 224), fill=(150, 150, 155, 255))
+    """Sol üstte arka görünüm paneli (aracın üstüne binmez). Solda durum
+    metni, sağda T10X arkası; kapak üst menteşe etrafında döner, açılan
+    boşlukta bagaj içi şerit ışığı yanar. 2x çizilip küçültülür."""
     import math as _m
-    hx, hy = 186, 100                                  # menteşe (tavan arkası)
-    ang = _m.radians(-8 - 95 * openness)               # kapalı: aşağı eğik; açık: yukarı
-    L = 78
-    ex, ey = hx + L * _m.cos(_m.radians(62) + (ang + _m.radians(8))), hy + L * _m.sin(_m.radians(62) + (ang + _m.radians(8)))
-    if openness > 0.05:
-        dd.polygon([(hx, hy), (232, 160), (226, 175), (200, 175)], fill=(20, 22, 26, 255))         # açılan boşluk
-    dd.line((hx, hy, ex, ey), fill=(205, 207, 212, 255), width=14)
-    dd.ellipse((ex - 9, ey - 9, ex + 9, ey + 9), fill=(255, 158, 26, 255) if 0 <= t < 0.4 else (200, 40, 40, 255))  # stop
-    m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).ellipse((0, 0, S - 1, S - 1), fill=int(255 * fade))
-    disk.putalpha(m)
-    cx, cy = W - 40 - R, 30 + R
-    img.alpha_composite(disk, (cx - R, cy - R))
-    ring = Image.new("RGBA", (W, H), (0, 0, 0, 0)); rd = ImageDraw.Draw(ring)
-    rd.ellipse((cx - R, cy - R, cx + R, cy + R), outline=(255, 255, 255, int(200 * fade)), width=5)
-    rd.line((cx - R * 0.5, cy + R * 0.85, 1340, 330), fill=(255, 255, 255, int(110 * fade)), width=3)
+    if not (0 <= t < DUR + 1.0): return
+    fade = min(1.0, t / 0.25, (DUR + 1.0 - t) / 0.3)
+    raw = prog(t, 0.3, 1.6)
+    openness = _ease(raw if KIND == "trunkOpen" else 1 - raw)
+    PW, PH, K = 470, 292, 2
+    P = Image.new("RGBA", (PW * K, PH * K), (0, 0, 0, 0))
+    d = ImageDraw.Draw(P)
+    S = lambda *v: tuple(int(round(x * K)) for x in v)
+    d.rounded_rectangle(S(0, 0, PW, PH), radius=26 * K, fill=(12, 18, 24, 238), outline=(255, 255, 255, 46), width=2 * K)
     try:
         from PIL import ImageFont
-        font = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 40)
+        f1 = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 22 * K)
+        f2 = ImageFont.truetype("/System/Library/Fonts/SFNS.ttf", 30 * K)
     except Exception:
-        font = None
-    label = "Bagaj açılıyor" if KIND == "trunkOpen" else "Bagaj kapanıyor"
-    tw = rd.textlength(label, font=font) if font else 200
-    rd.text((cx - R - 18 - tw, 34), label, fill=(255, 255, 255, int(230 * fade)), font=font)
-    img.alpha_composite(ring)
+        f1 = f2 = None
+    done = raw >= 1
+    if KIND == "trunkOpen":
+        status = ("Açık", "Açılıyor…")[0 if done else 1]
+    else:
+        status = ("Kapalı", "Kapanıyor…")[0 if done else 1]
+    d.text(S(24, 24), "BAGAJ", fill=(140, 152, 164, 255), font=f1)
+    d.text(S(24, 54), status, fill=(255, 255, 255, 255) if done else AMBER + (255,), font=f2)
+    # durum çubuğu (ilerleme)
+    d.rounded_rectangle(S(24, 104, 164, 110), radius=3 * K, fill=(40, 48, 56, 255))
+    d.rounded_rectangle(S(24, 104, 24 + 140 * openness, 110), radius=3 * K, fill=AMBER + (255,))
+
+    cx, base = 330, 272          # araç arka görünümü merkezi ve zemin
+    half = 118
+    # zemin ışığı (mavi)
+    g = Image.new("RGBA", P.size, (0, 0, 0, 0))
+    ImageDraw.Draw(g).ellipse(S(cx - half - 26, base - 20, cx + half + 26, base + 12), fill=AMBER + (int(210 * underglow(t)),))
+    P.alpha_composite(g.filter(ImageFilter.GaussianBlur(10 * K)))
+    d = ImageDraw.Draw(P)
+    body = (152, 155, 160, 255)
+    # tekerlekler
+    for x in (cx - half + 16, cx + half - 16):
+        d.rounded_rectangle(S(x - 18, base - 34, x + 18, base), radius=7 * K, fill=(16, 16, 18, 255))
+    # alt gövde + tampon + plaka
+    d.rounded_rectangle(S(cx - half, base - 98, cx + half, base - 24), radius=18 * K, fill=body)
+    d.rounded_rectangle(S(cx - half + 8, base - 46, cx + half - 8, base - 26), radius=8 * K, fill=(74, 77, 82, 255))
+    d.rounded_rectangle(S(cx - 34, base - 42, cx + 34, base - 32), radius=3 * K, fill=(232, 234, 238, 255))
+    # tavan + spoiler
+    hinge = base - 176
+    d.rounded_rectangle(S(cx - half + 14, hinge - 16, cx + half - 14, hinge + 4), radius=10 * K, fill=body)
+    # bagaj boşluğu
+    cav_t, cav_b = hinge + 4, base - 50
+    if openness > 0.02:
+        d.rounded_rectangle(S(cx - half + 16, cav_t, cx + half - 16, cav_b), radius=10 * K, fill=(14, 15, 17, 255))
+        d.rectangle(S(cx - half + 24, cav_b - 22, cx + half - 24, cav_b - 4), fill=(46, 44, 42, 255))   # taban
+        sl = Image.new("RGBA", P.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sl).rounded_rectangle(S(cx - 70, cav_t + 6, cx + 70, cav_t + 11), radius=2 * K,
+                                             fill=(255, 236, 196, int(255 * openness)))
+        P.alpha_composite(sl.filter(ImageFilter.GaussianBlur(1.2 * K)))
+        sg = Image.new("RGBA", P.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sg).polygon(S(cx - 70, cav_t + 9, cx + 70, cav_t + 9, cx + half - 24, cav_b - 4, cx - half + 24, cav_b - 4),
+                                   fill=(255, 226, 170, int(70 * openness)))
+        P.alpha_composite(sg.filter(ImageFilter.GaussianBlur(8 * K)))
+        d = ImageDraw.Draw(P)
+    # kapak: üst menteşe; a=0 kapalı, a=85° açık
+    L = cav_b - cav_t + 6
+    a = openness * _m.radians(85)
+    top = hinge - L * _m.sin(a) * 0.55
+    bottom = hinge + L * _m.cos(a)
+    lid_h = bottom - top
+    lid = Image.new("RGBA", P.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(lid)
+    ld.rounded_rectangle(S(cx - half + 6, top, cx + half - 6, top + max(8, lid_h)), radius=14 * K,
+                         fill=(160, 163, 168, 255) if a < _m.radians(60) else (110, 113, 118, 255))
+    if lid_h > 30:
+        f = lid_h / L
+        ld.rounded_rectangle(S(cx - half + 26, top + 8 * f, cx + half - 26, top + L * 0.42 * f), radius=9 * K, fill=(34, 40, 48, 255))
+        by = top + L * 0.55 * f; bh = max(3, 7 * f)
+        hz = 0 <= t < 0.4
+        ld.rounded_rectangle(S(cx - half + 6, by, cx + half - 6, by + bh), radius=3 * K, fill=(214, 30, 36, 255))
+        if hz:
+            for x0 in (cx - half + 6, cx + half - 46):
+                ld.rounded_rectangle(S(x0, by, x0 + 40, by + bh), radius=3 * K, fill=SIGNAL + (255,))
+        bl = Image.new("RGBA", P.size, (0, 0, 0, 0))
+        ImageDraw.Draw(bl).rounded_rectangle(S(cx - half, by - 4, cx + half, by + bh + 4), radius=6 * K,
+                                             fill=(SIGNAL if hz else (255, 40, 46)) + (120,))
+        lid.alpha_composite(bl.filter(ImageFilter.GaussianBlur(5 * K)))
+    else:
+        ld.line(S(cx - half + 12, top + lid_h - 2, cx + half - 12, top + lid_h - 2), fill=(214, 30, 36, 255), width=3 * K)
+    P.alpha_composite(lid)
+    P = P.resize((PW, PH), Image.LANCZOS)
+    if fade < 1:
+        P.putalpha(P.getchannel("A").point(lambda v: int(v * fade)))
+    img.alpha_composite(P, (22, 22))
+    # Ana görselde arka stop parlaması
+    tl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(tl).ellipse((1322, 292, 1382, 344), fill=(SIGNAL if 0 <= t < 0.4 else (255, 40, 46)) + (int(190 * fade),))
+    img.alpha_composite(tl.filter(ImageFilter.GaussianBlur(12)))
 
 n = int(TOTAL * FPS)
 for i in range(n):
@@ -252,7 +315,7 @@ for i in range(n):
             r = 60 + p * 520
             d.ellipse((HORN[0]-r, HORN[1]-r*0.6, HORN[0]+r, HORN[1]+r*0.6), outline=AMBER + (int(220*(1-p)),), width=6)
         img.alpha_composite(ring.filter(ImageFilter.GaussianBlur(1.5)))
-    if icon:
+    if icon and KIND not in ("trunkOpen", "trunkClose"):
         ov = Image.new("RGBA", (W, H), (0,0,0,0)); d = ImageDraw.Draw(ov)
         a = prog(t, 1.9, 2.2) if KIND in ("trunkOpen", "trunkClose") else prog(t, 1.1 if KIND == "lock" else 0.9, 1.4 if KIND == "lock" else 1.2)
         col = AMBER

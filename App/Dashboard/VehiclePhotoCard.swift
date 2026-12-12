@@ -18,7 +18,6 @@ struct VehiclePhotoCard: View {
     /// Yalnız efekt noktası kaydının anahtarı; ekrana yazılmaz.
     var vin: String = ""
 
-    @State private var selection: PhotosPickerItem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpace.sm) {
@@ -32,19 +31,7 @@ struct VehiclePhotoCard: View {
                         .foregroundStyle(DSColor.muted)
                 }
                 Spacer()
-                PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
-                    Image(systemName: image == nil ? "photo.badge.plus" : "photo.on.rectangle.angled")
-                        .font(ToggTheme.text(.body, weight: .semibold))
-                        .foregroundStyle(DSColor.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .disabled(isBusy)
-                .accessibilityLabel(image == nil ? "Araç fotoğrafı ekle" : "Araç fotoğrafını değiştir")
-                .onChange(of: selection) { newValue in
-                    guard let newValue else { return }
-                    onPick(newValue)
-                    selection = nil
-                }
+                // Fotoğraf ekleme düğmesi kaldırıldı (kullanıcı isteği 2026-12-12).
                 if image != nil {
                     Button(role: .destructive, action: onRemove) {
                         Text("Kaldır")

@@ -1441,3 +1441,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   yukarı/aşağı ok. Çizim kartında üstten kapak; videoda sağ üstte bagaj yakın
   çekimi ("Bagaj açılıyor/kapanıyor"). Video dosyaları
   `lock-effect-trunk-open|close-<VIN>.mov`; menüde önizleme + video seçimi.
+- **Bagaj görseli yeniden + foto düğmesi (2026-12-12):** bagaj videosunda
+  çizgi film büyüteç yerine sol üstte arka görünüm paneli (aracın üstüne
+  binmez): "BAGAJ · Açılıyor…/Açık", ilerleme çubuğu, T10X tam genişlik stop
+  çubuğu, kapak üst menteşede döner, bagaj içi şerit ışık, mavi zemin ışığı.
+  Araç görünümü kartından fotoğraf ekleme düğmesi kaldırıldı (kullanıcı isteği);
+  mevcut fotoğraf varsa "Kaldır" kalır.
