@@ -1,8 +1,8 @@
-# Playwright Kapsam Raporu — 2026-12-05 (koşum sonrası)
+# Playwright Kapsam Raporu — 2026-12-13 (koşum sonrası)
 
-> EPDK manuel koşusu 2026-12-05'te yapıldı: **7/7 passed**. `Docs/EPDK-schema-snapshot.md`
-> üretildi (17.349 istasyon, yalnız alan adları). Önceki 2026-11-12 raporu EPDK kodunun
-> henüz olmadığını söylüyordu; EPDK spec'i `b2528fb` ile eklenmişti.
+> EPDK manuel koşusu 2026-12-13'te yapıldı: **7/7 passed**. Güncel `Docs/EPDK-schema-snapshot.md`
+> 17.375 istasyon içeriyor (2026-12-12 tarihli içerik, yalnız alan adları). Önceki 2026-11-12 raporu
+> EPDK kodunun henüz olmadığını söylüyordu; EPDK spec'i `b2528fb` ile eklenmişti.
 
 ## Kapsam tablosu
 
