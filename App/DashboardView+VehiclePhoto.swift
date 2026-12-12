@@ -19,11 +19,13 @@ extension DashboardView {
     func loadVehicleAppearance() {
         let vin = vehicle.vin
         let saved = VehicleAppearanceStore().load(vin: vin)
+        let manual = VehicleAppearanceStore().loadOverride(vin: vin)
         Task.detached(priority: .utility) {
-            let image = saved?.imageName.flatMap { VehicleRenderAsset.image(named: $0) }
+            let image = (manual ?? saved?.imageName).flatMap { VehicleRenderAsset.image(named: $0) }
             await MainActor.run {
                 guard self.vehicle.vin == vin else { return }
                 self.vehicleAppearance = saved
+                self.vehicleColorOverride = manual
                 self.vehicleRenderImage = image
             }
         }
@@ -38,6 +40,11 @@ extension DashboardView {
         let merged = VehicleAppearance.merging(saved: store.load(vin: vin), info: info)
         store.save(merged, vin: vin)
         guard merged != vehicleAppearance else { return }
+        // Elle seçilen boya sunucu rengine üstündür; görsel değişmez.
+        if store.loadOverride(vin: vin) != nil {
+            vehicleAppearance = merged
+            return
+        }
         Task.detached(priority: .utility) {
             let image = merged.imageName.flatMap { VehicleRenderAsset.image(named: $0) }
             await MainActor.run {
@@ -49,6 +56,12 @@ extension DashboardView {
     }
 
 
+
+    /// Ayarlar → Araç rengi. nil = otomatik (Togg verisi).
+    func setVehicleColorOverride(_ file: String?) {
+        VehicleAppearanceStore().saveOverride(file, vin: vehicle.vin)
+        loadVehicleAppearance()
+    }
 
     func handleVehiclePhotoPick(_ item: PhotosPickerItem) {
         let vin = vehicle.vin

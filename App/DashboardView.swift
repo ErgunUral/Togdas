@@ -106,6 +106,11 @@ struct DashboardView: View {
     @State var showOnboarding = false
     @AppStorage("toqdas.onboarding.seen.v1") var onboardingSeen = false
     @State var showDetail = false
+    @State var showSettings = false
+    /// Geliştirme: Ayarlar'ın belirli sayfasını açılışta açmak için.
+    @State var debugSettingsPage: SettingsPage?
+    /// Ayarlar'dan elle seçilen araç boyası (nil = otomatik).
+    @State var vehicleColorOverride: String?
     @State var showDiscovery = false
     @State var showService = false
     @State var showExperience = false
@@ -224,7 +229,8 @@ struct DashboardView: View {
             onOpenDesignPreview: { showDesignPreview = true },
             onLogout: { model.logout() },
             themeName: $themeName,
-            layoutName: $layoutName
+            layoutName: $layoutName,
+            onOpenSettings: { showSettings = true }
         )
     }
 
@@ -245,5 +251,22 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showStations) {
                 ChargingStationsView()
             }
+            .navigationDestination(isPresented: $showSettings) {
+                settingsRoot
+            }
+            #if DEBUG
+            .task {
+                // Geliştirme: `-openSettings 1` ile açılışta Ayarlar (ekran kontrolü).
+                let pageName = UserDefaults.standard.string(forKey: "openSettings")
+                if let pageName {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    showSettings = true
+                    if let page = SettingsPage(rawValue: pageName) {
+                        try? await Task.sleep(nanoseconds: 800_000_000)
+                        debugSettingsPage = page
+                    }
+                }
+            }
+            #endif
     }
 }

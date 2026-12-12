@@ -129,6 +129,25 @@ struct VehiclePhotoCard: View {
         }
         .padding(DSSpace.md)
         .dsCard()
+        // Kilit/bagaj efekti burada oynar: görünürlük kaydı bu karttadır
+        // (Kilit efekti ayarları artık Ayarlar ekranında).
+        .onAppear {
+            LockEffectTrigger.shared.currentVIN = vin
+            LockEffectTrigger.shared.viewerAppeared()
+            #if DEBUG
+            // Geliştirme: `-lockEffectDemo lock|unlock|trunkOpen|trunkClose`
+            // ile açılışta önizleme (araca komut gitmez).
+            if let demo = UserDefaults.standard.string(forKey: "lockEffectDemo") {
+                let kind: LockEffect.Kind = ["unlock": .unlock, "trunkOpen": .trunkOpen,
+                                             "trunkClose": .trunkClose][demo] ?? .lock
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    LockEffectTrigger.shared.fire(kind, preview: true)
+                }
+            }
+            #endif
+        }
+        .onDisappear { LockEffectTrigger.shared.viewerDisappeared() }
     }
 
     private func vehiclePhotoPill(_ text: String) -> some View {

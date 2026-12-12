@@ -1447,3 +1447,16 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   çubuğu, kapak üst menteşede döner, bagaj içi şerit ışık, mavi zemin ışığı.
   Araç görünümü kartından fotoğraf ekleme düğmesi kaldırıldı (kullanıcı isteği);
   mevcut fotoğraf varsa "Kaldır" kalır.
+- **Ayarlar ekranı + Araç sekmesi sırası (2026-12-13, 852 test):** dişli artık
+  menü değil, `settingsRoot`'u (NavigationStack'e itilen sayfa; sheet değil →
+  kartların kendi onay/sayfa sunumları çalışır) açar. `SettingsPage`: Araç (renk
+  seçimi `VehicleAppearanceStore.saveOverride`, batarya kapasitesi, klima hedefi,
+  şarj hedefi), Dijital anahtar ve otomasyon (bleCard, proximityCard,
+  geofenceCard, BT komut/tarama), Kilit ve bagaj efektleri, Şarj ücreti
+  (chargingCalculator), Bildirimler, Görünüm (tema/yoğunluk), Yardım ve kayıtlar
+  (rehber, araç detayı, servis, seyahatname, hesap merkezi, tanı); araç seçimi
+  (birden çok araç) ve çıkış kökte. Araç sekmesi: Durum → Araç görünümü → Hızlı
+  kontroller → Şimdi önemli → Klima → Son komut → Tüm kontroller (cam, kısa
+  "Yakınlık ve geofence" satırı → Ayarlar, son görülme, konum, Bluetooth).
+  Kilit efekti görünürlük kaydı Araç görünümü kartına taşındı. Rehber/ilk açılış
+  metinleri güncellendi. DEBUG: `-openSettings <sayfa>`.

@@ -111,4 +111,19 @@ final class VehicleAppearanceTests: XCTestCase {
         store.clear(vin: "TESTVIN")
         XCTAssertNil(store.load(vin: "TESTVIN"))
     }
+
+    func testManualColorOverride() {
+        let d = UserDefaults(suiteName: "VehicleAppearanceOverrideTests")!
+        d.removePersistentDomain(forName: "VehicleAppearanceOverrideTests")
+        let store = VehicleAppearanceStore(defaults: d)
+        XCTAssertNil(store.loadOverride(vin: "V1"), "varsayılan otomatik")
+        store.saveOverride("red", vin: "V1")
+        XCTAssertEqual(store.loadOverride(vin: "V1"), "red")
+        XCTAssertNil(store.loadOverride(vin: "V2"), "araç başına")
+        store.saveOverride("bilinmeyen", vin: "V1")
+        XCTAssertNil(store.loadOverride(vin: "V1"), "pakette olmayan görsel kaydedilmez")
+        store.saveOverride("grey", vin: "V1")
+        store.saveOverride(nil, vin: "V1")
+        XCTAssertNil(store.loadOverride(vin: "V1"), "otomatiğe dönüş")
+    }
 }

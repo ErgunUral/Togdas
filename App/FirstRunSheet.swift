@@ -16,7 +16,7 @@ struct FirstRunSheet: View {
         Page(icon: "car.side.fill",
              eyebrow: "ARAÇ",
              title: "Tek bakışta araç",
-             message: "Araç sekmesi durumu, en fazla üç öncelikli başlığı ve hızlı kontrolleri gösterir. Klima, cam, yakınlık ve güvenlik ayarları \"Tüm kontroller\" altında."),
+             message: "Araç sekmesi durumu, hızlı kontrolleri, öncelikli başlıkları ve klimayı gösterir. Yakınlık, geofence, Bluetooth, efektler, şarj ücreti ve bildirimler sağ üstteki dişli → Ayarlar altında."),
         Page(icon: "checkmark.seal",
              eyebrow: "DURUM DİLİ",
              title: "Dürüst durum dili",

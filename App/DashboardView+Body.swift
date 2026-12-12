@@ -13,9 +13,9 @@ extension DashboardView {
                 statusHero
                 vehiclePhotoCard
             }
-            prioritiesSection
             quickActions
-            lockEffectCard
+            prioritiesSection
+            climateCardBlock
             lastCommandCard
             controlsSection
         }
@@ -35,7 +35,7 @@ extension DashboardView {
         VehiclePhotoCard(
             image: vehiclePhoto,
             appearanceImage: vehicleRenderImage,
-            appearanceCaption: vehicleAppearance?.caption,
+            appearanceCaption: vehicleColorOverride.map(VehicleAppearance.displayName) ?? vehicleAppearance?.caption,
             plate: vehicle.plate,
             isBusy: vehiclePhotoBusy,
             onPick: handleVehiclePhotoPick,
@@ -326,7 +326,7 @@ extension DashboardView {
                         .font(ToggTheme.text(.body, weight: .bold))
                         .foregroundStyle(.white)
                     Spacer()
-                    Text(showAllControls ? "Gizle" : "Klima, cam, yakınlık, güvenlik")
+                    Text(showAllControls ? "Gizle" : "Cam, otomasyon, konum, Bluetooth")
                         .font(ToggTheme.text(.micro))
                         .foregroundStyle(DSColor.muted)
                         .lineLimit(1)
@@ -349,12 +349,10 @@ extension DashboardView {
 
     var controlsContent: some View {
         VStack(spacing: DSSpace.md) {
-            climateCardBlock
             deferredLockRow
             PremiumControlsSection(onWindowCommand: requestWindowCommand, enabled: commandsReady)
                 .id("windows.section")
-            proximityCard
-            geofenceCard
+            automationStatusRow
             lastSeenCard
             VehicleLocationCard(location: vehicleLocation, vehicleName: vehicle.title)
             bleCard

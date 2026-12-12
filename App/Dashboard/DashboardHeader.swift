@@ -29,6 +29,7 @@ struct DashboardHeader: View {
     let onLogout: () -> Void
     @Binding var themeName: String
     @Binding var layoutName: String
+    var onOpenSettings: () -> Void = {}
 
     private var telemetryIsFresh: Bool {
         guard let updatedAt else { return false }
@@ -100,55 +101,16 @@ struct DashboardHeader: View {
                 .accessibilityLabel("Sesli komut")
                 .accessibilityHint("Sesli asistan ekranını açar")
 
-                Menu {
-                    if vehicles.count > 1 {
-                        Menu("Araç seç", systemImage: "car.2.fill") {
-                            ForEach(vehicles) { item in
-                                Button {
-                                    onSelectVehicle(item)
-                                } label: {
-                                    if item.vin == selectedVin {
-                                        Label(item.isShared ? "\(item.title) · Paylaşılan" : item.title,
-                                              systemImage: item.isShared ? "person.2.fill" : "checkmark")
-                                    } else {
-                                        Text(item.isShared ? "\(item.title) · Paylaşılan" : item.title)
-                                    }
-                                }
-                            }
-                        }
-                        Divider()
-                    }
-                    Button("Araç detayı", systemImage: "info.circle") { onOpenDetail() }
-                    Button("Senaryolar rehberi", systemImage: "book") { onOpenScenarioGuide() }
-                    Button("Servis kartı", systemImage: "wrench.and.screwdriver") { onOpenService() }
-                    Button("Seyahatname", systemImage: "chart.xyaxis.line") { onOpenExperience() }
-                    Button("Bildirimler & destek", systemImage: "bell.badge") { onOpenAccount() }
-                    Menu("Bluetooth", systemImage: "dot.radiowaves.left.and.right") {
-                        Button("Bluetooth komutları", systemImage: "key.horizontal") { onOpenCommands() }
-                        Button("Bluetooth taraması", systemImage: "dot.radiowaves.left.and.right") { onOpenDiscovery() }
-                    }
-                    Menu("Görünüm", systemImage: "paintpalette") {
-                        Picker("Renk teması", selection: $themeName) {
-                            ForEach(ToggThemeStyle.selectable) { style in
-                                Text(style.title).tag(style.rawValue)
-                            }
-                        }
-                        Picker("Yoğunluk", selection: $layoutName) {
-                            Text("Rahat").tag(DashboardLayoutStyle.classic.rawValue)
-                            Text("Sıkı").tag(DashboardLayoutStyle.minimal.rawValue)
-                        }
-                        Button("Tasarım önizleme", systemImage: "square.grid.2x2") { onOpenDesignPreview() }
-                    }
-                    Divider()
-                    Button("Çıkış yap", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onLogout() }
-                } label: {
+                Button(action: onOpenSettings) {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(DSColor.accent)
                         .frame(width: 40, height: 40)
                         .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surfaceVariant))
+                        .frame(minWidth: 44, minHeight: 44)
                 }
-                .accessibilityLabel("Menü")
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ayarlar")
                 .accessibilityIdentifier("header.menu")
             }
 

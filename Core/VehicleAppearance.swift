@@ -238,6 +238,24 @@ struct VehicleAppearanceStore {
 
     static func key(_ vin: String) -> String { "toqdas.appearance.\(vin)" }
 
+    /// Kullanıcının Ayarlar'dan elle seçtiği boya (görsel dosya adı). Sunucu
+    /// rengine üstün gelir; nil = otomatik (sunucu/liste rengi).
+    static func overrideKey(_ vin: String) -> String { "toqdas.appearance.override.\(vin)" }
+
+    func loadOverride(vin: String) -> String? {
+        guard let file = defaults.string(forKey: Self.overrideKey(vin)),
+              VehicleAppearance.knownImageNames.contains(file) else { return nil }
+        return file
+    }
+
+    func saveOverride(_ file: String?, vin: String) {
+        if let file, VehicleAppearance.knownImageNames.contains(file) {
+            defaults.set(file, forKey: Self.overrideKey(vin))
+        } else {
+            defaults.removeObject(forKey: Self.overrideKey(vin))
+        }
+    }
+
     func load(vin: String) -> VehicleAppearance? {
         guard let data = defaults.data(forKey: Self.key(vin)) else { return nil }
         return try? JSONDecoder().decode(VehicleAppearance.self, from: data)

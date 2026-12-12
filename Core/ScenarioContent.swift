@@ -105,7 +105,7 @@ enum ScenarioCatalog {
                 id: "setup-login",
                 title: "Togg ID girişi",
                 trigger: "Uygulama ilk kez açıldığında.",
-                effect: "Togg ID ile giriş yapılır; araçlar çekilir, başlık menüsünden araç seçilir.",
+                effect: "Togg ID ile giriş yapılır; araçlar çekilir, birden çok araç varsa Ayarlar → Araç seçimi'nden araç seçilir.",
                 requirement: "Geçerli bir Togg ID hesabı.",
                 onBreak: "Giriş başarısız olursa hata gerekçesi ekranda gösterilir."
             ),

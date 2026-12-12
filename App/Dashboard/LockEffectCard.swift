@@ -106,23 +106,6 @@ struct LockEffectCard: View {
         .padding(20)
         .dsCard()
         .accessibilityElement(children: .contain)
-        .onAppear {
-            trigger.currentVIN = vin
-            trigger.viewerAppeared()
-            #if DEBUG
-            // Geliştirme: `-lockEffectDemo lock|unlock` ile açılışta önizleme
-            // (araca komut gitmez). Cihazda ekran kontrolü için.
-            if let demo = UserDefaults.standard.string(forKey: "lockEffectDemo") {
-                let kind: LockEffect.Kind = ["unlock": .unlock, "trunkOpen": .trunkOpen,
-                                             "trunkClose": .trunkClose][demo] ?? .lock
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 2_500_000_000)
-                    trigger.fire(kind, preview: true)
-                }
-            }
-            #endif
-        }
-        .onDisappear { trigger.viewerDisappeared() }
         .photosPicker(isPresented: $pickVideo, selection: $videoItem, matching: .videos)
         .onChange(of: videoItem) { item in
             guard let item else { return }
