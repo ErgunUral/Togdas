@@ -7,11 +7,15 @@ extension DashboardView {
         func liveLoop() async {
         await refresh()
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(CloudPollPolicy.liveInterval * 1_000_000_000))
             guard !Task.isCancelled else { return }
+            // 12 V: arka planda bulut sorgusu yok (bkz. CloudPollPolicy).
+            guard CloudPollPolicy.shouldPollLive(appActive: Self.appIsActive) else { continue }
             await refresh()
         }
     }
+
+    @MainActor static var appIsActive: Bool { UIApplication.shared.applicationState == .active }
 
     /// Sertifikayı BLE bağlantısından önce hazırlar. Böylece Togg servisi
     /// yavaşladığında araç, API yanıtı beklenirken bağlantıyı düşürmez.
@@ -32,9 +36,24 @@ extension DashboardView {
         func climateLoop() async {
         climate.loadTarget()
         await climate.refresh()
+        var waited: TimeInterval = 0
+        var wasActive = true
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            // 15 sn'lik adımlarla bekler: ön plana dönüşte ya da klima açılınca
+            // aralık hemen yeniden değerlendirilir.
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
             guard !Task.isCancelled else { return }
+            waited += 15
+            guard let interval = CloudPollPolicy.climateInterval(
+                appActive: Self.appIsActive, climateOn: climate.displayOn, busy: climate.isBusy) else {
+                waited = 0
+                wasActive = false
+                continue
+            }
+            let returned = !wasActive
+            wasActive = true
+            guard returned || waited >= interval else { continue }
+            waited = 0
             await climate.refresh()
         }
     }

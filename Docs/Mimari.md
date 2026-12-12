@@ -1365,3 +1365,11 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   önceki günler gidiyordu (kayıtta yalnız bugünkü %96 vardı; %31 düşüş
   yoktu). `AuxiliaryBatteryHistoryStore.record(percent:on:key:)` diskteki
   kayda ekler; `GarageModel.noteCloudTelemetry` arka planda da yazar.
+
+- **Arka planda bulut sorgusu yok (2026-12-12, 828 test):** Kayıt: pano
+  döngüleri arka planda da (BLE uyanmalarıyla) araç durumunu 30 sn'de,
+  klima durumunu ~95 sn'de sorguluyordu. Sunucunun araca iletip iletmediği
+  bilinmiyor; 12 V riski. `CloudPollPolicy`: yalnız ön planda; klima
+  kapalıyken 5 dk, açık/işlemdeyken 60 sn; ön plana dönüşte hemen.
+  Aynı kayıtta 12.12 08:10'da 5 "Kilidi aç" ACK aldı ama kilit değişmedi
+  (12 V boş → aktüatör çalışmadı); gece 11→12 saatte ~60 BLE oturumu vardı.
