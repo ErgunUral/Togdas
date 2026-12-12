@@ -1428,3 +1428,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   hareketi küçük kaldığı için. Üretim betikleri `Scripts/lock-effect-video/`.
   Cihaz testi: kilit 5/5, açma 3/4 denemede oynadı (ilk açma denemesi test
   açılışıyla çakıştı).
+- **Farlar (2026-12-12, 849 test):** `LockEffect.headlights` — açmada
+  dörtlüden sonra farlar yanar ve efekt sonuna kadar açık kalır; kilitlemede
+  açık farlar kilit ikonuyla birlikte söner. Çizim kartında beyaz koni +
+  lambalar; videoda far ışıması + yere düşen hüzme, kapalıyken far camı
+  karartılır. Gösterimdir; araçtaki farları yakmaz/söndürmez.
+  Düzeltme: geç kurulan video katmanı etkin isteği `onAppear`'da başlatır.

@@ -22,6 +22,22 @@ public enum LockEffect {
         public var showsFinalIcon: Bool
         /// Araç altı aydınlatma yoğunluğu (0…1).
         public var underglow: Double = 0
+        /// Ön farlar (beyaz) yoğunluğu (0…1).
+        public var headlights: Double = 0
+    }
+
+    /// Ön farlar. Açma: dörtlüden sonra yanar ve efekt sonuna kadar açık
+    /// kalır. Kilitleme: açık başlar, kilit ikonuyla birlikte söner.
+    public static func headlights(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Double {
+        let end = duration(kind, reduceMotion: reduceMotion)
+        guard t >= 0, t < end else { return 0 }
+        if reduceMotion { return kind == .unlock ? 1 : 0 }
+        switch kind {
+        case .unlock:
+            return min(1, max(0, (t - 0.45) / 0.3))
+        case .lock:
+            return 1 - min(1, max(0, (t - 1.1) / 0.4))
+        }
     }
 
     /// Araç altı aydınlatma. Kilitleme: dörtlülerle birlikte nabız, sonra söner.
@@ -94,6 +110,7 @@ public enum LockEffect {
     public static func frame(_ kind: Kind, at t: Double, reduceMotion: Bool = false) -> Frame {
         var f = rawFrame(kind, at: t, reduceMotion: reduceMotion)
         f.underglow = underglow(kind, at: t, reduceMotion: reduceMotion)
+        f.headlights = headlights(kind, at: t, reduceMotion: reduceMotion)
         return f
     }
 

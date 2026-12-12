@@ -201,6 +201,18 @@ private struct CarTopView: View {
                     }
                 }
 
+                // Ön farlar: aracın önüne (üst) düşen beyaz ışık konisi
+                if frame.headlights > 0 {
+                    ForEach([-1.0, 1.0], id: \.self) { side in
+                        Ellipse()
+                            .fill(RadialGradient(colors: [Color.white.opacity(0.75 * frame.headlights), .clear],
+                                                 center: .bottom, startRadius: 0, endRadius: h * 0.32))
+                            .frame(width: w * 0.55, height: h * 0.34)
+                            .blur(radius: 4)
+                            .position(x: cx + side * w * 0.28, y: cy - h / 2 - h * 0.12)
+                    }
+                }
+
                 // Araç altı aydınlatma (gövdenin çevresinde zemin ışığı)
                 if frame.underglow > 0 {
                     RoundedRectangle(cornerRadius: w * 0.4, style: .continuous)
@@ -232,6 +244,15 @@ private struct CarTopView: View {
                 RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.12))
                     .frame(width: w * 0.66, height: h * 0.10)
                     .position(x: cx, y: cy + h * 0.31)
+
+                // Far lambaları (ön köşelerin içinde, beyaz)
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    Circle()
+                        .fill(Color.white.opacity(0.25 + 0.75 * frame.headlights))
+                        .frame(width: 7, height: 7)
+                        .shadow(color: .white.opacity(frame.headlights), radius: 6)
+                        .position(x: cx + side * w * 0.2, y: cy - h * 0.44)
+                }
 
                 // Dört köşe sinyal (dörtlüler)
                 ForEach(0..<4, id: \.self) { i in

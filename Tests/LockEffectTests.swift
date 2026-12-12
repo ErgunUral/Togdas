@@ -61,6 +61,15 @@ final class LockEffectTests: XCTestCase {
         XCTAssertEqual(LockEffect.frame(.lock, at: 0.5, reduceMotion: true).underglow, 0.6)
     }
 
+    func testHeadlightsOnWhenUnlockedOffWhenLocked() {
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 0.2).headlights, 0, "dörtlü sırasında far yanmaz")
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 1.0).headlights, 1)
+        XCTAssertEqual(LockEffect.frame(.unlock, at: 1.55).headlights, 1, "efekt sonuna kadar açık")
+        XCTAssertEqual(LockEffect.frame(.lock, at: 0.2).headlights, 1, "açık farlar")
+        XCTAssertEqual(LockEffect.frame(.lock, at: 2.0).headlights, 0, "kilitlenince söner")
+        XCTAssertEqual(LockEffect.resting(locked: false).headlights, 0)
+    }
+
     func testLockIsRedUnlockIsGreen() {
         let lock = LockEffect.tint(.lock), unlock = LockEffect.tint(.unlock)
         XCTAssertGreaterThan(lock.red, lock.green)

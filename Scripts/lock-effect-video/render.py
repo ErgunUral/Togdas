@@ -113,6 +113,42 @@ def underglow_layer(level):
     layer.putalpha(_ug.point(lambda v: int(v * 0.95 * level)))
     return layer
 
+HEADS = [(515, 437), (172, 440)]   # ön farlar (yakın ve uzak)
+def headlights(t):
+    if KIND == "lock":
+        if t < 0: return 1.0
+        if t >= DUR: return 0.0
+        return 1 - min(1, max(0, (t - 1.1) / 0.4))
+    if t < 0: return 0.0
+    if t >= DUR: return 1.0
+    return min(1, max(0, (t - 0.45) / 0.3))
+
+_hmask = Image.new("L", (W, H), 0)
+_hd = ImageDraw.Draw(_hmask)
+_hd.polygon([(408, 420), (600, 395), (610, 430), (560, 460), (420, 470)], fill=255)   # yakın far grubu
+_hd.polygon([(150, 415), (205, 418), (205, 455), (150, 455)], fill=255)               # uzak far
+_hmask = _hmask.filter(ImageFilter.GaussianBlur(6))
+_beam = Image.new("L", (W, H), 0)
+ImageDraw.Draw(_beam).polygon([(470, 445), (160, 450), (-200, 560), (-200, 860), (260, 820)], fill=255)
+_beam = _beam.filter(ImageFilter.GaussianBlur(50))
+
+def headlight_layers(img, body, hl):
+    # Kapalı far: far camı karartılır; açık: beyaz ışıma + yere düşen hüzme
+    if hl < 1:
+        dark = ImageEnhanceBrightness(body, 0.28)
+        m = _hmask.point(lambda v: int(v * (1 - hl)))
+        img.paste(dark, (0, 0), m)
+    if hl > 0:
+        img.alpha_composite(light_layer(HEADS, (235, 242, 255), 1.0 * hl))
+        img.alpha_composite(light_layer(HEADS, (255, 255, 255), 0.7 * hl))
+        beam = Image.new("RGBA", (W, H), (235, 242, 255, 0))
+        beam.putalpha(_beam.point(lambda v: int(v * 0.42 * hl)))
+        img.alpha_composite(beam)
+
+def ImageEnhanceBrightness(im, f):
+    from PIL import ImageEnhance
+    return ImageEnhance.Brightness(im).enhance(f)
+
 n = int(TOTAL * FPS)
 for i in range(n):
     t = i / FPS - HOLD
@@ -133,6 +169,7 @@ for i in range(n):
         oy = HINGE[1] - int((HINGE[1] - bbox[1]) * sy)
         body.alpha_composite(m, (ox, oy))
     img.alpha_composite(body)
+    headlight_layers(img, img.copy(), headlights(t))
     # Ayna yakın çekimi (büyüteç): katlanma/açılma kartta da net görünsün
     lo, hi = (0.0, 1.5) if KIND == "lock" else (0.0, 1.3)
     if lo <= t < hi:
@@ -160,9 +197,6 @@ for i in range(n):
         img.alpha_composite(ring)
     if hz:
         img.alpha_composite(light_layer(LIGHTS, SIGNAL, 1.0))
-    if KIND == "unlock" and 0.9 <= t < 1.6:
-        a = math.sin(math.pi * prog(t, 0.9, 1.6))
-        img.alpha_composite(light_layer(LIGHTS[:3], (220, 235, 255), 0.6 * a))
     if wave is not None:
         ring = Image.new("RGBA", (W, H), (0,0,0,0)); d = ImageDraw.Draw(ring)
         for k in range(3):
