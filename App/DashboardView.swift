@@ -260,6 +260,14 @@ struct DashboardView: View {
                 settingsPage(page)
             }
             #if DEBUG
+            // Geliştirme: `-openSettings <sayfa>` alt sayfayı doğrudan açar. Gezinme hedefi
+            // kökte tanımlı (Ayarlar içinde değil): iç içe hedef ilk açılışta çalışmıyordu.
+            .navigationDestination(isPresented: Binding(
+                get: { debugSettingsPage != nil },
+                set: { if !$0 { debugSettingsPage = nil } }
+            )) {
+                settingsPage(debugSettingsPage ?? .vehicle)
+            }
             .task {
                 // Geliştirme: `-openSettings 1` ile açılışta Ayarlar (ekran kontrolü).
                 let pageName = UserDefaults.standard.string(forKey: "openSettings")

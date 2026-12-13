@@ -99,12 +99,6 @@ extension DashboardView {
         }
         .navigationTitle("Ayarlar")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: Binding(
-            get: { debugSettingsPage != nil },
-            set: { if !$0 { debugSettingsPage = nil } }
-        )) {
-            settingsPage(debugSettingsPage ?? .vehicle)
-        }
     }
 
     private func settingsRow(_ page: SettingsPage) -> some View {
