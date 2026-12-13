@@ -11,7 +11,7 @@ struct DashboardScreen {
 
     static let tabs = ["Araç", "Enerji", "Bakım", "Hesap"]
 
-    var title: XCUIElement { app.staticTexts["TRUMORE"] }
+    var title: XCUIElement { app.staticTexts["TOQDAS"] }
     var menuButton: XCUIElement { app.element(identifiedBy: "header.menu") }
 
     var vehicleName: XCUIElement { app.staticTexts["UI Test Aracı • UI 0001"] }
@@ -195,7 +195,7 @@ struct CalibrationSheet {
 struct LoginScreen {
     let app: XCUIApplication
 
-    var title: XCUIElement { app.staticTexts["TRUMORE"] }
+    var title: XCUIElement { app.staticTexts["TOQDAS"] }
     var toggButton: XCUIElement { app.buttons["login.toggButton"] }
     var signInCopy: XCUIElement { app.staticTexts["Togg ID ile giriş yap"] }
     var subtitle: XCUIElement { app.staticTexts["Togg dijital anahtar ve araç kontrolü"] }

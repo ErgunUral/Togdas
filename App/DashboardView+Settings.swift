@@ -77,7 +77,9 @@ extension DashboardView {
 
                 Section {
                     ForEach(SettingsPage.allCases) { page in
-                        NavigationLink(value: page) {
+                        NavigationLink {
+                            LazySettingsPage { settingsPage(page) }
+                        } label: {
                             settingsRow(page)
                         }
                         .accessibilityIdentifier("settings.\(page.rawValue)")
@@ -341,7 +343,9 @@ extension DashboardView {
     /// Yakınlık ve geofence kartları Ayarlar'a taşındı; sekmede yalnız durum
     /// kalır. Dokununca Ayarlar → Dijital anahtar ve otomasyon açılır.
     var automationStatusRow: some View {
-        NavigationLink(value: SettingsPage.automation) {
+        NavigationLink {
+            LazySettingsPage { settingsPage(.automation) }
+        } label: {
             HStack(spacing: 12) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(ToggTheme.text(.lead))
@@ -373,4 +377,12 @@ extension DashboardView {
         .buttonStyle(.plain)
         .accessibilityIdentifier("vehicle.automationStatus")
     }
+}
+
+/// Sayfa yalnız itildiğinde kurulur. Değer tabanlı gezinme (NavigationLink(value:))
+/// iç içe kullanıldığında ilk dokunuşta açılmıyordu; bu sarmalayıcı hedefi doğrudan
+/// verir ve sayfa gövdesi gerçekten gösterilene kadar hesaplanmaz.
+struct LazySettingsPage<Content: View>: View {
+    let build: () -> Content
+    var body: some View { build() }
 }

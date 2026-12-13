@@ -254,11 +254,6 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showSettings) {
                 settingsRoot
             }
-            // Ayar sayfaları değer ile itilir: sayfa yalnız istendiğinde kurulur
-            // (önceki sürüm NavigationLink içinde hemen kuruyordu → yığın taşması).
-            .navigationDestination(for: SettingsPage.self) { page in
-                settingsPage(page)
-            }
             #if DEBUG
             // Geliştirme: `-openSettings <sayfa>` alt sayfayı doğrudan açar. Gezinme hedefi
             // kökte tanımlı (Ayarlar içinde değil): iç içe hedef ilk açılışta çalışmıyordu.

@@ -82,4 +82,22 @@ final class ToqdasSettingsTests: ToqdasUITestCase {
         XCTAssertFalse(dashboard.tab("Bakım").exists)
         XCTAssertTrue(login.subtitle.exists)
     }
+
+    /// Ayarlar'a girip ilk satıra TEK dokunuşla sayfa açılmalı (önceki sürüm
+    /// ilk dokunuşta açmıyor, geri dönüp tekrar açınca açıyordu).
+    func testSettingsFirstRowOpensOnFirstTap() {
+        let app = launch(["-uiTestFixture"])
+        DashboardScreen(app: app).waitForLoad()
+
+        let menu = app.buttons["header.menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "Ayarlar düğmesi yok")
+        menu.tap()
+
+        let vehicleRow = app.buttons["settings.vehicle"]
+        XCTAssertTrue(vehicleRow.waitForExistence(timeout: 5), "Ayarlar kökü açılmadı")
+        vehicleRow.tap()
+
+        XCTAssertTrue(app.navigationBars["Araç"].waitForExistence(timeout: 5),
+                      "İlk dokunuşta Araç sayfası açılmadı")
+    }
 }
