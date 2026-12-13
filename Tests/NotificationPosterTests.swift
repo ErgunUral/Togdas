@@ -49,24 +49,25 @@ final class NotificationPosterTests: XCTestCase {
     func testOnSuccessOnlyOnSuccess() {
         struct SendError: Error {}
         let ok = FakeCenter()
-        var okCount = 0
+        final class Counter: @unchecked Sendable { var value = 0 }
+        let okCount = Counter()
         NotificationPoster.post(
             NotificationPoster.Draft(identifier: "a", title: "t", body: "b"),
             using: ok,
-            onSuccess: { okCount += 1 }
+            onSuccess: { okCount.value += 1 }
         )
-        XCTAssertEqual(okCount, 1)
+        XCTAssertEqual(okCount.value, 1)
 
         let failing = FakeCenter()
         failing.addError = SendError()
-        var failCount = 0
+        let failCount = Counter()
         NotificationPoster.post(
             NotificationPoster.Draft(identifier: "b", title: "t", body: "b"),
             using: failing,
-            onSuccess: { failCount += 1 }
+            onSuccess: { failCount.value += 1 }
         )
         XCTAssertEqual(failing.requests.count, 1)
-        XCTAssertEqual(failCount, 0)
+        XCTAssertEqual(failCount.value, 0)
     }
 
     func testTimeSensitiveFlag() {

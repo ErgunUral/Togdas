@@ -1473,3 +1473,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   üretilir, dışarı gönderilmez; model yoksa kart yer kaplamaz. iOS 16 hedefinde
   uygulama kodu derlenir; `Widget/ChargingLiveActivity.swift` hatası ayrıca var (bu
   işten önce).
+- **Siri günlük özet niyeti (2026-12-13, 860 test):** `App/DailySummaryIntent` (AppIntent,
+  salt okunur, komut yok, uygulamayı açmaz) — `DailySummaryDialog` (Core, saf yanıt metni:
+  olay yok / model yok / kısaltılmış özet) + `DailySummaryModel` (`@available(iOS 26)`,
+  Foundation Models). Kısayol ifadesi eklenmedi: uygulamanın App Shortcut sınırı (10) dolu;
+  niyet Kısayollar uygulamasında görünür. `NotificationPosterTests` Swift 6 eşzamanlılık
+  hatası için sayaç kutusuna çevrildi (önceden derleme engelleniyordu).
