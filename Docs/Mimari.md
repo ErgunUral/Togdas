@@ -1485,3 +1485,7 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   ölçümünden (`AuxiliaryBatteryHistory.latest`, değer+zaman aynı kayıt) gelir; kayıt yoksa canlı
   telemetri. Halkanın altında ölçüm saati gösterilir. Test cihazının `TESTVIN…` sahte geçmiş
   kaydı gerçek aracı etkilemez.
+- **Klima gösterimi (2026-12-13):** klima açık ve araçtan geçerli değer geldiğinde büyük sayı
+  aracın bildirdiği sıcaklık (ör. Trumore'dan 25 derece ayarlandıysa 25,0°C, "Araçta"); seçili hedef
+  altta "Seçili hedef 27,0°C" (farklıysa uyarı). Klima kapalıyken büyük sayı seçili hedef kalır;
+  araç değeri yalnız açıkken geçerlidir (kapalıyken bildirilen değer eski olabilir).

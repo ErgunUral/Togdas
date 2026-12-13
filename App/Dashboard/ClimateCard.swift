@@ -112,36 +112,24 @@ struct ClimateCard: View {
                 .opacity(busy ? 0.6 : 1)
             }
 
-            if isOn, known, let reported = reportedTemperature {
-                HStack(spacing: 6) {
-                    Image(systemName: "car.fill").accessibilityHidden(true)
-                    Text("Araçta \(TurkishFormat.decimal(reported, digits: 1))°C")
-                        .font(ToggTheme.text(.body, weight: .bold))
-                    Spacer()
-                    if mismatch {
-                        Text("Seçili hedef farklı · uygulamak için aşağıdaki düğme")
-                            .font(ToggTheme.text(.micro))
-                            .foregroundStyle(DSColor.warning)
-                            .multilineTextAlignment(.trailing)
-                    }
-                }
-                .foregroundStyle(DSColor.info)
-                .accessibilityElement(children: .combine)
-            }
-
             HStack {
                 circleButton("minus") { temperature = max(16, temperature - 0.5) }
                     .disabled(busy)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text("\(TurkishFormat.decimal(temperature, digits: 1))°C")
+                    // Klima açıkken büyük değer aracın bildirdiği sıcaklıktır; seçili hedef altta.
+                    Text("\(TurkishFormat.decimal(heroValue, digits: 1))°C")
                         .font(.system(size: heroTemperatureSize, weight: .black))
-                        .foregroundStyle(mismatch ? DSColor.muted : (isOn ? DSColor.info : DSColor.muted))
-                    if let lastTemp = lastTemperature {
+                        .foregroundStyle(showsVehicle ? DSColor.info : (isOn ? DSColor.info : DSColor.muted))
+                    if showsVehicle {
+                        Text("Seçili hedef \(TurkishFormat.decimal(temperature, digits: 1))°C")
+                            .font(ToggTheme.text(.caption, weight: mismatch ? .bold : .regular))
+                            .foregroundStyle(mismatch ? DSColor.warning : DSColor.muted)
+                    } else if let lastTemp = lastTemperature {
                         Text("Son: \(TurkishFormat.decimal(lastTemp, digits: 1))°C")
                             .font(.caption2).foregroundStyle(DSColor.muted)
                     }
-                    Text(isOn && reportedTemperature != nil ? "Seçili hedef" : "Hedef Sıcaklık")
+                    Text(showsVehicle ? "Araçta" : "Hedef Sıcaklık")
                         .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
@@ -179,6 +167,14 @@ struct ClimateCard: View {
         }
         .padding(20)
         .dsCard()
+    }
+
+    /// Klima açık ve araçtan geçerli bir değer geldiyse araç değeri gösterilir.
+    private var showsVehicle: Bool { isOn && known && reportedTemperature != nil }
+
+    private var heroValue: Double {
+        if showsVehicle, let reported = reportedTemperature { return reported }
+        return temperature
     }
 
     private func circleButton(_ icon: String, action: @escaping () -> Void) -> some View {
