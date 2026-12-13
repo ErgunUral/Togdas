@@ -1466,3 +1466,10 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   (`NavigationLink(value:)` + kökte `navigationDestination(for: SettingsPage.self)`), böylece sayfa yalnız
   istenince kurulur. Cihazda Ayarlar sayfaları (automation, help, vehicle) çökmeden açıldı; yeni çökme raporu yok.
 
+- **Günlük özet (2026-12-13, 857 test):** `Core/DailySummaryInput` (saf): yalnız bugünkü
+  tanı olayları, VIN/uzun token/seId-no temizliği, en fazla 60 satır ve 4000 karakter,
+  Türkçe talimat. `App/Dashboard/DailySummaryCard` (`@available(iOS 26)`,
+  `FoundationModels`): Araç sekmesinde "Şimdi önemli" altında; özet cihaz üstünde
+  üretilir, dışarı gönderilmez; model yoksa kart yer kaplamaz. iOS 16 hedefinde
+  uygulama kodu derlenir; `Widget/ChargingLiveActivity.swift` hatası ayrıca var (bu
+  işten önce).

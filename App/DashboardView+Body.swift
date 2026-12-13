@@ -15,6 +15,7 @@ extension DashboardView {
             }
             quickActions
             prioritiesSection
+            dailySummarySection
             climateCardBlock
             lastCommandCard
             controlsSection
@@ -56,6 +57,16 @@ extension DashboardView {
         .task(id: vehicle.vin) {
             loadVehiclePhoto()
             loadVehicleAppearance()
+        }
+    }
+
+    /// Günlük özet (iOS 26+ ve Apple Intelligence destekli cihazda); diğerlerinde yer kaplamaz.
+    @ViewBuilder
+    var dailySummarySection: some View {
+        if #available(iOS 26.0, *) {
+            DailySummaryCard(entries: BLEDiagnosticStore.load().map {
+                DailySummaryInput.Entry(date: $0.timestamp, message: $0.message)
+            })
         }
     }
 

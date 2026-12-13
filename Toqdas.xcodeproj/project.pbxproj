@@ -291,6 +291,8 @@
 		0B96EA8862534658A392F267 /* LockEffectTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734452F046DD48D9808CFBC4 /* LockEffectTrigger.swift */; };
 		7EE81DFFA1D7420C9CAA77FD /* LockEffectVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */; };
 		37B2A9586A784343BC9CB6E8 /* DashboardView+Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914F6D322DEC4F7D8E101F59 /* DashboardView+Settings.swift */; };
+		1335618B447A4A849EE8BB52 /* DailySummaryInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30997D6CB76B4B6687296CBB /* DailySummaryInput.swift */; };
+		9848F39E16A1435E9743C6D8 /* DailySummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFD54C3288C4BF29B61BD3D /* DailySummaryCard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -596,6 +598,8 @@
 		734452F046DD48D9808CFBC4 /* LockEffectTrigger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectTrigger.swift; path = App/Dashboard/LockEffectTrigger.swift; sourceTree = "<group>"; };
 		4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LockEffectVideo.swift; path = Core/LockEffectVideo.swift; sourceTree = "<group>"; };
 		914F6D322DEC4F7D8E101F59 /* DashboardView+Settings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Settings.swift"; path = "App/DashboardView+Settings.swift"; sourceTree = "<group>"; };
+		30997D6CB76B4B6687296CBB /* DailySummaryInput.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DailySummaryInput.swift; path = Core/DailySummaryInput.swift; sourceTree = "<group>"; };
+		FEFD54C3288C4BF29B61BD3D /* DailySummaryCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DailySummaryCard.swift; path = App/Dashboard/DailySummaryCard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -712,6 +716,7 @@
 				C03B4C5D6E7F8A9B0C1D2E3F /* PremiumControlsSection.swift */,
 				D14C5D6E7F8A9B0C1D2E3F4A /* ClimateCard.swift */,
 				ADE8D91ADDE3420EBDD87D90 /* LockEffectCard.swift */,
+				FEFD54C3288C4BF29B61BD3D /* DailySummaryCard.swift */,
 				734452F046DD48D9808CFBC4 /* LockEffectTrigger.swift */,
 				E25D6E7F8A9B0C1D2E3F4A5B /* VehicleHealthCard.swift */,
 				6D1E2F3A4B5C6D7E8F901A31 /* VehicleLocationCard.swift */,
@@ -816,6 +821,7 @@
 				EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */,
 				EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */,
 				65230A2B11184721B142D169 /* ChargingCostEstimate.swift */,
+				30997D6CB76B4B6687296CBB /* DailySummaryInput.swift */,
 				06538167AC8F4F58B987BC2D /* LockEffect.swift */,
 				4FC0D18CD1AB4B02BC68F634 /* LockEffectVideo.swift */,
 				F9678CF4A0F04F28B0D21CAD /* LockEffectMarkers.swift */,
@@ -1297,6 +1303,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9848F39E16A1435E9743C6D8 /* DailySummaryCard.swift in Sources */,
+				1335618B447A4A849EE8BB52 /* DailySummaryInput.swift in Sources */,
 				37B2A9586A784343BC9CB6E8 /* DashboardView+Settings.swift in Sources */,
 				7EE81DFFA1D7420C9CAA77FD /* LockEffectVideo.swift in Sources */,
 				0B96EA8862534658A392F267 /* LockEffectTrigger.swift in Sources */,
