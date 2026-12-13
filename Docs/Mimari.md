@@ -1479,3 +1479,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   Foundation Models). Kısayol ifadesi eklenmedi: uygulamanın App Shortcut sınırı (10) dolu;
   niyet Kısayollar uygulamasında görünür. `NotificationPosterTests` Swift 6 eşzamanlılık
   hatası için sayaç kutusuna çevrildi (önceden derleme engelleniyordu).
+- **12 V değer ve zaman tutarlılığı (2026-12-13, 861 test):** Ekrandaki 12 V değeri eskiden canlı
+  telemetriden, zaman etiketi başka bir zaman damgasından geliyordu (75 ve "1 saat önce" birlikte
+  görünüyordu). Artık tüm 12 V okumaları (halka, renk, öncelik, bakım, uyarılar) en son geçmiş
+  ölçümünden (`AuxiliaryBatteryHistory.latest`, değer+zaman aynı kayıt) gelir; kayıt yoksa canlı
+  telemetri. Halkanın altında ölçüm saati gösterilir. Test cihazının `TESTVIN…` sahte geçmiş
+  kaydı gerçek aracı etkilemez.

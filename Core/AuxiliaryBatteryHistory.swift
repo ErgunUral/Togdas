@@ -19,6 +19,10 @@ struct AuxiliaryBatteryHistory: Codable, Equatable {
 
     private(set) var samples: [Sample] = []
 
+    /// En son ölçüm (değer + ölçüm zamanı). Canlı ve bulut okumaları aynı geçmişe
+    /// yazıldığından, ekranın değeri ve zamanı bu tek kayıttan gelir.
+    var latest: Sample? { samples.max { $0.recordedAt < $1.recordedAt } }
+
     /// Android tarafı da günlük kaba tutar; 30 gün makul bir üst sınırdır.
     static let maxSamples = 30
 

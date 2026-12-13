@@ -125,4 +125,16 @@ final class AuxiliaryBatteryHistoryTests: XCTestCase {
         XCTAssertEqual(trend.dailyValues.filter { $0 == nil }.count, 5)
     }
 
+
+    func testLatestIsNewestReadingWithItsOwnTime() {
+        var h = AuxiliaryBatteryHistory()
+        let cal = Calendar(identifier: .gregorian)
+        let morning = Date(timeIntervalSince1970: 1_797_000_000)
+        let later = morning.addingTimeInterval(9 * 3_600)
+        _ = h.record(percent: 95, on: morning, calendar: cal)
+        _ = h.record(percent: 75, on: later, calendar: cal)
+        XCTAssertEqual(h.latest?.percent, 75)
+        XCTAssertEqual(h.latest?.recordedAt, later)
+        XCTAssertNil(AuxiliaryBatteryHistory().latest)
+    }
 }

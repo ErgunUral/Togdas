@@ -49,8 +49,9 @@ extension DashboardView {
                               subtitle: range.map { "\($0) km" }),
                 MiniGaugeItem(title: "12 V",
                               valueText: auxiliaryValueText,
-                              progress: vm.telemetry?.auxiliaryBatteryPercent.map { $0 / 100.0 },
-                              tint: auxiliaryTint)
+                              progress: auxiliaryPercent.map { $0 / 100.0 },
+                              tint: auxiliaryTint,
+                              subtitle: auxiliaryReadingTime)
             ],
             vin: vehicle.vin
         )
@@ -152,14 +153,27 @@ extension DashboardView {
         return true
     }
 
+    /// 12 V değeri: en son kayıtlı ölçüm (değer ve zamanı aynı kaynaktan gelir);
+    /// kayıt yoksa canlı telemetri. Canlı ve geçmiş değer ayrı kaynaklardan
+    /// gelip birbiriyle uyuşmuyordu (değer 75, zaman 1 saat önce gibi).
+    var auxiliaryPercent: Double? {
+        if let latest = storedAuxiliaryHistory.latest { return Double(latest.percent) }
+        return vm.telemetry?.auxiliaryBatteryPercent
+    }
+
+    /// Son 12 V ölçümünün saati ("17:20"); kayıt yoksa nil.
+    var auxiliaryReadingTime: String? {
+        storedAuxiliaryHistory.latest.map { $0.recordedAt.formatted(date: .omitted, time: .shortened) }
+    }
+
     var auxiliaryValueText: String {
-        guard let aux = vm.telemetry?.auxiliaryBatteryPercent else { return "—" }
+        guard let aux = auxiliaryPercent else { return "—" }
         return AuxiliaryBatteryPolicy.percentText(aux) ?? "—"
     }
 
     var auxiliaryTint: Color {
-        guard let assessment = AuxiliaryBatteryPolicy.assess(vm.telemetry?.auxiliaryBatteryPercent) else {
-            return vm.telemetry?.auxiliaryBatteryPercent == nil ? DSColor.muted : DSColor.positive
+        guard let assessment = AuxiliaryBatteryPolicy.assess(auxiliaryPercent) else {
+            return auxiliaryPercent == nil ? DSColor.muted : DSColor.positive
         }
         return assessment.severity == .critical ? DSColor.negative : DSColor.warning
     }
@@ -212,7 +226,7 @@ extension DashboardView {
             inputs.commandUnverifiedDetail = receipt.detail
                 ?? receipt.failureReason?.explanation
         }
-        inputs.auxiliaryPercent = vm.telemetry?.auxiliaryBatteryPercent
+        inputs.auxiliaryPercent = auxiliaryPercent
         let live = model.chargingLive
         inputs.chargingActive = live?.charging == true
         if let target = model.chargingTarget {
@@ -530,7 +544,7 @@ extension DashboardView {
             subtitle: summary.map { "\($0.relativeText) · \($0.sourceText)" } ?? "Henüz veri alınmadı",
             status: careStatus,
             metrics: [
-                HeroMetric(label: "12 V", value: vm.telemetry?.auxiliaryBatteryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
+                HeroMetric(label: "12 V", value: auxiliaryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
                            icon: "car.battery", tint: careAuxiliaryTint),
                 HeroMetric(label: "Lastik", value: lowestTirePSI.map { "\(Int($0.rounded())) PSI" } ?? "—",
                            icon: "circle.dashed", tint: careTireTint),
@@ -552,7 +566,7 @@ extension DashboardView {
     var healthHeadline: String {
         if vm.telemetry?.brakeWarning == true { return "Fren uyarısı var" }
         if vm.telemetry?.engineWarning == true { return "Motor uyarısı var" }
-        if let aux = vm.telemetry?.auxiliaryBatteryPercent, aux < 40 { return "12 V akü zayıf" }
+        if let aux = auxiliaryPercent, aux < 40 { return "12 V akü zayıf" }
         if let low = lowestTirePSI, low < TirePressurePolicy.default.lowThresholdPSI {
             return "Lastik basıncı düşük"
         }
@@ -564,13 +578,13 @@ extension DashboardView {
 
     var careStatus: DSStatus {
         if vm.telemetry?.brakeWarning == true || vm.telemetry?.engineWarning == true { return .critical }
-        if let aux = vm.telemetry?.auxiliaryBatteryPercent, aux < 40 { return .critical }
+        if let aux = auxiliaryPercent, aux < 40 { return .critical }
         if let low = lowestTirePSI, low < TirePressurePolicy.default.criticalThresholdPSI { return .critical }
         return heroStatus
     }
 
     var careAuxiliaryTint: Color {
-        guard let aux = vm.telemetry?.auxiliaryBatteryPercent else { return DSColor.muted }
+        guard let aux = auxiliaryPercent else { return DSColor.muted }
         if aux >= 60 { return DSColor.positive }
         if aux >= 40 { return DSColor.warning }
         return DSColor.negative
@@ -627,7 +641,7 @@ extension DashboardView {
 
     var healthTab: some View {
         VehicleHealthCard(
-            auxiliaryBattery: vm.telemetry?.auxiliaryBatteryPercent,
+            auxiliaryBattery: auxiliaryPercent,
             auxiliaryTrend: auxiliaryTrend,
             tires: vm.telemetry?.tires ?? [],
             insideTemperature: vm.telemetry?.insideTemperatureC,
