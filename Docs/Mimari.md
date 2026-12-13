@@ -1460,3 +1460,9 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   "Yakınlık ve geofence" satırı → Ayarlar, son görülme, konum, Bluetooth).
   Kilit efekti görünürlük kaydı Araç görünümü kartına taşındı. Rehber/ilk açılış
   metinleri güncellendi. DEBUG: `-openSettings <sayfa>`.
+- **Ayarlar çökmesi düzeltmesi (2026-12-13):** "Tüm kontroller" açılınca uygulama çöküyordu. Kök neden
+  (`.ips` raporu, "Thread stack size exceeded"): Yakınlık satırı `NavigationLink { settingsPage(.automation) }`
+  ile tüm Otomasyon sayfasını hemen kuruyordu. Düzeltme: sayfalar değer ile itiliyor
+  (`NavigationLink(value:)` + kökte `navigationDestination(for: SettingsPage.self)`), böylece sayfa yalnız
+  istenince kurulur. Cihazda Ayarlar sayfaları (automation, help, vehicle) çökmeden açıldı; yeni çökme raporu yok.
+

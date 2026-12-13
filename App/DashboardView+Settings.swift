@@ -77,9 +77,7 @@ extension DashboardView {
 
                 Section {
                     ForEach(SettingsPage.allCases) { page in
-                        NavigationLink {
-                            settingsPage(page)
-                        } label: {
+                        NavigationLink(value: page) {
                             settingsRow(page)
                         }
                         .accessibilityIdentifier("settings.\(page.rawValue)")
@@ -349,9 +347,7 @@ extension DashboardView {
     /// Yakınlık ve geofence kartları Ayarlar'a taşındı; sekmede yalnız durum
     /// kalır. Dokununca Ayarlar → Dijital anahtar ve otomasyon açılır.
     var automationStatusRow: some View {
-        NavigationLink {
-            settingsPage(.automation)
-        } label: {
+        NavigationLink(value: SettingsPage.automation) {
             HStack(spacing: 12) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(ToggTheme.text(.lead))

@@ -254,6 +254,11 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $showSettings) {
                 settingsRoot
             }
+            // Ayar sayfaları değer ile itilir: sayfa yalnız istendiğinde kurulur
+            // (önceki sürüm NavigationLink içinde hemen kuruyordu → yığın taşması).
+            .navigationDestination(for: SettingsPage.self) { page in
+                settingsPage(page)
+            }
             #if DEBUG
             .task {
                 // Geliştirme: `-openSettings 1` ile açılışta Ayarlar (ekran kontrolü).
