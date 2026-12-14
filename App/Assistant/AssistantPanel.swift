@@ -3,6 +3,7 @@
 // yönlendirmeleri bu sürümde yalnız bilgi amaçlı gösterilir.
 
 import SwiftUI
+import UIKit
 
 extension DashboardView {
     var assistantTab: some View {
@@ -24,6 +25,7 @@ struct AssistantPanel: View {
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
     @State private var lastQuestion: String?
     @State private var showTariff = false
+    @State private var history = AssistantHistory()
 
     private let router = AssistantRouter()
 
@@ -44,6 +46,9 @@ struct AssistantPanel: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(DSColor.accent)
+            .accessibilityLabel(voice.isListening ? "Dinlemeyi bitir" : "Konuş")
+            .accessibilityHint("Sorunu söyle. Konuşman bitince yanıt verilir.")
+            .accessibilityValue(voice.isListening ? "Dinleniyor" : "")
             .accessibilityIdentifier("assistant.dictate")
 
             if case .failed(let message) = voice.phase {
@@ -72,6 +77,28 @@ struct AssistantPanel: View {
                 .accessibilityIdentifier("assistant.speak")
             }
 
+            if !history.items.isEmpty {
+                VStack(alignment: .leading, spacing: DSSpace.xs) {
+                    Text("Son sorular")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(history.items) { item in
+                        Button {
+                            voice.speak(item.answer)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.question).font(.footnote.weight(.semibold))
+                                Text(item.answer).font(.footnote).foregroundStyle(DSColor.muted)
+                                    .lineLimit(2)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Yanıtı yeniden dinlemek için dokun")
+                    }
+                }
+            }
+
             Button("Şarj ayarları") { showTariff = true }
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.tariff")
@@ -96,8 +123,15 @@ struct AssistantPanel: View {
                 return
             }
             lastQuestion = text
-            answer = respond(to: text)
-            voice.speak(answer ?? "")
+            let reply = respond(to: text)
+            answer = reply
+            history.add(question: text, answer: reply)
+            // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
+            if UIAccessibility.isVoiceOverRunning {
+                UIAccessibility.post(notification: .announcement, argument: reply)
+            } else {
+                voice.speak(reply)
+            }
         }
         voice.begin()
     }
