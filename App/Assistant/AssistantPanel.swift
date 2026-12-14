@@ -29,6 +29,8 @@ struct AssistantPanel: View {
     @State private var lastQuestion: String?
     @State private var showTariff = false
     @State private var history = AssistantHistory()
+    /// Toggy'nin düşünme durumu: soru alındı, yanıt henüz hazır değil.
+    @State private var isThinking = false
 
     private let router = AssistantRouter()
 
@@ -37,6 +39,16 @@ struct AssistantPanel: View {
             Text("Asistan")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: DSSpace.xxs) {
+                ToggyView(mood: ToggyStateMapper.mood(isListening: voice.isListening,
+                                                      isThinking: isThinking,
+                                                      isSpeaking: voice.isSpeaking))
+                Text("Toggy")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity)
             Text("Sesle sor veya komut ver. Kilit, bagaj ve klima komutları onay ister.")
                 .font(.footnote)
                 .foregroundStyle(DSColor.muted)
@@ -126,17 +138,24 @@ struct AssistantPanel: View {
                 return
             }
             lastQuestion = text
-            let reply = respond(to: text)
-            answer = reply
-            history.add(question: text, answer: reply)
-            // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
-            if UIAccessibility.isVoiceOverRunning {
-                UIAccessibility.post(notification: .announcement, argument: reply)
-            } else {
-                voice.speak(reply)
-            }
-            if AssistantDetailQuery.isDetailQuery(text), #available(iOS 26.0, *) {
-                narrateDetail(for: text, fallback: reply)
+            isThinking = true
+            Task { @MainActor in
+                // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                let reply = respond(to: text)
+                answer = reply
+                history.add(question: text, answer: reply)
+                // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
+                if UIAccessibility.isVoiceOverRunning {
+                    UIAccessibility.post(notification: .announcement, argument: reply)
+                } else {
+                    voice.speak(reply)
+                }
+                if AssistantDetailQuery.isDetailQuery(text), #available(iOS 26.0, *) {
+                    narrateDetail(for: text, fallback: reply)
+                } else {
+                    isThinking = false
+                }
             }
         }
         voice.begin()
@@ -148,6 +167,7 @@ struct AssistantPanel: View {
     private func narrateDetail(for question: String, fallback: String) {
         let currentFacts = facts()
         Task { @MainActor in
+            defer { isThinking = false }
             guard let narrated = await VehicleNarrator.narrate(currentFacts),
                   lastQuestion == question, answer == fallback else { return }
             answer = narrated

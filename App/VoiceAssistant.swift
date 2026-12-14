@@ -10,7 +10,7 @@ import Speech
 /// - Niyet ayrıştırma ve komut yürütme bu sınıfın dışında; burada yalnızca
 ///   mikrofon, tanıma ve sesli yanıt yönetilir.
 @MainActor
-final class VoiceAssistant: NSObject, ObservableObject {
+final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     enum Phase: Equatable {
         case idle
         case listening
@@ -40,6 +40,8 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @Published private(set) var transcript = ""
     @Published private(set) var reply = ""
     @Published private(set) var isListening = false
+    /// Sesli yanıt okunurken true; Toggy'nin konuşma animasyonu bunu izler.
+    @Published private(set) var isSpeaking = false
     /// Dikte modu: tanınan metin komut olarak işlenmez, bu geri çağrıya verilir.
     /// Asistan paneli kullanır; eylemler yalnız onay kapısı üzerinden yürür.
     var dictationHandler: ((String) -> Void)?
@@ -79,6 +81,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        synthesizer.delegate = self
         #if DEBUG
         print("[Voice] tr-TR tanıyıcı: \(recognizer != nil), cihaz üstü: \(recognizer?.supportsOnDeviceRecognition ?? false)")
         #endif
@@ -280,6 +283,16 @@ final class VoiceAssistant: NSObject, ObservableObject {
         recognizeRecording(url, generation: generation)
     }
 
+    // Delegate geri çağrıları sistem kuyruğunda gelir; sınıf @MainActor olduğu için
+    // ana aktöre açıkça atlanır (bkz. izin geri çağrısı çökmesi).
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.isSpeaking = false }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.isSpeaking = false }
+    }
+
     func speak(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -293,6 +306,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         utterance.rate = 0.47
         speechGeneration += 1
         let generation = speechGeneration
+        isSpeaking = true
         synthesizer.speak(utterance)
         #if DEBUG
         print("[Voice] TTS başladı")
