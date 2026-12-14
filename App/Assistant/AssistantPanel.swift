@@ -105,6 +105,9 @@ struct AssistantPanel: View {
     /// Yanıtı üretir: haftalık özet, şarj planı, durum sorguları (sesli asistanla
     /// aynı kaynak) ya da yönlendirme metni.
     private func respond(to text: String) -> String {
+        if let setting = AssistantSettingsParser.parse(text) {
+            return AssistantSettingsApply.apply(setting)
+        }
         if AssistantWeeklyQuery.isWeeklyQuery(text) {
             return AssistantWeekly.answer(vin: vin)
         }
