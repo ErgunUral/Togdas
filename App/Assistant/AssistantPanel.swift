@@ -15,6 +15,8 @@ struct AssistantPanel: View {
     @StateObject private var voice = VoiceAssistant()
     @State private var input = ""
     @State private var answer: String?
+    /// Soru sesle sorulduysa yanıt sesli okunur.
+    @State private var questionWasDictated = false
     @State private var showTariff = false
 
     private let router = AssistantRouter()
@@ -62,6 +64,13 @@ struct AssistantPanel: View {
                 Text(answer)
                     .font(.body)
                     .accessibilityIdentifier("assistant.answer")
+                Button {
+                    voice.speak(answer)
+                } label: {
+                    Label("Sesli dinle", systemImage: "speaker.wave.2.fill")
+                }
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.speak")
             }
         }
         .padding(DSSpace.md)
@@ -78,7 +87,10 @@ struct AssistantPanel: View {
             return
         }
         voice.dictationHandler = { text in
-            if !text.isEmpty { input = text }
+            if !text.isEmpty {
+                input = text
+                questionWasDictated = true
+            }
         }
         voice.begin()
     }
@@ -92,6 +104,10 @@ struct AssistantPanel: View {
         } else {
             answer = Self.answer(for: router.route(input))
         }
+        if questionWasDictated, let answer {
+            voice.speak(answer)
+        }
+        questionWasDictated = false
         input = ""
     }
 
