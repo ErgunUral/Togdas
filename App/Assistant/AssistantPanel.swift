@@ -12,7 +12,7 @@ extension DashboardView {
         AssistantPanel(vin: vehicle.vin,
                        statusReply: { voiceStatusResponse($0) },
                        commandReply: { voiceCommandResponse($0) },
-                       detailReply: { assistantDetailText() })
+                       facts: { assistantVehicleFacts() })
     }
 }
 
@@ -21,8 +21,8 @@ struct AssistantPanel: View {
     let statusReply: (VoiceStatusTopic) -> String
     /// Araç komutu: sesli asistanın politika + onay akışından geçer (onay ekranı, Face ID).
     let commandReply: (VoiceCommand) -> String
-    /// Tüm araç durumunun detaylı özeti (sürücü isterse).
-    let detailReply: () -> String
+    /// Araç verisi (detaylı özet ve dil modeli anlatımı için).
+    let facts: () -> VehicleFacts
     @StateObject private var voice = VoiceAssistant()
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
@@ -135,8 +135,24 @@ struct AssistantPanel: View {
             } else {
                 voice.speak(reply)
             }
+            if AssistantDetailQuery.isDetailQuery(text), #available(iOS 26.0, *) {
+                narrateDetail(for: text, fallback: reply)
+            }
         }
         voice.begin()
+    }
+
+    /// Dil modeliyle doğal anlatım üretir. Model yoksa ya da kapıdan geçmezse
+    /// kural tabanlı yanıt kalır. Sonuç yalnızca hâlâ aynı soru ekrandaysa uygulanır.
+    @available(iOS 26.0, *)
+    private func narrateDetail(for question: String, fallback: String) {
+        let currentFacts = facts()
+        Task { @MainActor in
+            guard let narrated = await VehicleNarrator.narrate(currentFacts),
+                  lastQuestion == question, answer == fallback else { return }
+            answer = narrated
+            voice.speak(narrated)
+        }
     }
 
     /// Yanıtı üretir: haftalık özet, şarj planı, durum sorguları (sesli asistanla
@@ -146,7 +162,7 @@ struct AssistantPanel: View {
             return AssistantSettingsApply.apply(setting)
         }
         if AssistantDetailQuery.isDetailQuery(text) {
-            return detailReply()
+            return VehicleDetailSummary.text(facts())
         }
         if AssistantWeeklyQuery.isWeeklyQuery(text) {
             return AssistantWeekly.answer(vin: vin)
