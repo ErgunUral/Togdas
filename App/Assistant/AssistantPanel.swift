@@ -11,7 +11,8 @@ extension DashboardView {
         // böylece iki yüzey aynı soruya aynı cevabı verir.
         AssistantPanel(vin: vehicle.vin,
                        statusReply: { voiceStatusResponse($0) },
-                       commandReply: { voiceCommandResponse($0) })
+                       commandReply: { voiceCommandResponse($0) },
+                       detailReply: { assistantDetailText() })
     }
 }
 
@@ -20,6 +21,8 @@ struct AssistantPanel: View {
     let statusReply: (VoiceStatusTopic) -> String
     /// Araç komutu: sesli asistanın politika + onay akışından geçer (onay ekranı, Face ID).
     let commandReply: (VoiceCommand) -> String
+    /// Tüm araç durumunun detaylı özeti (sürücü isterse).
+    let detailReply: () -> String
     @StateObject private var voice = VoiceAssistant()
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
@@ -141,6 +144,9 @@ struct AssistantPanel: View {
     private func respond(to text: String) -> String {
         if let setting = AssistantSettingsParser.parse(text) {
             return AssistantSettingsApply.apply(setting)
+        }
+        if AssistantDetailQuery.isDetailQuery(text) {
+            return detailReply()
         }
         if AssistantWeeklyQuery.isWeeklyQuery(text) {
             return AssistantWeekly.answer(vin: vin)
