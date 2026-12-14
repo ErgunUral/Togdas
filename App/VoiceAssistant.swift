@@ -56,7 +56,9 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     private var audioEngine: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var urlRequest: SFSpeechURLRecognitionRequest?
-    private var activeRecorder: AVAudioRecorder?
+    /// Dikte kaydı motor tabanlı (AVAudioEngine → dosya). AVAudioRecorder, giriş rotası
+    /// boşken sessiz kalıyordu; aynı motor Toggy dinleyicisinde çalışıyor.
+    private var captureEngine: AVAudioEngine?
     private var recordingURL: URL?
     private var task: SFSpeechRecognitionTask?
     private var tapInstalled = false
@@ -243,8 +245,7 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         isListening = false
         timeoutTask?.cancel()
         timeoutTask = nil
-        activeRecorder?.stop()
-        activeRecorder = nil
+        stopCapture()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         let url = recordingURL
         let generation = recognitionGeneration
@@ -422,21 +423,25 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         logAudioEnvironment("oturum \(generation): etkin")
 
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("voice-\(UUID().uuidString).m4a")
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44_100,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
-        ]
-
-        let recorder = try AVAudioRecorder(url: url, settings: settings)
-        recorder.isMeteringEnabled = true
-        guard recorder.prepareToRecord(), recorder.record(forDuration: 15) else {
+            .appendingPathComponent("voice-\(UUID().uuidString).caf")
+        let captureEngine = AVAudioEngine()
+        let captureInput = captureEngine.inputNode
+        let captureFormat = captureInput.outputFormat(forBus: 0)
+        guard captureFormat.sampleRate > 0, captureFormat.channelCount > 0 else {
+            throw VoiceError.recordingFailed
+        }
+        let file = try AVAudioFile(forWriting: url, settings: captureFormat.settings)
+        captureInput.installTap(onBus: 0, bufferSize: 4096, format: captureFormat,
+                                block: Self.fileTapBlock(file: file))
+        captureEngine.prepare()
+        do {
+            try captureEngine.start()
+        } catch {
+            captureInput.removeTap(onBus: 0)
             try? FileManager.default.removeItem(at: url)
             throw VoiceError.recordingFailed
         }
-        activeRecorder = recorder
+        self.captureEngine = captureEngine
         recordingURL = url
         finished = false
         isListening = true
@@ -444,13 +449,29 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         let route = session.currentRoute.inputs
             .map { "\($0.portType.rawValue):\($0.portName)" }
             .joined(separator: ", ")
-        VoiceLog.debug("oturum \(generation): kayıt çalışıyor=\(recorder.isRecording), giriş yolu=\(route.isEmpty ? "—" : route)")
+        VoiceLog.debug("oturum \(generation): kayıt çalışıyor=\(captureEngine.isRunning), giriş yolu=\(route.isEmpty ? "—" : route)")
 
         timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 15_000_000_000)
             guard !Task.isCancelled else { return }
             await MainActor.run { self?.stopListening() }
+        }
+    }
+
+    private func stopCapture() {
+        if let engine = captureEngine {
+            if engine.isRunning { engine.stop() }
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        captureEngine = nil
+    }
+
+    // Kayıt tamponu gerçek zamanlı ses iş parçacığında yazılır; closure'ı @MainActor
+    // sınıf içinde yazmak SIGTRAP çökmesine yol açar (bkz. WakeWordListener).
+    nonisolated static func fileTapBlock(file: AVAudioFile) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            try? file.write(from: buffer)
         }
     }
 
@@ -879,10 +900,7 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         timeoutTask?.cancel()
         timeoutTask = nil
 
-        if let recorder = activeRecorder {
-            if recorder.isRecording { recorder.stop() }
-        }
-        activeRecorder = nil
+        stopCapture()
 
         if let engine = audioEngine {
             if engine.isRunning { engine.stop() }
