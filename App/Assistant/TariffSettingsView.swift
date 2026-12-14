@@ -11,6 +11,8 @@ struct TariffSettingsView: View {
     @State private var startHour: Int
     @State private var endHour: Int
     @State private var priceText: String
+    @State private var capacityText: String
+    @State private var chargerText: String
     @State private var error: String?
 
     init(defaults: UserDefaults = .standard) {
@@ -21,6 +23,12 @@ struct TariffSettingsView: View {
         _endHour = State(initialValue: hasTariff ? defaults.integer(forKey: AssistantPlanner.nightEndKey) : 6)
         _priceText = State(initialValue: hasTariff
             ? String(format: "%.2f", defaults.double(forKey: AssistantPlanner.nightPriceKey)) : "")
+        let capacity = defaults.object(forKey: AssistantPlanner.capacityKey) == nil
+            ? DrivingStats.batteryCapacityKWh : defaults.double(forKey: AssistantPlanner.capacityKey)
+        let charger = defaults.object(forKey: AssistantPlanner.chargerKey) == nil
+            ? AssistantPlanner.defaultChargerKW : defaults.double(forKey: AssistantPlanner.chargerKey)
+        _capacityText = State(initialValue: String(format: "%.1f", capacity))
+        _chargerText = State(initialValue: String(format: "%.1f", charger))
     }
 
     var body: some View {
@@ -29,6 +37,14 @@ struct TariffSettingsView: View {
                 Section {
                     Toggle("Gece tarifesi var", isOn: $enabled)
                         .accessibilityIdentifier("tariff.enabled")
+                }
+                Section("Araç ve şarj") {
+                    TextField("Batarya kapasitesi (kWh)", text: $capacityText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityIdentifier("vehicle.capacity")
+                    TextField("Şarj gücü (kW)", text: $chargerText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityIdentifier("vehicle.charger")
                 }
                 if enabled {
                     Section("Gece penceresi") {
@@ -52,7 +68,7 @@ struct TariffSettingsView: View {
                         .foregroundStyle(DSColor.muted)
                 }
             }
-            .navigationTitle("Tarife")
+            .navigationTitle("Şarj ayarları")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -67,6 +83,17 @@ struct TariffSettingsView: View {
     }
 
     private func save() {
+        switch VehicleInput.values(capacityText: capacityText, chargerText: chargerText) {
+        case .failure(.invalidCapacity):
+            error = "Batarya kapasitesi 10–200 kWh arasında olmalı."
+            return
+        case .failure(.invalidChargerPower):
+            error = "Şarj gücü 1–250 kW arasında olmalı."
+            return
+        case .success(let vehicle):
+            defaults.set(vehicle.capacityKWh, forKey: AssistantPlanner.capacityKey)
+            defaults.set(vehicle.chargerKW, forKey: AssistantPlanner.chargerKey)
+        }
         guard enabled else {
             defaults.removeObject(forKey: AssistantPlanner.nightStartKey)
             defaults.removeObject(forKey: AssistantPlanner.nightEndKey)

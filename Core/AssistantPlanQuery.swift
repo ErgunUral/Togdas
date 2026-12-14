@@ -11,9 +11,22 @@ public enum AssistantPlanQuery {
         return text.contains("ne zaman") || text.contains("ucuz") || text.contains("planla")
     }
 
-    /// Plan sonucunu kullanıcıya gösterilecek metne çevirir. Varsayımları açıkça söyler.
+    public struct Assumptions: Equatable, Sendable {
+        public let capacityKWh: Double
+        public let chargerKW: Double
+        public let targetPercent: Double
+
+        public init(capacityKWh: Double, chargerKW: Double, targetPercent: Double) {
+            self.capacityKWh = capacityKWh
+            self.chargerKW = chargerKW
+            self.targetPercent = targetPercent
+        }
+    }
+
+    /// Plan sonucunu kullanıcıya gösterilecek metne çevirir. Kullanılan varsayımları söyler.
     public static func answer(plan: ChargePlan?, dayPricePerKWh: Double,
-                              hasCheapWindow: Bool, calendar: Calendar) -> String {
+                              hasCheapWindow: Bool, calendar: Calendar,
+                              assumptions: Assumptions) -> String {
         guard let plan else {
             return "Bu hedefe belirtilen süre içinde şarjla ulaşılamıyor."
         }
@@ -31,7 +44,7 @@ public enum AssistantPlanQuery {
         } else {
             text += " Gece tarifesi tanımlı değil; gündüz fiyatıyla hesaplandı."
         }
-        text += " Varsayımlar: 11 kW şarj, 88,5 kWh kapasite, %80 hedef."
+        text += " Varsayımlar: \(ExperienceFormat.oneDecimal(assumptions.chargerKW)) kW şarj, \(ExperienceFormat.oneDecimal(assumptions.capacityKWh)) kWh kapasite, %\(Int(assumptions.targetPercent)) hedef."
         return text
     }
 }

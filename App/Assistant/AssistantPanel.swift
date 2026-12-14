@@ -41,7 +41,7 @@ struct AssistantPanel: View {
                     .accessibilityIdentifier("assistant.submit")
             }
 
-            Button("Tarife ayarla") { showTariff = true }
+            Button("Şarj ayarları") { showTariff = true }
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.tariff")
 

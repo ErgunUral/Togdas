@@ -8,8 +8,10 @@ enum AssistantPlanner {
     static let nightEndKey = "toqq.tariff.nightEnd"
     static let nightPriceKey = "toqq.tariff.nightPrice"
 
-    static let chargerKW: Double = 11
+    static let capacityKey = "toqq.battery.kWh"
+    static let chargerKey = "toqq.charger.kW"
     static let targetPercent: Double = 80
+    static let defaultChargerKW: Double = 11
 
     static func answer(now: Date = Date(), defaults: UserDefaults = .standard) -> String {
         guard let snapshot = VehicleWidgetSnapshotStore.load(),
@@ -31,11 +33,18 @@ enum AssistantPlanner {
                                  pricePerKWh: defaults.double(forKey: nightPriceKey))
         }
 
+        let capacity = defaults.object(forKey: capacityKey) == nil
+            ? DrivingStats.batteryCapacityKWh : defaults.double(forKey: capacityKey)
+        let charger = defaults.object(forKey: chargerKey) == nil
+            ? defaultChargerKW : defaults.double(forKey: chargerKey)
+
         let plan = ChargePlanner.plan(now: now, startPercent: battery, targetPercent: targetPercent,
-                                      capacityKWh: DrivingStats.batteryCapacityKWh, chargerKW: chargerKW,
+                                      capacityKWh: capacity, chargerKW: charger,
                                       dayPricePerKWh: dayPrice, cheapWindow: cheap,
                                       departure: nil, calendar: calendar)
         return AssistantPlanQuery.answer(plan: plan, dayPricePerKWh: dayPrice,
-                                         hasCheapWindow: cheap != nil, calendar: calendar)
+                                         hasCheapWindow: cheap != nil, calendar: calendar,
+                                         assumptions: .init(capacityKWh: capacity, chargerKW: charger,
+                                                            targetPercent: targetPercent))
     }
 }
