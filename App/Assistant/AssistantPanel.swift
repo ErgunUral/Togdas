@@ -158,6 +158,8 @@ struct AssistantPanel: View {
             voice.stopListening()
             return
         }
+        // Toggy dinleyicisi mikrofonu tutuyorsa dikte boş ses alır: önce durdur.
+        wake.stop()
         voice.dictationHandler = { text in
             answerQuestion(text)
         }
