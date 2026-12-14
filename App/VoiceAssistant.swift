@@ -397,25 +397,11 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         }
 
         let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setActive(false, options: .notifyOthersOnDeactivation)
-        } catch {
-            VoiceLog.debug("önceki ses oturumu kapatılamadı: \(error.localizedDescription)")
-        }
-        // Kayıt sırasında çalma gerekmez: playAndRecord + defaultToSpeaker kaydı sırasında
-        // giriş rotası düşüyordu (konsolda rota giriş=— ve tepe 0.0000). Yalnız kayıt
-        // kategorisi kullanılır.
-        // Ölçüm modu: Toggy dinleyicisinde (çalışan yol) giriş rotası kayıt boyunca dolu
-        // kalıyor; varsayılan modda kayıt sırasında giriş rotası boşalıyordu.
+        // Toggy dinleyicisiyle aynı oturum kurulumu: oturumu kapatıp yeniden açmadan,
+        // ölçüm modunda kayıt kategorisi; dahili mikrofonu zorla seçmeden.
+        // (Konsolda çalışan dinleyicide giriş rotası dolu kalıyordu.)
         try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
         try session.setActive(true, options: [])
-        if let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
-            do {
-                try session.setPreferredInput(builtIn)
-            } catch {
-                VoiceLog.debug("dahili mikrofon seçilemedi: \(error.localizedDescription)")
-            }
-        }
         let availableInputs = session.availableInputs?
             .map { "\($0.portType.rawValue):\($0.portName)" }
             .joined(separator: ", ") ?? "—"
