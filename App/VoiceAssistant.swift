@@ -40,6 +40,9 @@ final class VoiceAssistant: NSObject, ObservableObject {
     @Published private(set) var transcript = ""
     @Published private(set) var reply = ""
     @Published private(set) var isListening = false
+    /// Dikte modu: tanınan metin komut olarak işlenmez, bu geri çağrıya verilir.
+    /// Asistan paneli kullanır; eylemler yalnız onay kapısı üzerinden yürür.
+    var dictationHandler: ((String) -> Void)?
 
     /// Niyet ayrıştırma ve yanıt üretimi için geri çağırma. Dönen metin sesli okunur.
     var onUtterance: ((String) -> String)?
@@ -209,6 +212,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     /// Mikrofonu kapatır ve tanımayı iptal eder; yanıt üretmez.
     func cancel() {
+        dictationHandler = nil
         fillerRestartTask?.cancel()
         fillerRestartTask = nil
         teardownAudio()
@@ -219,6 +223,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
 
     /// Mikrofonu kapatır ve bellekteki transkript/yanıtı temizler; yanıt üretmez.
     func end() {
+        dictationHandler = nil
         fillerRestartTask?.cancel()
         fillerRestartTask = nil
         teardownAudio()
@@ -624,6 +629,13 @@ final class VoiceAssistant: NSObject, ObservableObject {
     private func finish(with text: String) {
         guard !finished else { return }
         finished = true
+        if let handler = dictationHandler {
+            dictationHandler = nil
+            teardownAudio()
+            phase = .idle
+            handler(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            return
+        }
         let stats = bufferCounter.snapshot
         VoiceLog.debug("işleniyor: \"\(text)\" (tampon \(stats.count), tepe \(String(format: "%.4f", stats.peak)))")
         guard stats.peak >= 0.0005 else {

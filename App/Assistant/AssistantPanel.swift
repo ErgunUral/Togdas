@@ -12,6 +12,7 @@ extension DashboardView {
 
 struct AssistantPanel: View {
     let vin: String
+    @StateObject private var voice = VoiceAssistant()
     @State private var input = ""
     @State private var answer: String?
     @State private var showTariff = false
@@ -38,10 +39,19 @@ struct AssistantPanel: View {
                     .onSubmit(submit)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("assistant.input")
-                Button("Sor", action: submit)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .disabled(!canSubmit)
-                    .accessibilityIdentifier("assistant.submit")
+                HStack {
+                    Button(voice.isListening ? "Dinlemeyi bitir" : "Konuş", action: toggleDictation)
+                        .accessibilityIdentifier("assistant.dictate")
+                    Spacer()
+                    Button("Sor", action: submit)
+                        .disabled(!canSubmit)
+                        .accessibilityIdentifier("assistant.submit")
+                }
+                if case .failed(let message) = voice.phase {
+                    Text(message).font(.footnote).foregroundStyle(DSColor.negative)
+                } else if case .denied(let message) = voice.phase {
+                    Text(message).font(.footnote).foregroundStyle(DSColor.negative)
+                }
             }
 
             Button("Şarj ayarları") { showTariff = true }
@@ -58,6 +68,19 @@ struct AssistantPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
         .sheet(isPresented: $showTariff) { TariffSettingsView() }
+    }
+
+    /// Konuşulan metni giriş alanına yazar; kullanıcı kontrol edip "Sor"a basar.
+    /// Metin otomatik gönderilmez.
+    private func toggleDictation() {
+        if voice.isListening {
+            voice.stopListening()
+            return
+        }
+        voice.dictationHandler = { text in
+            if !text.isEmpty { input = text }
+        }
+        voice.begin()
     }
 
     private func submit() {
