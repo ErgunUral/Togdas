@@ -8,13 +8,17 @@ extension DashboardView {
     var assistantTab: some View {
         // Durum yanıtları sesli asistanla aynı kaynaktan gelir (canlı telemetri);
         // böylece iki yüzey aynı soruya aynı cevabı verir.
-        AssistantPanel(vin: vehicle.vin, statusReply: { voiceStatusResponse($0) })
+        AssistantPanel(vin: vehicle.vin,
+                       statusReply: { voiceStatusResponse($0) },
+                       commandReply: { voiceCommandResponse($0) })
     }
 }
 
 struct AssistantPanel: View {
     let vin: String
     let statusReply: (VoiceStatusTopic) -> String
+    /// Araç komutu: sesli asistanın politika + onay akışından geçer (onay ekranı, Face ID).
+    let commandReply: (VoiceCommand) -> String
     @StateObject private var voice = VoiceAssistant()
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
@@ -28,7 +32,7 @@ struct AssistantPanel: View {
             Text("Asistan")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("Sesle sor. Bu sürümde yalnız okuma yapılır; komut gönderilmez.")
+            Text("Sesle sor veya komut ver. Kilit, bagaj ve klima komutları onay ister.")
                 .font(.footnote)
                 .foregroundStyle(DSColor.muted)
 
@@ -107,11 +111,13 @@ struct AssistantPanel: View {
         if AssistantPlanQuery.isPlanQuery(text) {
             return AssistantPlanner.answer(for: text)
         }
-        return Self.answer(for: AssistantRouter().route(text), statusReply: statusReply)
+        return Self.answer(for: AssistantRouter().route(text), statusReply: statusReply, commandReply: commandReply)
     }
 
     /// Yönlendirme sonucunu kullanıcıya gösterilecek metne çevirir.
-    static func answer(for route: AssistantRoute, statusReply: (VoiceStatusTopic) -> String) -> String {
+    static func answer(for route: AssistantRoute,
+                       statusReply: (VoiceStatusTopic) -> String,
+                       commandReply: (VoiceCommand) -> String) -> String {
         switch route {
         case .query(.status(let topic)):
             return statusReply(topic)
@@ -120,22 +126,18 @@ struct AssistantPanel: View {
         case .query:
             return "Bu bilgi Asistan'da henüz yok. Araç sekmesinden bakabilirsin."
         case .action(let command):
-            return "Bu sürümde komut gönderilmez (\(describe(command)))."
+            // Yalnız araç komutları: kilit, bagaj, cam, klima. Ayar değiştiren
+            // komutlar (oto kilit, oto kapanma) bu panelden çalıştırılmaz.
+            switch command {
+            case .lock, .unlock, .trunk, .windows, .climate:
+                return commandReply(command)
+            default:
+                return "Bu komutu Asistan'dan veremiyorum. Sesli komut ekranını kullanabilirsin."
+            }
         case .clarify(.multipleActions):
             return "Tek seferde bir işlem yapabilirim. Hangisini istersin?"
         case .clarify(.unknown):
             return "Bunu anlayamadım. Örnek: \"arabanın şarjı kaç\"."
-        }
-    }
-
-    private static func describe(_ command: VoiceCommand) -> String {
-        switch command {
-        case .lock: return "kilitle"
-        case .unlock: return "kilidi aç"
-        case .trunk(let open): return open ? "bagajı aç" : "bagajı kapat"
-        case .windows(let open): return open ? "camları aç" : "camları kapat"
-        case .climate: return "klima"
-        default: return "işlem"
         }
     }
 }
