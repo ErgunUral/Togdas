@@ -405,7 +405,9 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         // Kayıt sırasında çalma gerekmez: playAndRecord + defaultToSpeaker kaydı sırasında
         // giriş rotası düşüyordu (konsolda rota giriş=— ve tepe 0.0000). Yalnız kayıt
         // kategorisi kullanılır.
-        try session.setCategory(.record, mode: .default, options: [])
+        // Ölçüm modu: Toggy dinleyicisinde (çalışan yol) giriş rotası kayıt boyunca dolu
+        // kalıyor; varsayılan modda kayıt sırasında giriş rotası boşalıyordu.
+        try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
         try session.setActive(true, options: [])
         if let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
             do {
