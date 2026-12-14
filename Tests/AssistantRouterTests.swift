@@ -31,3 +31,16 @@ final class AssistantRouterTests: XCTestCase {
         XCTAssertEqual(router.route("Ankara'ya gidebilir miyim"), .clarify(reason: .unknown))
     }
 }
+
+final class AssistantAuxBatteryRoutingTests: XCTestCase {
+    func testTwelveVoltBatteryQuestionsAreAuxiliaryStatus() {
+        let router = AssistantRouter()
+        XCTAssertEqual(router.route("12 V akünün şarjı kaç"), .query(.status(.auxiliaryBattery)))
+        XCTAssertEqual(router.route("akü kaç yüzde"), .query(.status(.auxiliaryBattery)))
+        XCTAssertEqual(router.route("12 volt akü ne durumda"), .query(.status(.auxiliaryBattery)))
+    }
+
+    func testVehicleBatteryStillBattery() {
+        XCTAssertEqual(AssistantRouter().route("arabanın şarjı kaç"), .query(.status(.battery)))
+    }
+}

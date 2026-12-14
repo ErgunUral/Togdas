@@ -6,12 +6,15 @@ import SwiftUI
 
 extension DashboardView {
     var assistantTab: some View {
-        AssistantPanel(vin: vehicle.vin)
+        // Durum yanıtları sesli asistanla aynı kaynaktan gelir (canlı telemetri);
+        // böylece iki yüzey aynı soruya aynı cevabı verir.
+        AssistantPanel(vin: vehicle.vin, statusReply: { voiceStatusResponse($0) })
     }
 }
 
 struct AssistantPanel: View {
     let vin: String
+    let statusReply: (VoiceStatusTopic) -> String
     @StateObject private var voice = VoiceAssistant()
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
@@ -89,28 +92,31 @@ struct AssistantPanel: View {
                 return
             }
             lastQuestion = text
-            answer = Self.respond(to: text, vin: vin)
+            answer = respond(to: text)
             voice.speak(answer ?? "")
         }
         voice.begin()
     }
 
-    /// Yanıtı üretir (sorgu, plan, haftalık özet ya da yönlendirme metni).
-    static func respond(to text: String, vin: String) -> String {
+    /// Yanıtı üretir: haftalık özet, şarj planı, durum sorguları (sesli asistanla
+    /// aynı kaynak) ya da yönlendirme metni.
+    private func respond(to text: String) -> String {
         if AssistantWeeklyQuery.isWeeklyQuery(text) {
             return AssistantWeekly.answer(vin: vin)
         }
         if AssistantPlanQuery.isPlanQuery(text) {
             return AssistantPlanner.answer(for: text)
         }
-        return answer(for: AssistantRouter().route(text))
+        return Self.answer(for: AssistantRouter().route(text), statusReply: statusReply)
     }
 
     /// Yönlendirme sonucunu kullanıcıya gösterilecek metne çevirir.
-    static func answer(for route: AssistantRoute) -> String {
+    static func answer(for route: AssistantRoute, statusReply: (VoiceStatusTopic) -> String) -> String {
         switch route {
-        case .query(.status(let topic)) where [.battery, .range, .locks].contains(topic):
-            return statusText(for: topic)
+        case .query(.status(let topic)):
+            return statusReply(topic)
+        case .query(.help):
+            return VoiceCommandPolicy.helpText
         case .query:
             return "Bu bilgi Asistan'da henüz yok. Araç sekmesinden bakabilirsin."
         case .action(let command):
@@ -119,27 +125,6 @@ struct AssistantPanel: View {
             return "Tek seferde bir işlem yapabilirim. Hangisini istersin?"
         case .clarify(.unknown):
             return "Bunu anlayamadım. Örnek: \"arabanın şarjı kaç\"."
-        }
-    }
-
-    private static func statusText(for topic: VoiceStatusTopic) -> String {
-        guard let snapshot = VehicleWidgetSnapshotStore.load() else {
-            return "Araç verisi yok. Toqdas'ı açıp bir kez yenileyin."
-        }
-        let age = Date().timeIntervalSince(snapshot.savedAt)
-        let freshness: String
-        if age < 120 {
-            freshness = "Az önce güncellendi."
-        } else if age < 3_600 {
-            freshness = "\(Int(age / 60)) dakika önce güncellendi."
-        } else {
-            freshness = "Son güncelleme \(snapshot.savedAt.formatted(date: .abbreviated, time: .shortened)); güncel olmayabilir."
-        }
-        switch topic {
-        case .battery: return "Pil \(snapshot.displayBattery). \(freshness)"
-        case .range: return "Menzil \(snapshot.displayRange). \(freshness)"
-        case .locks: return "Kilit \(snapshot.displayLock). \(freshness)"
-        default: return freshness
         }
     }
 

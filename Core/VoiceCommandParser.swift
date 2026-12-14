@@ -120,6 +120,9 @@ public struct VoiceCommandParser: Sendable {
             return result(.nearbyStations, 0.85, text)
         }
 
+        // 12 V akü cümleleri (örn. "12 V akünün şarjı") pil/şarj sorusu sayılmaz.
+        let auxCue = text.contains("aku") || (tokenSet.contains("12") && (tokenSet.contains("v") || text.contains("volt")))
+
         if text.contains("sarj") || text.contains("sarz") {
             if text.contains("kapak") || text.contains("kapag") || text.contains("kapisi") || text.contains("istasyon") {
                 return result(.unknown, 0.2, text)
@@ -129,14 +132,14 @@ public struct VoiceCommandParser: Sendable {
                 || text.contains("dolduruluyor")
                 || text.contains("sarj durumu") || text.contains("sarz durumu") {
                 topics.insert(.charging)
-            } else {
+            } else if !auxCue {
                 topics.insert(.battery)
             }
         }
 
         if text.contains("batarya") || text.contains("yuzde")
             || tokenSet.contains(where: { $0 == "pil" || $0.hasPrefix("pil") }) {
-            topics.insert(.battery)
+            if !auxCue || text.contains("batarya") { topics.insert(.battery) }
         }
 
         if text.contains("menzil")
@@ -148,7 +151,7 @@ public struct VoiceCommandParser: Sendable {
             topics.insert(.tirePressure)
         }
 
-        if text.contains("aku") || (tokenSet.contains("12") && (tokenSet.contains("v") || text.contains("volt"))) {
+        if auxCue {
             topics.insert(.auxiliaryBattery)
         }
 
