@@ -31,13 +31,15 @@ struct AssistantPanel: View {
                 .font(.footnote)
                 .foregroundStyle(DSColor.muted)
 
-            HStack(spacing: DSSpace.xs) {
+            VStack(alignment: .leading, spacing: DSSpace.xs) {
                 TextField("Örn: arabanın şarjı kaç", text: $input)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.send)
                     .onSubmit(submit)
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("assistant.input")
                 Button("Sor", action: submit)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                     .disabled(!canSubmit)
                     .accessibilityIdentifier("assistant.submit")
             }
@@ -52,6 +54,7 @@ struct AssistantPanel: View {
                     .accessibilityIdentifier("assistant.answer")
             }
         }
+        .padding(DSSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
         .sheet(isPresented: $showTariff) { TariffSettingsView() }
