@@ -753,6 +753,7 @@ extension DashboardView {
                     case .vehicle: vehicleTab
                     case .energy: energyTab
                     case .care: careTab
+                    case .assistant: assistantTab
                     case .account: accountTab
                     }
 

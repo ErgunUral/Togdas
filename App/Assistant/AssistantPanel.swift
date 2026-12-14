@@ -1,0 +1,106 @@
+// Toqq Asistan sekmesi (Faz 1, salt okunur). Metni AssistantRouter'a verir;
+// sorgulara son araç önbelleğinden yanıt verir. Komut göndermez: eylem
+// yönlendirmeleri bu sürümde yalnız bilgi amaçlı gösterilir.
+
+import SwiftUI
+
+extension DashboardView {
+    var assistantTab: some View {
+        AssistantPanel()
+    }
+}
+
+struct AssistantPanel: View {
+    @State private var input = ""
+    @State private var answer: String?
+
+    private let router = AssistantRouter()
+
+    private var canSubmit: Bool {
+        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
+            Text("Asistan")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text("Araç hakkında soru sor. Bu sürümde yalnız okuma yapılır; komut gönderilmez.")
+                .font(.footnote)
+                .foregroundStyle(DSColor.muted)
+
+            HStack(spacing: DSSpace.xs) {
+                TextField("Örn: arabanın şarjı kaç", text: $input)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.send)
+                    .onSubmit(submit)
+                    .accessibilityIdentifier("assistant.input")
+                Button("Sor", action: submit)
+                    .disabled(!canSubmit)
+                    .accessibilityIdentifier("assistant.submit")
+            }
+
+            if let answer {
+                Text(answer)
+                    .font(.body)
+                    .accessibilityIdentifier("assistant.answer")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCard()
+    }
+
+    private func submit() {
+        guard canSubmit else { return }
+        answer = Self.answer(for: router.route(input))
+        input = ""
+    }
+
+    /// Yönlendirme sonucunu kullanıcıya gösterilecek metne çevirir.
+    static func answer(for route: AssistantRoute) -> String {
+        switch route {
+        case .query(.status(let topic)) where [.battery, .range, .locks].contains(topic):
+            return statusText(for: topic)
+        case .query:
+            return "Bu bilgi Asistan'da henüz yok. Araç sekmesinden bakabilirsin."
+        case .action(let command):
+            return "Bu sürümde komut gönderilmez (\(describe(command)))."
+        case .clarify(.multipleActions):
+            return "Tek seferde bir işlem yapabilirim. Hangisini istersin?"
+        case .clarify(.unknown):
+            return "Bunu anlayamadım. Örnek: \"arabanın şarjı kaç\"."
+        }
+    }
+
+    private static func statusText(for topic: VoiceStatusTopic) -> String {
+        guard let snapshot = VehicleWidgetSnapshotStore.load() else {
+            return "Araç verisi yok. Toqdas'ı açıp bir kez yenileyin."
+        }
+        let age = Date().timeIntervalSince(snapshot.savedAt)
+        let freshness: String
+        if age < 120 {
+            freshness = "Az önce güncellendi."
+        } else if age < 3_600 {
+            freshness = "\(Int(age / 60)) dakika önce güncellendi."
+        } else {
+            freshness = "Son güncelleme \(snapshot.savedAt.formatted(date: .abbreviated, time: .shortened)); güncel olmayabilir."
+        }
+        switch topic {
+        case .battery: return "Pil \(snapshot.displayBattery). \(freshness)"
+        case .range: return "Menzil \(snapshot.displayRange). \(freshness)"
+        case .locks: return "Kilit \(snapshot.displayLock). \(freshness)"
+        default: return freshness
+        }
+    }
+
+    private static func describe(_ command: VoiceCommand) -> String {
+        switch command {
+        case .lock: return "kilitle"
+        case .unlock: return "kilidi aç"
+        case .trunk(let open): return open ? "bagajı aç" : "bagajı kapat"
+        case .windows(let open): return open ? "camları aç" : "camları kapat"
+        case .climate: return "klima"
+        default: return "işlem"
+        }
+    }
+}

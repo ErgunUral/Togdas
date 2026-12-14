@@ -7,7 +7,7 @@ import UserNotifications
 /// "Araç → Tüm kontroller" derinliğinde (klima sık kullanılan bir eylem
 /// olarak hızlı karolarda da duruyor).
 enum DashboardTab: String, CaseIterable, Identifiable {
-    case vehicle, energy, care, account
+    case vehicle, energy, care, assistant, account
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum DashboardTab: String, CaseIterable, Identifiable {
         case .vehicle: return "Araç"
         case .energy: return "Enerji"
         case .care: return "Bakım"
+        case .assistant: return "Asistan"
         case .account: return "Hesap"
         }
     }
@@ -25,6 +26,7 @@ enum DashboardTab: String, CaseIterable, Identifiable {
         case .vehicle: return "car.side.fill"
         case .energy: return "bolt.car.fill"
         case .care: return "wrench.and.screwdriver.fill"
+        case .assistant: return "sparkles"
         case .account: return "person.crop.circle"
         }
     }

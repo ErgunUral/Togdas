@@ -130,6 +130,8 @@
 		84EC9E4A9D7717FE89ABB007 /* CarShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */; };
 		86D0885E4002411D6A889565 /* ChargingStationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */; };
 		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
+		A7C1E2F3A4B5C6D7E8F90102 /* AssistantRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E2F3A4B5C6D7E8F90101 /* Core/AssistantRouter.swift */; };
+		A7C1E2F3A4B5C6D7E8F90104 /* AssistantPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E2F3A4B5C6D7E8F90103 /* App/Assistant/AssistantPanel.swift */; };
 		8B9C0D1E2F3A4B5C6D7E8F9A /* BleStatusWatchdog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8B9C0D1E2F3A4B5C6D7E8F /* BleStatusWatchdog.swift */; };
 		8C228C7F0ECBB433F549135B /* CertificateLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBE1205A21B8B73285145929 /* CertificateLifecycle.swift */; };
 		8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D653CD436674487B901E551 /* DashboardView+Commands.swift */; };
@@ -447,6 +449,8 @@
 		68D5366CFC2C2BABF91AF7DC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = App/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
 		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
+		A7C1E2F3A4B5C6D7E8F90101 /* Core/AssistantRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantRouter.swift; sourceTree = "<group>"; };
+		A7C1E2F3A4B5C6D7E8F90103 /* App/Assistant/AssistantPanel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/AssistantPanel.swift; sourceTree = "<group>"; };
 		6D9E0F1A2B3C4D5E6F0A1B2C /* BleRestorePlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleRestorePlan.swift; path = Core/BleRestorePlan.swift; sourceTree = "<group>"; };
 		6E7F8A9B0C1D2E3F4A5B6C7D /* StorageKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StorageKeys.swift; path = App/StorageKeys.swift; sourceTree = "<group>"; };
 		6F708192A3B4C5D6E7F8091A /* ReconnectBudget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReconnectBudget.swift; path = Core/ReconnectBudget.swift; sourceTree = "<group>"; };
@@ -747,6 +751,7 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				A7C1E2F3A4B5C6D7E8F90103 /* App/Assistant/AssistantPanel.swift */,
 				6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */,
 				914F6D322DEC4F7D8E101F59 /* DashboardView+Settings.swift */,
 				0D653CD436674487B901E551 /* DashboardView+Commands.swift */,
@@ -892,6 +897,7 @@
 				7779420C66BEEB0F9F0F67E1 /* Core/UserFacingError.swift */,
 				580F6C5BEBBE0C89A99F0AA7 /* Core/GeofencePolicy.swift */,
 				79E6553C89E34442D30915FB /* Core/ShortcutLink.swift */,
+				A7C1E2F3A4B5C6D7E8F90101 /* Core/AssistantRouter.swift */,
 				4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */,
 				25AE24F767FA57184C0C3002 /* Core/BleReconnectPolicy.swift */,
 				D3F3A1B2C4D5E6F708192A3B /* Core/DeferredLockTicket.swift */,
@@ -1361,6 +1367,8 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				A7C1E2F3A4B5C6D7E8F90102 /* AssistantRouter.swift in Sources */,
+				A7C1E2F3A4B5C6D7E8F90104 /* AssistantPanel.swift in Sources */,
 				4F418DD699FB4952A94DFB34 /* DashboardView+VehiclePhoto.swift in Sources */,
 				8D7141EA23BD4C59B1B4CE25 /* DashboardView+Commands.swift in Sources */,
 				0F7602C616D44DFABFC6642F /* DashboardView+Proximity.swift in Sources */,
