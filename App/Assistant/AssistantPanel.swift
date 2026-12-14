@@ -13,6 +13,7 @@ extension DashboardView {
 struct AssistantPanel: View {
     @State private var input = ""
     @State private var answer: String?
+    @State private var showTariff = false
 
     private let router = AssistantRouter()
 
@@ -40,6 +41,10 @@ struct AssistantPanel: View {
                     .accessibilityIdentifier("assistant.submit")
             }
 
+            Button("Tarife ayarla") { showTariff = true }
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.tariff")
+
             if let answer {
                 Text(answer)
                     .font(.body)
@@ -48,6 +53,7 @@ struct AssistantPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
+        .sheet(isPresented: $showTariff) { TariffSettingsView() }
     }
 
     private func submit() {
