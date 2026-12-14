@@ -475,14 +475,25 @@ final class VoiceAssistant: NSObject, ObservableObject {
     }
 
     private func ensurePermissions() async -> Bool {
-        let speechStatus = await withCheckedContinuation { continuation in
+        let speechStatus = await Self.requestSpeechAuthorization()
+        guard speechStatus == .authorized else { return false }
+        return await Self.requestMicrophonePermission()
+    }
+
+    // İzin geri çağrıları sistem kuyruğunda çalışır. Sınıf @MainActor olduğu için
+    // closure'lar yanlışlıkla ana aktöre bağlanıyor ve Swift 6 çalışma zamanı
+    // SIGTRAP ile çökertiyordu (EXC_BREAKPOINT, _swift_task_checkIsolatedSwift).
+    // Bu yüzden izin istekleri nonisolated yardımcılarda yapılır.
+    nonisolated static func requestSpeechAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
+        await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { status in
                 continuation.resume(returning: status)
             }
         }
-        guard speechStatus == .authorized else { return false }
+    }
 
-        return await withCheckedContinuation { continuation in
+    nonisolated static func requestMicrophonePermission() async -> Bool {
+        await withCheckedContinuation { continuation in
             AVAudioSession.sharedInstance().requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
@@ -716,9 +727,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         teardownAudio()
         synthesizer.stopSpeaking(at: .immediate)
 
-        let granted = await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) }
-        }
+        let granted = await Self.requestMicrophonePermission()
         guard granted else { return "Mikrofon izni yok." }
 
         if #available(iOS 17.0, *) {
