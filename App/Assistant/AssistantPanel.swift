@@ -52,7 +52,11 @@ struct AssistantPanel: View {
 
     private func submit() {
         guard canSubmit else { return }
-        answer = Self.answer(for: router.route(input))
+        if AssistantPlanQuery.isPlanQuery(input) {
+            answer = AssistantPlanner.answer()
+        } else {
+            answer = Self.answer(for: router.route(input))
+        }
         input = ""
     }
 
