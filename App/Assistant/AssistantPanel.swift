@@ -13,52 +13,44 @@ extension DashboardView {
 struct AssistantPanel: View {
     let vin: String
     @StateObject private var voice = VoiceAssistant()
-    @State private var input = ""
     @State private var answer: String?
-    /// Soru sesle sorulduysa yanıt sesli okunur.
-    @State private var questionWasDictated = false
+    /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
+    @State private var lastQuestion: String?
     @State private var showTariff = false
 
     private let router = AssistantRouter()
-
-    private var canSubmit: Bool {
-        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpace.md) {
             Text("Asistan")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("Araç hakkında soru sor. Bu sürümde yalnız okuma yapılır; komut gönderilmez.")
+            Text("Sesle sor. Bu sürümde yalnız okuma yapılır; komut gönderilmez.")
                 .font(.footnote)
                 .foregroundStyle(DSColor.muted)
 
-            VStack(alignment: .leading, spacing: DSSpace.xs) {
-                TextField("Örn: arabanın şarjı kaç", text: $input)
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(.send)
-                    .onSubmit(submit)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("assistant.input")
-                HStack {
-                    Button(voice.isListening ? "Dinlemeyi bitir" : "Konuş", action: toggleDictation)
-                        .accessibilityIdentifier("assistant.dictate")
-                    Spacer()
-                    Button("Sor", action: submit)
-                        .disabled(!canSubmit)
-                        .accessibilityIdentifier("assistant.submit")
-                }
-                if case .failed(let message) = voice.phase {
-                    Text(message).font(.footnote).foregroundStyle(DSColor.negative)
-                } else if case .denied(let message) = voice.phase {
-                    Text(message).font(.footnote).foregroundStyle(DSColor.negative)
-                }
+            Button(action: toggleDictation) {
+                Label(voice.isListening ? "Dinliyorum… (bitirmek için dokun)" : "Konuşmak için dokun",
+                      systemImage: voice.isListening ? "stop.circle.fill" : "mic.circle.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(DSColor.accent)
+            .accessibilityIdentifier("assistant.dictate")
+
+            if case .failed(let message) = voice.phase {
+                Text(message).font(.footnote).foregroundStyle(DSColor.negative)
+            } else if case .denied(let message) = voice.phase {
+                Text(message).font(.footnote).foregroundStyle(DSColor.negative)
             }
 
-            Button("Şarj ayarları") { showTariff = true }
-                .font(.footnote)
-                .accessibilityIdentifier("assistant.tariff")
+            if let lastQuestion {
+                Text("Sen: \(lastQuestion)")
+                    .font(.footnote)
+                    .foregroundStyle(DSColor.muted)
+                    .accessibilityIdentifier("assistant.question")
+            }
 
             if let answer {
                 Text(answer)
@@ -67,11 +59,15 @@ struct AssistantPanel: View {
                 Button {
                     voice.speak(answer)
                 } label: {
-                    Label("Sesli dinle", systemImage: "speaker.wave.2.fill")
+                    Label("Tekrar dinle", systemImage: "speaker.wave.2.fill")
                 }
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.speak")
             }
+
+            Button("Şarj ayarları") { showTariff = true }
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.tariff")
         }
         .padding(DSSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,36 +75,35 @@ struct AssistantPanel: View {
         .sheet(isPresented: $showTariff) { TariffSettingsView() }
     }
 
-    /// Konuşulan metni giriş alanına yazar; kullanıcı kontrol edip "Sor"a basar.
-    /// Metin otomatik gönderilmez.
+    /// Mikrofonu açar; konuşma bitince metin otomatik sorulur ve yanıt sesli okunur.
+    /// Kullanıcı yazmak zorunda değil. Bu sürümde sorgular salt okunur olduğu için
+    /// otomatik gönderim güvenlidir; eylem yolları onay kapısından geçer.
     private func toggleDictation() {
         if voice.isListening {
             voice.stopListening()
             return
         }
         voice.dictationHandler = { text in
-            if !text.isEmpty {
-                input = text
-                questionWasDictated = true
+            guard !text.isEmpty else {
+                answer = "Sesi anlayamadım. Tekrar dene."
+                return
             }
+            lastQuestion = text
+            answer = Self.respond(to: text, vin: vin)
+            voice.speak(answer ?? "")
         }
         voice.begin()
     }
 
-    private func submit() {
-        guard canSubmit else { return }
-        if AssistantWeeklyQuery.isWeeklyQuery(input) {
-            answer = AssistantWeekly.answer(vin: vin)
-        } else if AssistantPlanQuery.isPlanQuery(input) {
-            answer = AssistantPlanner.answer(for: input)
-        } else {
-            answer = Self.answer(for: router.route(input))
+    /// Yanıtı üretir (sorgu, plan, haftalık özet ya da yönlendirme metni).
+    static func respond(to text: String, vin: String) -> String {
+        if AssistantWeeklyQuery.isWeeklyQuery(text) {
+            return AssistantWeekly.answer(vin: vin)
         }
-        if questionWasDictated, let answer {
-            voice.speak(answer)
+        if AssistantPlanQuery.isPlanQuery(text) {
+            return AssistantPlanner.answer(for: text)
         }
-        questionWasDictated = false
-        input = ""
+        return answer(for: AssistantRouter().route(text))
     }
 
     /// Yönlendirme sonucunu kullanıcıya gösterilecek metne çevirir.
