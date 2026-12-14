@@ -130,6 +130,8 @@
 		84EC9E4A9D7717FE89ABB007 /* CarShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */; };
 		86D0885E4002411D6A889565 /* ChargingStationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */; };
 		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
+		F60000000000000000000002 /* WakeWordMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* Core/WakeWordMatcher.swift */; };
+		F60000000000000000000004 /* WakeWordListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000003 /* App/Assistant/WakeWordListener.swift */; };
 		F50000000000000000000002 /* ToggyMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50000000000000000000001 /* Core/ToggyMood.swift */; };
 		F50000000000000000000004 /* ToggyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50000000000000000000003 /* App/Assistant/ToggyView.swift */; };
 		F40000000000000000000002 /* VehicleNarrationGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* Core/VehicleNarrationGuard.swift */; };
@@ -467,6 +469,8 @@
 		68D5366CFC2C2BABF91AF7DC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = App/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
 		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
+		F60000000000000000000001 /* Core/WakeWordMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/WakeWordMatcher.swift; sourceTree = "<group>"; };
+		F60000000000000000000003 /* App/Assistant/WakeWordListener.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/WakeWordListener.swift; sourceTree = "<group>"; };
 		F50000000000000000000001 /* Core/ToggyMood.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ToggyMood.swift; sourceTree = "<group>"; };
 		F50000000000000000000003 /* App/Assistant/ToggyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/ToggyView.swift; sourceTree = "<group>"; };
 		F40000000000000000000001 /* Core/VehicleNarrationGuard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/VehicleNarrationGuard.swift; sourceTree = "<group>"; };
@@ -787,6 +791,8 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				F60000000000000000000001 /* Core/WakeWordMatcher.swift */,
+				F60000000000000000000003 /* App/Assistant/WakeWordListener.swift */,
 				F50000000000000000000001 /* Core/ToggyMood.swift */,
 				F50000000000000000000003 /* App/Assistant/ToggyView.swift */,
 				F40000000000000000000001 /* Core/VehicleNarrationGuard.swift */,
@@ -1421,6 +1427,8 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				F60000000000000000000002 /* WakeWordMatcher.swift in Sources */,
+				F60000000000000000000004 /* WakeWordListener.swift in Sources */,
 				F50000000000000000000002 /* ToggyMood.swift in Sources */,
 				F50000000000000000000004 /* ToggyView.swift in Sources */,
 				F40000000000000000000002 /* VehicleNarrationGuard.swift in Sources */,

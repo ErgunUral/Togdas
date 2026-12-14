@@ -24,6 +24,10 @@ struct AssistantPanel: View {
     /// Araç verisi (detaylı özet ve dil modeli anlatımı için).
     let facts: () -> VehicleFacts
     @StateObject private var voice = VoiceAssistant()
+    @StateObject private var wake = WakeWordListener()
+    @Environment(\.scenePhase) private var scenePhase
+    /// Toggy'yi dinleme: açık rıza, varsayılan kapalı. Yalnızca uygulama açıkken çalışır.
+    @AppStorage("toqq.wake.enabled") private var wakeEnabled = false
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
     @State private var lastQuestion: String?
@@ -114,6 +118,16 @@ struct AssistantPanel: View {
                 }
             }
 
+            Toggle("Toggy'yi dinle (uygulama açıkken)", isOn: $wakeEnabled)
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.wake")
+                .onChange(of: wakeEnabled) { _, _ in syncWakeListener() }
+            if wakeEnabled {
+                Text(wake.isListening ? "“Toggy” demeni bekliyorum." : "Dinleme şu an duraklatıldı.")
+                    .font(.footnote)
+                    .foregroundStyle(DSColor.muted)
+            }
+
             Button("Şarj ayarları") { showTariff = true }
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.tariff")
@@ -122,6 +136,18 @@ struct AssistantPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
         .sheet(isPresented: $showTariff) { TariffSettingsView() }
+        .onAppear {
+            wake.onWake = { remainder in
+                wake.stop()
+                handleWake(remainder: remainder)
+            }
+            syncWakeListener()
+        }
+        .onChange(of: scenePhase) { _, _ in syncWakeListener() }
+        .onChange(of: voice.isListening) { _, _ in syncWakeListener() }
+        .onChange(of: voice.isSpeaking) { _, _ in syncWakeListener() }
+        .onChange(of: isThinking) { _, _ in syncWakeListener() }
+        .onDisappear { wake.stop() }
     }
 
     /// Mikrofonu açar; konuşma bitince metin otomatik sorulur ve yanıt sesli okunur.
@@ -133,32 +159,59 @@ struct AssistantPanel: View {
             return
         }
         voice.dictationHandler = { text in
-            guard !text.isEmpty else {
-                answer = "Sesi anlayamadım. Tekrar dene."
-                return
-            }
-            lastQuestion = text
-            isThinking = true
-            Task { @MainActor in
-                // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
-                try? await Task.sleep(nanoseconds: 700_000_000)
-                let reply = respond(to: text)
-                answer = reply
-                history.add(question: text, answer: reply)
-                // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
-                if UIAccessibility.isVoiceOverRunning {
-                    UIAccessibility.post(notification: .announcement, argument: reply)
-                } else {
-                    voice.speak(reply)
-                }
-                if AssistantDetailQuery.isDetailQuery(text), #available(iOS 26.0, *) {
-                    narrateDetail(for: text, fallback: reply)
-                } else {
-                    isThinking = false
-                }
-            }
+            answerQuestion(text)
         }
         voice.begin()
+    }
+
+    /// Sorulan soruyu yanıtlar: düşünme, yanıt, geçmiş ve sesli okuma.
+    private func answerQuestion(_ text: String) {
+        guard !text.isEmpty else {
+            answer = "Sesi anlayamadım. Tekrar dene."
+            return
+        }
+        lastQuestion = text
+        isThinking = true
+        Task { @MainActor in
+            // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            let reply = respond(to: text)
+            answer = reply
+            history.add(question: text, answer: reply)
+            // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
+            if UIAccessibility.isVoiceOverRunning {
+                UIAccessibility.post(notification: .announcement, argument: reply)
+            } else {
+                voice.speak(reply)
+            }
+            if AssistantDetailQuery.isDetailQuery(text), #available(iOS 26.0, *) {
+                narrateDetail(for: text, fallback: reply)
+            } else {
+                isThinking = false
+            }
+        }
+    }
+
+    /// Toggy dinleme durumunu koşullara göre eşitler: açık rıza, ön plan, ve
+    /// kullanıcı konuşmuyor / yanıt okunmuyor / düşünmüyor.
+    private func syncWakeListener() {
+        let shouldListen = wakeEnabled && scenePhase == .active
+            && !voice.isListening && !voice.isSpeaking && !isThinking
+        if shouldListen {
+            Task { await wake.start() }
+        } else {
+            wake.stop()
+        }
+    }
+
+    private func handleWake(remainder: String) {
+        if remainder.isEmpty {
+            // Yalnızca "Toggy" dendi: soru sormasını bekle.
+            voice.dictationHandler = { text in answerQuestion(text) }
+            voice.begin()
+        } else {
+            answerQuestion(remainder)
+        }
     }
 
     /// Dil modeliyle doğal anlatım üretir. Model yoksa ya da kapıdan geçmezse
