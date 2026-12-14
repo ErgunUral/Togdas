@@ -6,11 +6,12 @@ import SwiftUI
 
 extension DashboardView {
     var assistantTab: some View {
-        AssistantPanel()
+        AssistantPanel(vin: vehicle.vin)
     }
 }
 
 struct AssistantPanel: View {
+    let vin: String
     @State private var input = ""
     @State private var answer: String?
     @State private var showTariff = false
@@ -58,7 +59,9 @@ struct AssistantPanel: View {
 
     private func submit() {
         guard canSubmit else { return }
-        if AssistantPlanQuery.isPlanQuery(input) {
+        if AssistantWeeklyQuery.isWeeklyQuery(input) {
+            answer = AssistantWeekly.answer(vin: vin)
+        } else if AssistantPlanQuery.isPlanQuery(input) {
             answer = AssistantPlanner.answer(for: input)
         } else {
             answer = Self.answer(for: router.route(input))
