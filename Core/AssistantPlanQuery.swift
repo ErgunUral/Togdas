@@ -26,8 +26,12 @@ public enum AssistantPlanQuery {
     /// Plan sonucunu kullanıcıya gösterilecek metne çevirir. Kullanılan varsayımları söyler.
     public static func answer(plan: ChargePlan?, dayPricePerKWh: Double,
                               hasCheapWindow: Bool, calendar: Calendar,
-                              assumptions: Assumptions) -> String {
+                              assumptions: Assumptions,
+                              departure: Date? = nil) -> String {
         guard let plan else {
+            if departure != nil {
+                return "Yola çıkış saatine kadar şarj hedefe ulaşamıyor. Hedefi düşürmeyi ya da daha erken bir saati deneyebilirsin."
+            }
             return "Bu hedefe belirtilen süre içinde şarjla ulaşılamıyor."
         }
         let hm = DateFormatter()

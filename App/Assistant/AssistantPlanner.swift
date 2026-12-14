@@ -13,7 +13,7 @@ enum AssistantPlanner {
     static let targetPercent: Double = 80
     static let defaultChargerKW: Double = 11
 
-    static func answer(now: Date = Date(), defaults: UserDefaults = .standard) -> String {
+    static func answer(for text: String = "", now: Date = Date(), defaults: UserDefaults = .standard) -> String {
         guard let snapshot = VehicleWidgetSnapshotStore.load(),
               let battery = snapshot.batteryPercent else {
             return "Araç verisi yok. Toqdas'ı açıp bir kez yenileyin."
@@ -41,10 +41,12 @@ enum AssistantPlanner {
         let plan = ChargePlanner.plan(now: now, startPercent: battery, targetPercent: targetPercent,
                                       capacityKWh: capacity, chargerKW: charger,
                                       dayPricePerKWh: dayPrice, cheapWindow: cheap,
-                                      departure: nil, calendar: calendar)
+                                      departure: DepartureParser.parse(text, now: now, calendar: calendar),
+                                      calendar: calendar)
         return AssistantPlanQuery.answer(plan: plan, dayPricePerKWh: dayPrice,
                                          hasCheapWindow: cheap != nil, calendar: calendar,
                                          assumptions: .init(capacityKWh: capacity, chargerKW: charger,
-                                                            targetPercent: targetPercent))
+                                                            targetPercent: targetPercent),
+                                         departure: DepartureParser.parse(text, now: now, calendar: calendar))
     }
 }
