@@ -49,9 +49,7 @@ final class WakeWordListener: ObservableObject {
         let input = engine.inputNode
         input.removeTap(onBus: 0)
         let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            request.append(buffer)
-        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(for: request))
         do {
             try AVAudioSession.sharedInstance().setCategory(.record, mode: .measurement, options: [.duckOthers])
             try AVAudioSession.sharedInstance().setActive(true, options: .notifyOthersOnDeactivation)
@@ -93,6 +91,15 @@ final class WakeWordListener: ObservableObject {
             try? await Task.sleep(nanoseconds: 400_000_000)
             guard let self, !Task.isCancelled, self.wantsListening else { return }
             self.beginSession()
+        }
+    }
+
+    // Ses tamponu geri çağrısı gerçek zamanlı ses iş parçacığında çalışır. Sınıf
+    // @MainActor olduğu için closure burada yazılırsa ana aktöre bağlanır ve Swift 6
+    // çalışma zamanı SIGTRAP ile çöker. Bu yüzden tampon bloğu nonisolated üretilir.
+    nonisolated static func tapBlock(for request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            request.append(buffer)
         }
     }
 

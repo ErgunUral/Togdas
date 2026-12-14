@@ -570,17 +570,8 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
             throw VoiceError.audioInputUnavailable
         }
         VoiceLog.debug("oturum \(generation): giriş \(format.sampleRate) Hz, \(format.channelCount) kanal")
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            request.append(buffer)
-            let level = voiceBufferLevel(buffer)
-            let stats = counter.observe(level)
-            if stats.count == 1 {
-                VoiceLog.debug("oturum \(generation): ilk ses tamponu geldi (\(buffer.frameLength) frame, float=\(buffer.floatChannelData != nil))")
-            }
-            if stats.count % 10 == 0 {
-                VoiceLog.debug("oturum \(generation): ses seviyesi \(String(format: "%.4f", level)), tepe \(String(format: "%.4f", stats.peak))")
-            }
-        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format,
+                         block: Self.meterTapBlock(request: request, counter: counter, generation: generation))
         tapInstalled = true
 
         audioEngine = engine
@@ -724,6 +715,24 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         reply = answer
         phase = .idle
         speak(answer)
+    }
+
+    // Ses tamponu geri çağrısı gerçek zamanlı iş parçacığında çalışır; closure'ı
+    // @MainActor sınıf içinde yazmak SIGTRAP çökmesine yol açar (bkz. WakeWordListener).
+    nonisolated static func meterTapBlock(request: SFSpeechAudioBufferRecognitionRequest,
+                                          counter: VoiceBufferCounter,
+                                          generation: Int) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            request.append(buffer)
+            let level = voiceBufferLevel(buffer)
+            let stats = counter.observe(level)
+            if stats.count == 1 {
+                VoiceLog.debug("oturum \(generation): ilk ses tamponu geldi (\(buffer.frameLength) frame, float=\(buffer.floatChannelData != nil))")
+            }
+            if stats.count % 10 == 0 {
+                VoiceLog.debug("oturum \(generation): ses seviyesi \(String(format: "%.4f", level)), tepe \(String(format: "%.4f", stats.peak))")
+            }
+        }
     }
 
     // MARK: - Teşhis
@@ -931,7 +940,7 @@ private func voiceBufferLevel(_ buffer: AVAudioPCMBuffer) -> Float {
 }
 
 /// Ses tanıma oturumlarının tampon sayacı; audio iş parçacığından güvenli artırılır.
-private final class VoiceBufferCounter: @unchecked Sendable {
+final class VoiceBufferCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
     private var peak: Float = 0
