@@ -401,7 +401,10 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         } catch {
             VoiceLog.debug("önceki ses oturumu kapatılamadı: \(error.localizedDescription)")
         }
-        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+        // Kayıt sırasında çalma gerekmez: playAndRecord + defaultToSpeaker kaydı sırasında
+        // giriş rotası düşüyordu (konsolda rota giriş=— ve tepe 0.0000). Yalnız kayıt
+        // kategorisi kullanılır.
+        try session.setCategory(.record, mode: .default, options: [])
         try session.setActive(true, options: [])
         if let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
             do {
