@@ -458,8 +458,17 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     // Kayıt tamponu gerçek zamanlı ses iş parçacığında yazılır; closure'ı @MainActor
     // sınıf içinde yazmak SIGTRAP çökmesine yol açar (bkz. WakeWordListener).
     nonisolated static func fileTapBlock(file: AVAudioFile) -> AVAudioNodeTapBlock {
-        { buffer, _ in
-            try? file.write(from: buffer)
+        var count = 0
+        return { buffer, _ in
+            count += 1
+            do {
+                try file.write(from: buffer)
+            } catch {
+                if count % 50 == 1 { VoiceLog.debug("kayıt yazma hatası (tampon \(count)): \(error.localizedDescription)") }
+            }
+            if count == 1 || count % 100 == 0 {
+                VoiceLog.debug("kayıt tamponu \(count): frame \(buffer.frameLength), dosya \(file.length) frame")
+            }
         }
     }
 
