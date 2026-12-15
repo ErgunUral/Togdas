@@ -24,6 +24,9 @@ final class WakeWordListener: ObservableObject {
     private var subscription: UUID?
     private var wantsListening = false
     private var restartTask: Task<Void, Never>?
+    /// Tanıma oturumunu periyodik olarak yeniler: sessizlikte sonuç üretmeyen oturum
+    /// kendiliğinden kapanmayabiliyordu (günlükte dinleme başladı ama sonuç gelmedi).
+    private var rotateTask: Task<Void, Never>?
 
     /// İzin ister ve dinlemeyi başlatır. İzin yoksa sessizce durur.
     func start() async {
@@ -65,6 +68,14 @@ final class WakeWordListener: ObservableObject {
         }
         isListening = true
         VoiceLog.debug("wake: dinleme başladı")
+        rotateTask?.cancel()
+        rotateTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            guard let self, !Task.isCancelled, self.wantsListening, self.isListening else { return }
+            VoiceLog.debug("wake: oturum yenileniyor")
+            self.endSession()
+            self.scheduleRestart()
+        }
 
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let text = result?.bestTranscription.formattedString
@@ -102,6 +113,8 @@ final class WakeWordListener: ObservableObject {
     }
 
     private func endSession() {
+        rotateTask?.cancel()
+        rotateTask = nil
         task?.cancel()
         task = nil
         request?.endAudio()
