@@ -235,6 +235,7 @@ struct AssistantPanel: View {
     private func syncWakeListener() {
         let shouldListen = wakeEnabled && scenePhase == .active
             && !voice.isListening && !voice.isSpeaking && !isThinking
+        VoiceLog.debug("wake: koşul ayık=\(wakeEnabled) ön_plan=\(scenePhase == .active) dinliyor=\(voice.isListening) konuşuyor=\(voice.isSpeaking) düşünüyor=\(isThinking) wake=\(wake.isListening) → \(shouldListen)")
         if shouldListen {
             Task { await wake.start() }
         } else {

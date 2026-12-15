@@ -32,9 +32,11 @@ final class WakeWordListener: ObservableObject {
     func start() async {
         wantsListening = true
         guard !isListening else { return }
-        guard await VoiceAssistant.requestSpeechAuthorization() == .authorized,
-              await VoiceAssistant.requestMicrophonePermission(),
-              let recognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+        let speechStatus = await VoiceAssistant.requestSpeechAuthorization()
+        let micOK = await VoiceAssistant.requestMicrophonePermission()
+        guard speechStatus == .authorized, micOK, let recognizer, recognizer.isAvailable,
+              recognizer.supportsOnDeviceRecognition else {
+            VoiceLog.debug("wake: başlatılamadı (konuşma izni=\(speechStatus.rawValue), mikrofon=\(micOK), tanıyıcı=\(recognizer?.isAvailable ?? false))")
             wantsListening = false
             return
         }
@@ -49,7 +51,10 @@ final class WakeWordListener: ObservableObject {
     }
 
     private func beginSession() {
-        guard wantsListening, let recognizer, recognizer.isAvailable else { return }
+        guard wantsListening, let recognizer, recognizer.isAvailable else {
+            VoiceLog.debug("wake: oturum açılmadı (tanıyıcı hazır değil)")
+            return
+        }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
@@ -61,6 +66,7 @@ final class WakeWordListener: ObservableObject {
                 box.request.append(buffer)
             }
         } catch {
+            VoiceLog.debug("wake: mikrofon aboneliği başarısız: \(error.localizedDescription)")
             // Giriş kullanılamıyor (örn. rota boş): çökme yerine kısa süre sonra yeniden dene.
             self.request = nil
             scheduleRestart()
