@@ -30,3 +30,18 @@ final class WakeWordMatcherTests: XCTestCase {
         XCTAssertEqual(WakeWordMatcher.levenshtein("toggy", "togg"), 1)
     }
 }
+
+final class WakeGreetingTests: XCTestCase {
+    func testGreetingWithWakeWordStartsConversation() {
+        XCTAssertTrue(WakeWordMatcher.detects("merhaba toggy"))
+        XCTAssertEqual(WakeWordMatcher.remainder(after: "merhaba toggy"), "")
+    }
+
+    func testGreetingWithQuestionKeepsQuestion() {
+        XCTAssertEqual(WakeWordMatcher.remainder(after: "Merhaba Toggy arabanın şarjı kaç"), "arabanin sarji kac")
+    }
+
+    func testPlainGreetingWithoutWakeWordDoesNotWake() {
+        XCTAssertFalse(WakeWordMatcher.detects("merhaba nasılsın"))
+    }
+}

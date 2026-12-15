@@ -28,8 +28,9 @@ struct AssistantPanel: View {
     @ObservedObject var voice: VoiceAssistant
     @StateObject private var wake = WakeWordListener()
     @Environment(\.scenePhase) private var scenePhase
-    /// Toggy'yi dinleme: açık rıza, varsayılan kapalı. Yalnızca uygulama açıkken çalışır.
-    @AppStorage("toqq.wake.enabled") private var wakeEnabled = false
+    /// "Merhaba Toggy" dinleme: varsayılan açık (sesle konuşma). Yalnızca uygulama açıkken çalışır.
+    /// Anahtar sürümlüdür; eski kapalı kayıt bu varsayılanı bozmaz.
+    @AppStorage("toqq.wake.enabled.v2") private var wakeEnabled = true
     @State private var answer: String?
     /// Son sorulan soru (sesle anlaşılan metin); yanıtın üstünde gösterilir.
     @State private var lastQuestion: String?
@@ -62,7 +63,7 @@ struct AssistantPanel: View {
                 .foregroundStyle(DSColor.muted)
 
             Button(action: toggleDictation) {
-                Label(voice.isListening ? "Dinliyorum… (bitirmek için dokun)" : "Konuşmak için dokun",
+                Label(voice.isListening ? "Dinliyorum… (bitirmek için dokun)" : "Elle konuşmak için dokun",
                       systemImage: voice.isListening ? "stop.circle.fill" : "mic.circle.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 56)
@@ -122,12 +123,12 @@ struct AssistantPanel: View {
                 }
             }
 
-            Toggle("Toggy'yi dinle (uygulama açıkken)", isOn: $wakeEnabled)
+            Toggle("“Merhaba Toggy” ile konuş (uygulama açıkken)", isOn: $wakeEnabled)
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.wake")
                 .onChange(of: wakeEnabled) { _, _ in syncWakeListener() }
             if wakeEnabled {
-                Text(wake.isListening ? "“Toggy” demeni bekliyorum." : "Dinleme şu an duraklatıldı.")
+                Text(wake.isListening ? "“Merhaba Toggy” de, seni dinliyorum." : "Dinleme şu an duraklatıldı.")
                     .font(.footnote)
                     .foregroundStyle(DSColor.muted)
             }
