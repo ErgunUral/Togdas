@@ -7,7 +7,8 @@ final class AssistantRouterTests: XCTestCase {
 
     func testQuestionWithLockWordIsNotCommand() {
         // Faz 0'da Foundation Models bunu lockCar olarak sınıflandırmıştı.
-        XCTAssertEqual(router.route("arabamın kilidi açık mı"), .clarify(reason: .unknown))
+        // Soru bir durum sorgusudur; komuta (kilit açma) dönmemesi önemli.
+        XCTAssertEqual(router.route("arabamın kilidi açık mı"), .query(.status(.locks)))
         XCTAssertEqual(router.route("kilit açık mı"), .query(.status(.locks)))
     }
 

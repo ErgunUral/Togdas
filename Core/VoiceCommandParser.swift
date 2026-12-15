@@ -52,7 +52,11 @@ public struct VoiceCommandParser: Sendable {
         let openVerb = Self.hasOpenVerb(tokenSet)
         let closeVerb = Self.hasCloseVerb(tokenSet)
         let lockVerb = Self.hasLockVerb(tokenSet)
-        let unlockVerb = (text.contains("kilit") || text.contains("kapi")) && openVerb
+        let lockWordPresent = text.contains("kilit") || text.contains("kilid")
+        // "arabayı aç" (araç için açma) kilit açma olarak anlaşılır; bagaj/cam/klima değil.
+        let carOpen = (text.contains("araba") || text.contains("arac")) && openVerb
+            && !text.contains("bagaj") && !text.contains("klima") && !text.contains("cam")
+        let unlockVerb = ((lockWordPresent || text.contains("kapi")) && openVerb) || carOpen
         let question = Self.isQuestion(tokenSet, text)
         let temperature = Self.temperature(in: tokenSet)
 
@@ -94,7 +98,7 @@ public struct VoiceCommandParser: Sendable {
             if closeVerb { action = .windows(open: false) }
         }
 
-        if (text.contains("kilit") || text.contains("kapi")) && !autoLockTopic {
+        if (lockWordPresent || text.contains("kapi") || carOpen) && !autoLockTopic {
             topics.insert(.locks)
             if unlockVerb {
                 action = .unlock
@@ -142,8 +146,10 @@ public struct VoiceCommandParser: Sendable {
             if !auxCue || text.contains("batarya") { topics.insert(.battery) }
         }
 
+        // "kaç kilometre yaptı" toplam kilometredir (odometre), menzil değil.
+        let totalKilometre = (text.contains("yapt") || text.contains("toplam")) && (tokenSet.contains("km") || tokenSet.contains("kilometre"))
         if text.contains("menzil")
-            || (text.contains("kac") && (tokenSet.contains("km") || tokenSet.contains("kilometre"))) {
+            || (text.contains("kac") && (tokenSet.contains("km") || tokenSet.contains("kilometre")) && !totalKilometre) {
             topics.insert(.range)
         }
 
@@ -155,12 +161,13 @@ public struct VoiceCommandParser: Sendable {
             topics.insert(.auxiliaryBattery)
         }
 
-        if text.contains("odometre") || text.contains("kilometre sayaci") || text.contains("toplam kilometre") {
+        if text.contains("odometre") || text.contains("kilometre sayaci") || text.contains("toplam kilometre") || totalKilometre {
             topics.insert(.odometer)
         }
 
         if (text.contains("sicaklik") && (text.contains("dis") || text.contains("hava") || text.contains("disari")))
-            || (text.contains("hava") && text.contains("kac") && text.contains("derece")) {
+            || (text.contains("hava") && text.contains("kac") && text.contains("derece"))
+            || (text.contains("derece") && text.contains("disari")) {
             topics.insert(.outsideTemperature)
         }
 
@@ -175,7 +182,7 @@ public struct VoiceCommandParser: Sendable {
 
         if let topic = topics.first {
             let isPositionTopic = topic == .locks || topic == .trunk || topic == .windows || topic == .climate
-            let hasPositionWord = text.contains("acik") || text.contains("kapali") || text.contains("kilitli")
+            let hasPositionWord = text.contains("acik") || text.contains("kapali") || text.contains("kilitli") || text.contains("durum")
             if isPositionTopic && !question && !hasPositionWord {
                 return result(.ambiguous, 0.4, text)
             }
