@@ -12,7 +12,8 @@ extension DashboardView {
         AssistantPanel(vin: vehicle.vin,
                        statusReply: { voiceStatusResponse($0) },
                        commandReply: { voiceCommandResponse($0) },
-                       facts: { assistantVehicleFacts() })
+                       facts: { assistantVehicleFacts() },
+                       voice: voice)
     }
 }
 
@@ -23,7 +24,8 @@ struct AssistantPanel: View {
     let commandReply: (VoiceCommand) -> String
     /// Araç verisi (detaylı özet ve dil modeli anlatımı için).
     let facts: () -> VehicleFacts
-    @StateObject private var voice = VoiceAssistant()
+    /// Araç ekranındaki (çalışan) ses örneği; Asistan kendi örneğini kullanmaz.
+    @ObservedObject var voice: VoiceAssistant
     @StateObject private var wake = WakeWordListener()
     @Environment(\.scenePhase) private var scenePhase
     /// Toggy'yi dinleme: açık rıza, varsayılan kapalı. Yalnızca uygulama açıkken çalışır.
