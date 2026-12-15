@@ -972,12 +972,35 @@ final class VoiceBufferCounter: @unchecked Sendable {
 /// Yalnızca DEBUG derlemesinde canlı konsola yazar.
 /// Transkript dosyaya veya sunucuya gönderilmez; kalıcı saklanmaz.
 enum VoiceLog {
+    /// Teşhis: DEBUG derlemelerinde satırlar uygulamanın Documents/voice-log.txt
+    /// dosyasına da yazılır; konsol kaydı kaçırılsa bile devicectl ile çekilebilir.
     static func debug(_ message: @autoclosure () -> String) {
         #if DEBUG
         let time = Date().formatted(date: .omitted, time: .standard)
-        print("[Voice \(time)] \(message())")
+        let line = "[Voice \(time)] \(message())"
+        print(line)
+        appendToFile(line)
         #endif
     }
+
+    #if DEBUG
+    private static let queue = DispatchQueue(label: "voice.log")
+
+    private static func appendToFile(_ line: String) {
+        queue.async {
+            guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+            let url = dir.appendingPathComponent("voice-log.txt")
+            let data = Data((line + "\n").utf8)
+            if let handle = try? FileHandle(forWritingTo: url) {
+                _ = try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+                try? handle.close()
+            } else {
+                try? data.write(to: url)
+            }
+        }
+    }
+    #endif
 }
 
 private enum VoiceError: LocalizedError {

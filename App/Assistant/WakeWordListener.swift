@@ -49,6 +49,14 @@ final class WakeWordListener: ObservableObject {
         let input = engine.inputNode
         input.removeTap(onBus: 0)
         let format = input.outputFormat(forBus: 0)
+        // Giriş rotası boşken biçim geçersiz olur (örnekleme hızı 0); tap kurmak Objective-C
+        // istisnası fırlatır ve uygulamayı kapatır. Bu durumda dinleme sonra yeniden denenir.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            request.endAudio()
+            self.request = nil
+            scheduleRestart()
+            return
+        }
         input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(for: request))
         do {
             try AVAudioSession.sharedInstance().setCategory(.record, mode: .measurement, options: [.duckOthers])
@@ -98,8 +106,16 @@ final class WakeWordListener: ObservableObject {
     // @MainActor olduğu için closure burada yazılırsa ana aktöre bağlanır ve Swift 6
     // çalışma zamanı SIGTRAP ile çöker. Bu yüzden tampon bloğu nonisolated üretilir.
     nonisolated static func tapBlock(for request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-        { buffer, _ in
+        var count = 0
+        return { buffer, _ in
             request.append(buffer)
+            count += 1
+            // Teşhis: motor tamponlarının gerçekten ses taşıyıp taşımadığını konsola yazar.
+            if count % 40 == 1, let data = buffer.floatChannelData?[0] {
+                var peak: Float = 0
+                for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(data[i])) }
+                print("[Wake] tampon \(count): tepe \(String(format: "%.4f", peak))")
+            }
         }
     }
 
