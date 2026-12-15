@@ -37,6 +37,8 @@ struct AssistantPanel: View {
     @State private var history = AssistantHistory()
     /// Toggy'nin düşünme durumu: soru alındı, yanıt henüz hazır değil.
     @State private var isThinking = false
+    /// Son konu ve yanıt: takip sorularını ('peki ya', 'tekrar söyle') çözmek için.
+    @State private var context = AssistantContext()
 
     private let router = AssistantRouter()
 
@@ -179,13 +181,32 @@ struct AssistantPanel: View {
         Task { @MainActor in
             // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
             try? await Task.sleep(nanoseconds: 700_000_000)
-            var reply = respond(to: text)
+            let route = AssistantRouter().route(text)
+            var reply: String
+            var followUpUsed = false
+            // Kısa devam cümleleri ("peki ya", "tekrar söyle") son bağlamla çözülür.
+            if case .clarify(reason: .unknown) = route, !isSpecialQuery(text),
+               let follow = AssistantFollowUp.resolve(text, context: context) {
+                followUpUsed = true
+                switch follow {
+                case .repeatLast:
+                    reply = context.lastAnswer ?? ""
+                case .sameTopic(let topic):
+                    reply = statusReply(topic)
+                    context.recordTopic(topic, answer: reply)
+                }
+            } else {
+                reply = respond(to: text)
+            }
             // Deterministik yönlendirici anlayamadıysa, dil modeli yalnızca salt okunur bir
             // durum konusu önerebilir; komut yolu hiçbir zaman buradan açılmaz.
-            if #available(iOS 26.0, *), !isSpecialQuery(text),
-               AssistantIntentFallback.shouldAttempt(route: AssistantRouter().route(text)),
+            if #available(iOS 26.0, *), !followUpUsed, !isSpecialQuery(text),
+               AssistantIntentFallback.shouldAttempt(route: route),
                let topic = await IntentFallbackModel.statusTopic(for: text) {
                 reply = statusReply(topic)
+            }
+            if !followUpUsed {
+                context.record(route: route, answer: reply)
             }
             answer = reply
             history.add(question: text, answer: reply)

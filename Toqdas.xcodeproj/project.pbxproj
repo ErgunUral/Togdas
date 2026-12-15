@@ -130,6 +130,7 @@
 		84EC9E4A9D7717FE89ABB007 /* CarShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */; };
 		86D0885E4002411D6A889565 /* ChargingStationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */; };
 		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
+		F90000000000000000000002 /* AssistantContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90000000000000000000001 /* Core/AssistantContext.swift */; };
 		F80000000000000000000002 /* AssistantIntentFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000001 /* Core/AssistantIntentFallback.swift */; };
 		F80000000000000000000004 /* IntentFallbackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */; };
 		F70000000000000000000002 /* AudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000001 /* App/Assistant/AudioCapture.swift */; };
@@ -472,6 +473,7 @@
 		68D5366CFC2C2BABF91AF7DC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = App/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
 		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
+		F90000000000000000000001 /* Core/AssistantContext.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantContext.swift; sourceTree = "<group>"; };
 		F80000000000000000000001 /* Core/AssistantIntentFallback.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantIntentFallback.swift; sourceTree = "<group>"; };
 		F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/IntentFallbackModel.swift; sourceTree = "<group>"; };
 		F70000000000000000000001 /* App/Assistant/AudioCapture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/AudioCapture.swift; sourceTree = "<group>"; };
@@ -797,6 +799,7 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				F90000000000000000000001 /* Core/AssistantContext.swift */,
 				F80000000000000000000001 /* Core/AssistantIntentFallback.swift */,
 				F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */,
 				F70000000000000000000001 /* App/Assistant/AudioCapture.swift */,
@@ -1436,6 +1439,7 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				F90000000000000000000002 /* AssistantContext.swift in Sources */,
 				F80000000000000000000002 /* AssistantIntentFallback.swift in Sources */,
 				F80000000000000000000004 /* IntentFallbackModel.swift in Sources */,
 				F70000000000000000000002 /* AudioCapture.swift in Sources */,
