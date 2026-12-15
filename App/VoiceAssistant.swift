@@ -294,6 +294,15 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         Task { @MainActor in self.isSpeaking = false }
     }
 
+    /// Cihazda kurulu en kaliteli Türkçe sesi seçer (Premium > Enhanced > Default).
+    /// Kurulu bir şey yoksa varsayılan Türkçe ses kullanılır.
+    static func bestTurkishVoice() -> AVSpeechSynthesisVoice? {
+        let installed = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("tr") }
+        let best = installed.max { $0.quality.rawValue < $1.quality.rawValue }
+        VoiceLog.debug("ses seçildi: \(best?.name ?? "varsayılan") kalite=\(best?.quality.rawValue ?? -1) (kurulu tr sesleri: \(installed.map { "\($0.name)/\($0.quality.rawValue)" }.joined(separator: ", ")))")
+        return best ?? AVSpeechSynthesisVoice(language: "tr-TR")
+    }
+
     func speak(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -303,7 +312,7 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "tr-TR")
+        utterance.voice = Self.bestTurkishVoice()
         utterance.rate = 0.47
         speechGeneration += 1
         let generation = speechGeneration
