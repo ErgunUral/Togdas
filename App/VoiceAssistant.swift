@@ -59,6 +59,8 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     /// Dikte kaydı motor tabanlı (AVAudioEngine → dosya). AVAudioRecorder, giriş rotası
     /// boşken sessiz kalıyordu; aynı motor Toggy dinleyicisinde çalışıyor.
     private var captureEngine: AVAudioEngine?
+    /// Dikte için tek, kalıcı motor (Toggy dinleyicisi gibi); her kayıtta yeni motor yerine.
+    private let dictationEngine = AVAudioEngine()
     private var recordingURL: URL?
     private var task: SFSpeechRecognitionTask?
     private var tapInstalled = false
@@ -412,7 +414,7 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("voice-\(UUID().uuidString).caf")
-        let captureEngine = AVAudioEngine()
+        let captureEngine = dictationEngine
         let captureInput = captureEngine.inputNode
         let captureFormat = captureInput.outputFormat(forBus: 0)
         guard captureFormat.sampleRate > 0, captureFormat.channelCount > 0 else {
