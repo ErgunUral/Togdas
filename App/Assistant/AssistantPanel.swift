@@ -179,7 +179,14 @@ struct AssistantPanel: View {
         Task { @MainActor in
             // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
             try? await Task.sleep(nanoseconds: 700_000_000)
-            let reply = respond(to: text)
+            var reply = respond(to: text)
+            // Deterministik yönlendirici anlayamadıysa, dil modeli yalnızca salt okunur bir
+            // durum konusu önerebilir; komut yolu hiçbir zaman buradan açılmaz.
+            if #available(iOS 26.0, *), !isSpecialQuery(text),
+               AssistantIntentFallback.shouldAttempt(route: AssistantRouter().route(text)),
+               let topic = await IntentFallbackModel.statusTopic(for: text) {
+                reply = statusReply(topic)
+            }
             answer = reply
             history.add(question: text, answer: reply)
             // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
@@ -216,6 +223,12 @@ struct AssistantPanel: View {
         } else {
             answerQuestion(remainder)
         }
+    }
+
+    /// Haftalık özet, plan, ayar ve detay sorguları kendi yollarıyla yanıtlanır; yedeğe girmez.
+    private func isSpecialQuery(_ text: String) -> Bool {
+        AssistantWeeklyQuery.isWeeklyQuery(text) || AssistantPlanQuery.isPlanQuery(text)
+            || AssistantSettingsParser.parse(text) != nil || AssistantDetailQuery.isDetailQuery(text)
     }
 
     /// Dil modeliyle doğal anlatım üretir. Model yoksa ya da kapıdan geçmezse
