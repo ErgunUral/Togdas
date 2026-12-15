@@ -64,6 +64,7 @@ final class WakeWordListener: ObservableObject {
             return
         }
         isListening = true
+        VoiceLog.debug("wake: dinleme başladı")
 
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let text = result?.bestTranscription.formattedString
@@ -76,7 +77,9 @@ final class WakeWordListener: ObservableObject {
 
     private func handle(text: String?, finished: Bool) {
         guard isListening else { return }
+        if let text { VoiceLog.debug("wake: duyulan \"\(text)\" final=\(finished)") }
         if let text, let remainder = WakeWordMatcher.remainder(after: text) {
+            VoiceLog.debug("wake: uyandı, soru: \"\(remainder)\"")
             endSession()
             onWake?(remainder)
             return
