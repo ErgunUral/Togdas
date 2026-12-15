@@ -153,6 +153,11 @@ struct AssistantPanel: View {
         .onChange(of: voice.isSpeaking) { _, _ in syncWakeListener() }
         .onChange(of: isThinking) { _, _ in syncWakeListener() }
         .onDisappear { wake.stop() }
+        // Yanıt bittikten sonra dinlemenin geri dönmesini güvenceye alır: koşullar uygunsa
+        // ve dinleyici kapalıysa iki saniyede bir yeniden dener (olay kaçarsa da toparlanır).
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            if wakeEnabled, scenePhase == .active, !wake.isListening { syncWakeListener() }
+        }
     }
 
     /// Mikrofonu açar; konuşma bitince metin otomatik sorulur ve yanıt sesli okunur.
