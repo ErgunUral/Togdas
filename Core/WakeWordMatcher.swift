@@ -8,6 +8,9 @@ enum WakeWordMatcher {
     static let wake = "toggy"
     /// Türkçe konuşma tanımanın sık ürettiği yazılışlar.
     static let knownVariants: Set<String> = ["toggy", "toggi", "togy", "toggie", "togi", "dogg", "doggy", "doggie", "dogi"]
+    /// Tanıyıcının 'Toggy'yi duyduğu kısa yazılışlar. "toki" ayrı bir Türkçe sözcük olduğu
+    /// için yalnızca "merhaba" selamlamasından hemen sonra gelirse uyandırır.
+    static let greetingOnlyVariants: Set<String> = ["toki", "tog"]
 
     /// Metinde uyandırma sözcüğü var mı?
     static func detects(_ raw: String) -> Bool {
@@ -28,8 +31,10 @@ enum WakeWordMatcher {
     }
 
     private static func wakeIndex(in words: [String]) -> Int? {
-        words.firstIndex { word in
+        words.indices.first { index in
+            let word = words[index]
             if knownVariants.contains(word) { return true }
+            if greetingOnlyVariants.contains(word), index > 0, words[index - 1] == "merhaba" { return true }
             // Beş harf ve üzeri: en fazla bir harf farkı ("toggy" ↔ "toogy").
             return word.count >= 5 && levenshtein(word, wake) <= 1
         }

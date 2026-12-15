@@ -54,3 +54,17 @@ final class WakeRecognizerVariantTests: XCTestCase {
         XCTAssertEqual(WakeWordMatcher.remainder(after: "Merhaba Doggie şarjım kaç"), "sarjim kac")
     }
 }
+
+final class WakeGreetingVariantTests: XCTestCase {
+    func testMerhabaTokiAndTogWake() {
+        // Cihaz günlüğünde görülen tanıma çıktıları.
+        XCTAssertTrue(WakeWordMatcher.detects("Merhaba TOKİ"))
+        XCTAssertTrue(WakeWordMatcher.detects("Merhaba TOG"))
+        XCTAssertEqual(WakeWordMatcher.remainder(after: "Merhaba TOG arabanın şarjı kaç"), "arabanin sarji kac")
+    }
+
+    func testTokiWithoutGreetingDoesNotWake() {
+        XCTAssertFalse(WakeWordMatcher.detects("toki evine gidelim"))
+        XCTAssertFalse(WakeWordMatcher.detects("arabanın şarjı toki"))
+    }
+}
