@@ -85,6 +85,11 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         super.init()
         synthesizer.delegate = self
         #if DEBUG
+        let allVoices = AVSpeechSynthesisVoice.speechVoices()
+            .map { "\($0.language)|\($0.name)|q\($0.quality.rawValue)|\($0.identifier)" }
+        VoiceLog.debug("kurulu tüm sesler (\(allVoices.count)): \(allVoices.joined(separator: " ; "))")
+        #endif
+        #if DEBUG
         print("[Voice] tr-TR tanıyıcı: \(recognizer != nil), cihaz üstü: \(recognizer?.supportsOnDeviceRecognition ?? false)")
         #endif
         installAudioObservers()
@@ -287,11 +292,11 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     // Delegate geri çağrıları sistem kuyruğunda gelir; sınıf @MainActor olduğu için
     // ana aktöre açıkça atlanır (bkz. izin geri çağrısı çökmesi).
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
+        Task { @MainActor in self.isSpeaking = self.synthesizer.isSpeaking }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.isSpeaking = false }
+        Task { @MainActor in self.isSpeaking = self.synthesizer.isSpeaking }
     }
 
     /// Cihazda kurulu en kaliteli Türkçe sesi seçer (Premium > Enhanced > Default).
@@ -303,6 +308,26 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         return best ?? AVSpeechSynthesisVoice(language: "tr-TR")
     }
 
+    /// Yanıtı cümlelere bölüp doğal duraklamalarla okunacak parçalar üretir. Yelda için
+    /// biraz yavaş hız ve sıcak perde; cümle sonlarında kısa, soru sonunda biraz daha uzun bekleme.
+    static func naturalUtterances(for text: String, voice: AVSpeechSynthesisVoice?) -> [AVSpeechUtterance] {
+        let sentences = text
+            .components(separatedBy: CharacterSet(charactersIn: ".!?"))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let terminators = text.filter { ".!?".contains($0) }
+        return sentences.enumerated().map { index, sentence in
+            let utterance = AVSpeechUtterance(string: sentence)
+            utterance.voice = voice
+            utterance.rate = 0.45
+            utterance.pitchMultiplier = 1.06
+            utterance.volume = 1.0
+            let terminator = index < terminators.count ? terminators[terminators.index(terminators.startIndex, offsetBy: index)] : "."
+            utterance.postUtteranceDelay = terminator == "?" ? 0.35 : (terminator == "!" ? 0.3 : 0.22)
+            return utterance
+        }
+    }
+
     func speak(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -311,13 +336,13 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? session.setActive(true)
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = Self.bestTurkishVoice()
-        utterance.rate = 0.47
+        let voice = Self.bestTurkishVoice()
         speechGeneration += 1
         let generation = speechGeneration
         isSpeaking = true
-        synthesizer.speak(utterance)
+        for utterance in Self.naturalUtterances(for: trimmed, voice: voice) {
+            synthesizer.speak(utterance)
+        }
         #if DEBUG
         print("[Voice] TTS başladı")
         #endif
