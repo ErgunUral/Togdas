@@ -156,6 +156,7 @@ struct AssistantPanel: View {
         // Yanıt bittikten sonra dinlemenin geri dönmesini güvenceye alır: koşullar uygunsa
         // ve dinleyici kapalıysa iki saniyede bir yeniden dener (olay kaçarsa da toparlanır).
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            voice.refreshSpeakingState()
             if wakeEnabled, scenePhase == .active, !wake.isListening { syncWakeListener() }
         }
     }

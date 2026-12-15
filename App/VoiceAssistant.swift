@@ -299,6 +299,16 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         Task { @MainActor in self.isSpeaking = self.synthesizer.isSpeaking }
     }
 
+    /// Konuşma durumunu gerçek sentezleyiciden yeniden okur. Ses oturumu konuşma sırasında
+    /// kapanırsa tamamlanma bildirimi gelmeyebilir; bu çağrı durumun takılı kalmasını önler.
+    func refreshSpeakingState() {
+        let actual = synthesizer.isSpeaking
+        if isSpeaking != actual {
+            VoiceLog.debug("konuşma durumu düzeltildi: \(isSpeaking) → \(actual)")
+            isSpeaking = actual
+        }
+    }
+
     /// Cihazda kurulu en kaliteli Türkçe sesi seçer (Premium > Enhanced > Default).
     /// Kurulu bir şey yoksa varsayılan Türkçe ses kullanılır.
     static func bestTurkishVoice() -> AVSpeechSynthesisVoice? {
