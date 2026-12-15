@@ -45,3 +45,12 @@ final class WakeGreetingTests: XCTestCase {
         XCTAssertFalse(WakeWordMatcher.detects("merhaba nasılsın"))
     }
 }
+
+final class WakeRecognizerVariantTests: XCTestCase {
+    func testObservedRecognizerOutputsWake() {
+        // Cihaz günlüğünde 'Toggy' bu yazılışlarla duyulmuştu.
+        XCTAssertTrue(WakeWordMatcher.detects("Merhaba Doggie"))
+        XCTAssertTrue(WakeWordMatcher.detects("Merhaba Dogg"))
+        XCTAssertEqual(WakeWordMatcher.remainder(after: "Merhaba Doggie şarjım kaç"), "sarjim kac")
+    }
+}

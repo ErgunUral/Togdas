@@ -7,7 +7,7 @@ import Foundation
 enum WakeWordMatcher {
     static let wake = "toggy"
     /// Türkçe konuşma tanımanın sık ürettiği yazılışlar.
-    static let knownVariants: Set<String> = ["toggy", "toggi", "togy", "toggie", "togi"]
+    static let knownVariants: Set<String> = ["toggy", "toggi", "togy", "toggie", "togi", "dogg", "doggy", "doggie", "dogi"]
 
     /// Metinde uyandırma sözcüğü var mı?
     static func detects(_ raw: String) -> Bool {
