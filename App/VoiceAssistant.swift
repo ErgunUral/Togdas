@@ -56,11 +56,9 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     private var audioEngine: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var urlRequest: SFSpeechURLRecognitionRequest?
-    /// Dikte kaydı motor tabanlı (AVAudioEngine → dosya). AVAudioRecorder, giriş rotası
-    /// boşken sessiz kalıyordu; aynı motor Toggy dinleyicisinde çalışıyor.
-    private var captureEngine: AVAudioEngine?
-    /// Dikte için tek, kalıcı motor (Toggy dinleyicisi gibi); her kayıtta yeni motor yerine.
-    private let dictationEngine = AVAudioEngine()
+    /// Dikte kaydı ortak AudioCapture servisine abone olur; abonelik ve dosya yazıcısı burada tutulur.
+    private var captureSubscription: UUID?
+    private var captureWriter: CaptureFileWriter?
     private var recordingURL: URL?
     private var task: SFSpeechRecognitionTask?
     private var tapInstalled = false
@@ -399,39 +397,26 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         }
 
         let session = AVAudioSession.sharedInstance()
-        // Toggy dinleyicisiyle aynı oturum kurulumu: oturumu kapatıp yeniden açmadan,
-        // ölçüm modunda kayıt kategorisi; dahili mikrofonu zorla seçmeden.
-        // (Konsolda çalışan dinleyicide giriş rotası dolu kalıyordu.)
-        try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
-        try session.setActive(true, options: [])
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("voice-\(UUID().uuidString).caf")
+        let writer = CaptureFileWriter(url: url)
+        do {
+            captureSubscription = try AudioCapture.shared.subscribe { buffer in
+                writer.write(buffer)
+            }
+        } catch {
+            VoiceLog.debug("oturum \(generation): mikrofon aboneliği başarısız: \(error.localizedDescription)")
+            throw VoiceError.recordingFailed
+        }
+        captureWriter = writer
         let availableInputs = session.availableInputs?
             .map { "\($0.portType.rawValue):\($0.portName)" }
             .joined(separator: ", ") ?? "—"
         VoiceLog.debug("oturum \(generation): kayıt oturumu etkin, kategori \(session.category.rawValue), mod \(session.mode.rawValue)")
-        VoiceLog.debug("oturum \(generation): giriş mevcut=\(session.isInputAvailable), kanal=\(session.inputNumberOfChannels), örnekleme=\(session.sampleRate), seçili=\(session.preferredInput?.portName ?? "—"), kaynak=\(session.inputDataSource?.dataSourceName ?? "—")")
+        VoiceLog.debug("oturum \(generation): giriş mevcut=\(session.isInputAvailable), kanal=\(session.inputNumberOfChannels), örnekleme=\(session.sampleRate)")
         VoiceLog.debug("oturum \(generation): mevcut girişler=\(availableInputs)")
         logAudioEnvironment("oturum \(generation): etkin")
-
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("voice-\(UUID().uuidString).caf")
-        let captureEngine = dictationEngine
-        let captureInput = captureEngine.inputNode
-        let captureFormat = captureInput.outputFormat(forBus: 0)
-        guard captureFormat.sampleRate > 0, captureFormat.channelCount > 0 else {
-            throw VoiceError.recordingFailed
-        }
-        let file = try AVAudioFile(forWriting: url, settings: captureFormat.settings)
-        captureInput.installTap(onBus: 0, bufferSize: 4096, format: captureFormat,
-                                block: Self.fileTapBlock(file: file))
-        captureEngine.prepare()
-        do {
-            try captureEngine.start()
-        } catch {
-            captureInput.removeTap(onBus: 0)
-            try? FileManager.default.removeItem(at: url)
-            throw VoiceError.recordingFailed
-        }
-        self.captureEngine = captureEngine
+        recordingURL = url
         recordingURL = url
         finished = false
         isListening = true
@@ -439,7 +424,7 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         let route = session.currentRoute.inputs
             .map { "\($0.portType.rawValue):\($0.portName)" }
             .joined(separator: ", ")
-        VoiceLog.debug("oturum \(generation): kayıt çalışıyor=\(captureEngine.isRunning), giriş yolu=\(route.isEmpty ? "—" : route)")
+        VoiceLog.debug("oturum \(generation): kayıt çalışıyor=\(AudioCapture.shared.isRunning), giriş yolu=\(route.isEmpty ? "—" : route)")
 
         timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in
@@ -450,28 +435,12 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     }
 
     private func stopCapture() {
-        if let engine = captureEngine {
-            if engine.isRunning { engine.stop() }
-            engine.inputNode.removeTap(onBus: 0)
+        if let id = captureSubscription {
+            AudioCapture.shared.unsubscribe(id)
         }
-        captureEngine = nil
-    }
-
-    // Kayıt tamponu gerçek zamanlı ses iş parçacığında yazılır; closure'ı @MainActor
-    // sınıf içinde yazmak SIGTRAP çökmesine yol açar (bkz. WakeWordListener).
-    nonisolated static func fileTapBlock(file: AVAudioFile) -> AVAudioNodeTapBlock {
-        var count = 0
-        return { buffer, _ in
-            count += 1
-            do {
-                try file.write(from: buffer)
-            } catch {
-                if count % 50 == 1 { VoiceLog.debug("kayıt yazma hatası (tampon \(count)): \(error.localizedDescription)") }
-            }
-            if count == 1 || count % 100 == 0 {
-                VoiceLog.debug("kayıt tamponu \(count): frame \(buffer.frameLength), dosya \(file.length) frame")
-            }
-        }
+        captureSubscription = nil
+        captureWriter?.close()
+        captureWriter = nil
     }
 
     private func recognizeRecording(_ url: URL, generation: Int) {

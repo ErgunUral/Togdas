@@ -1,10 +1,16 @@
 // "Toggy" uyandırma dinleyicisi. Yalnızca uygulama ön plandayken ve kullanıcı açtığında
-// çalışır. Tanıma cihaz üstünde yapılır; ses dışarı gönderilmez ve kaydedilmez.
-// Uyandırma sözcüğü duyulunca dinleyici durur ve çağırana bildirir.
+// çalışır. Mikrofonu kendisi açmaz: ortak AudioCapture servisine abone olur. Tanıma cihaz
+// üstünde yapılır; ses dışarı gönderilmez ve kaydedilmez.
 
 import AVFoundation
 import Foundation
 import Speech
+
+/// Tanıma isteğini ses iş parçacığından kullanmak için kutu (istek nesnesi Sendable değil).
+private final class RecognitionRequestBox: @unchecked Sendable {
+    let request: SFSpeechAudioBufferRecognitionRequest
+    init(_ request: SFSpeechAudioBufferRecognitionRequest) { self.request = request }
+}
 
 @MainActor
 final class WakeWordListener: ObservableObject {
@@ -13,9 +19,9 @@ final class WakeWordListener: ObservableObject {
     var onWake: ((String) -> Void)?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "tr-TR"))
-    private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    private var subscription: UUID?
     private var wantsListening = false
     private var restartTask: Task<Void, Never>?
 
@@ -46,25 +52,15 @@ final class WakeWordListener: ObservableObject {
         request.shouldReportPartialResults = true
         self.request = request
 
-        let input = engine.inputNode
-        input.removeTap(onBus: 0)
-        let format = input.outputFormat(forBus: 0)
-        // Giriş rotası boşken biçim geçersiz olur (örnekleme hızı 0); tap kurmak Objective-C
-        // istisnası fırlatır ve uygulamayı kapatır. Bu durumda dinleme sonra yeniden denenir.
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            request.endAudio()
+        let box = RecognitionRequestBox(request)
+        do {
+            subscription = try AudioCapture.shared.subscribe { buffer in
+                box.request.append(buffer)
+            }
+        } catch {
+            // Giriş kullanılamıyor (örn. rota boş): çökme yerine kısa süre sonra yeniden dene.
             self.request = nil
             scheduleRestart()
-            return
-        }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(for: request))
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.record, mode: .measurement, options: [.duckOthers])
-            try AVAudioSession.sharedInstance().setActive(true, options: .notifyOthersOnDeactivation)
-            engine.prepare()
-            try engine.start()
-        } catch {
-            endSession()
             return
         }
         isListening = true
@@ -102,33 +98,15 @@ final class WakeWordListener: ObservableObject {
         }
     }
 
-    // Ses tamponu geri çağrısı gerçek zamanlı ses iş parçacığında çalışır. Sınıf
-    // @MainActor olduğu için closure burada yazılırsa ana aktöre bağlanır ve Swift 6
-    // çalışma zamanı SIGTRAP ile çöker. Bu yüzden tampon bloğu nonisolated üretilir.
-    nonisolated static func tapBlock(for request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-        var count = 0
-        return { buffer, _ in
-            request.append(buffer)
-            count += 1
-            // Teşhis: motor tamponlarının gerçekten ses taşıyıp taşımadığını konsola yazar.
-            if count % 40 == 1, let data = buffer.floatChannelData?[0] {
-                var peak: Float = 0
-                for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(data[i])) }
-                print("[Wake] tampon \(count): tepe \(String(format: "%.4f", peak))")
-            }
-        }
-    }
-
     private func endSession() {
         task?.cancel()
         task = nil
         request?.endAudio()
         request = nil
-        if engine.isRunning {
-            engine.stop()
+        if let id = subscription {
+            AudioCapture.shared.unsubscribe(id)
+            subscription = nil
         }
-        engine.inputNode.removeTap(onBus: 0)
         isListening = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
