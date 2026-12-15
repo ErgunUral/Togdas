@@ -1,6 +1,8 @@
-// Toggy: Asistan'ın sanal yüzü. Tüm çizim SwiftUI şekilleriyle yapılır (görsel
-// varlık yok). Konuşurken ağız hareket eder, düşünürken kafa eğilir ve baloncuk
-// belirir, dinlerken gözler açılır. Azaltılmış hareket açıkken salınım durur.
+// Toggy: Asistan'ın sanal yüzü. Tüm çizim SwiftUI şekilleriyle yapılır (görsel varlık yok).
+// Duruma göre mimik değişir: bekleme (yumuşak gülümseme, ara sıra bakış ve göz kırpma),
+// dinleme (kaşlar kalkık, gözler açık, kafa hafif öne), düşünme (bakış yukarı, kaşlar
+// çatık, üç nokta), konuşma (ağız ses ritmiyle açılır, yanaklar hafif pembeleşir).
+// Azaltılmış hareket açıkken salınım ve bakış hareketi durur.
 
 import SwiftUI
 
@@ -10,63 +12,199 @@ struct ToggyView: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            face(at: t)
+            face(at: context.date.timeIntervalSinceReferenceDate)
         }
-        .frame(width: 150, height: 150)
+        .frame(width: 160, height: 160)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mood.statusText)
         .accessibilityAddTraits(.updatesFrequently)
     }
 
+    // MARK: - Yüz
+
     private func face(at t: TimeInterval) -> some View {
-        let blinking = t.truncatingRemainder(dividingBy: 4.0) < 0.12
-        let eyeHeight: CGFloat = blinking ? 2 : (mood == .listening ? 20 : 14)
-        let eyeOffsetY: CGFloat = mood == .thinking ? -6 : 0
-        let mouthOpen: CGFloat = mood == .speaking ? CGFloat(0.5 + 0.5 * sin(t * 14)) : 0
-        let mouthHeight: CGFloat = 4 + 16 * mouthOpen
-        let bob: CGFloat = reduceMotion ? 0 : (mood == .speaking ? CGFloat(sin(t * 6)) * 3 : CGFloat(sin(t * 2)) * 2)
-        let tilt: Double = mood == .thinking ? -8 : 0
-        let dotPhase = Int(t * 2.5) % 3
+        let motion = reduceMotion ? 0.0 : 1.0
+        let breath = CGFloat(sin(t * 1.6)) * 1.5 * CGFloat(motion)
+        let bob: CGFloat = mood == .speaking
+            ? CGFloat(sin(t * 7)) * 2.5 * CGFloat(motion)
+            : breath
+        let tilt: Double = {
+            switch mood {
+            case .thinking: return -7 * motion
+            case .listening: return 3 * motion
+            default: return 0
+            }
+        }()
+        let scale: CGFloat = mood == .listening ? 1.04 : 1.0
+        let blinking = isBlinking(t)
+        let gaze = gazeOffset(t)
+        let mouth = mouthAmount(t)
 
         return ZStack {
+            // Hafif dış parlama
+            Circle()
+                .fill(DSColor.accent.opacity(mood == .speaking ? 0.35 : 0.18))
+                .frame(width: 150, height: 150)
+                .blur(radius: 14)
+
             // Baş
             Circle()
-                .fill(LinearGradient(colors: [DSColor.accent, DSColor.accentSoft],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(RadialGradient(colors: [DSColor.accentSoft, DSColor.accent],
+                                     center: UnitPoint(x: 0.35, y: 0.3),
+                                     startRadius: 4, endRadius: 80))
                 .frame(width: 120, height: 120)
-                .shadow(color: DSColor.accent.opacity(0.35), radius: 12)
+                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
 
-            // Gözler
-            HStack(spacing: 26) {
-                Capsule().fill(Color.black.opacity(0.85)).frame(width: 12, height: eyeHeight)
-                Capsule().fill(Color.black.opacity(0.85)).frame(width: 12, height: eyeHeight)
+            // Yanaklar
+            HStack(spacing: 54) {
+                Circle().fill(Color.pink.opacity(cheekOpacity)).frame(width: 13, height: 9)
+                Circle().fill(Color.pink.opacity(cheekOpacity)).frame(width: 13, height: 9)
             }
-            .offset(y: -10 + eyeOffsetY)
+            .offset(y: 12)
+
+            // Kaşlar
+            HStack(spacing: 26) {
+                brow(isLeft: true)
+                brow(isLeft: false)
+            }
+            .offset(y: -28)
+
+            // Gözler (parıltılı)
+            HStack(spacing: 26) {
+                eye(blinking: blinking)
+                eye(blinking: blinking)
+            }
+            .offset(x: gaze.width, y: -9 + gaze.height)
 
             // Ağız
-            Capsule()
-                .fill(Color.black.opacity(0.85))
-                .frame(width: mood == .speaking ? 30 : 22, height: mouthHeight)
-                .offset(y: 20)
-
-            // Düşünme baloncuğu
-            if mood == .thinking {
-                HStack(spacing: 5) {
-                    ForEach(0..<3, id: \.self) { index in
-                        Circle()
-                            .fill(DSColor.accent)
-                            .frame(width: 7, height: 7)
-                            .opacity(index == dotPhase ? 1 : 0.3)
-                    }
-                }
-                .padding(8)
-                .background(Capsule().fill(DSColor.surfaceVariant))
-                .offset(x: 62, y: -62)
-            }
+            mouthShape(amount: mouth)
+                .offset(y: 22)
         }
+        .scaleEffect(scale)
         .rotationEffect(.degrees(tilt))
         .offset(y: bob)
-        .frame(width: 150, height: 150)
+        .frame(width: 160, height: 160)
+        .animation(.easeInOut(duration: 0.25), value: mood)
+    }
+
+    private var cheekOpacity: Double {
+        switch mood {
+        case .speaking: return 0.35
+        case .listening: return 0.15
+        default: return 0.22
+        }
+    }
+
+    // MARK: - Parçalar
+
+    private func eye(blinking: Bool) -> some View {
+        let height: CGFloat
+        switch mood {
+        case .listening: height = blinking ? 2 : 22
+        case .thinking: height = blinking ? 2 : 13
+        default: height = blinking ? 2 : 16
+        }
+        return ZStack(alignment: .topLeading) {
+            Capsule()
+                .fill(Color.black.opacity(0.88))
+                .frame(width: 13, height: height)
+            if !blinking {
+                Circle()
+                    .fill(Color.white.opacity(0.9))
+                    .frame(width: 4, height: 4)
+                    .offset(x: 3, y: 3)
+            }
+        }
+        .frame(width: 13, height: 22)
+    }
+
+    private func brow(isLeft: Bool) -> some View {
+        var y: CGFloat = 0
+        var angle: Double = 0
+        switch mood {
+        case .listening:
+            y = -5
+        case .thinking:
+            // Bir kaş yukarı, diğeri çatık: düşünceli bakış.
+            y = isLeft ? -4 : 1
+            angle = isLeft ? -10 : 12
+        case .speaking:
+            y = -2
+        case .idle:
+            angle = 0
+        }
+        return Capsule()
+            .fill(Color.black.opacity(0.55))
+            .frame(width: 16, height: 3.5)
+            .rotationEffect(.degrees(angle))
+            .offset(y: y)
+    }
+
+    @ViewBuilder
+    private func mouthShape(amount: CGFloat) -> some View {
+        switch mood {
+        case .idle:
+            Smile(curve: 0.55)
+                .stroke(Color.black.opacity(0.85), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                .frame(width: 30, height: 14)
+        case .listening:
+            Circle()
+                .stroke(Color.black.opacity(0.85), lineWidth: 3)
+                .frame(width: 12, height: 12)
+        case .thinking:
+            Capsule()
+                .fill(Color.black.opacity(0.75))
+                .frame(width: 12, height: 3)
+                .offset(x: 4)
+        case .speaking:
+            Capsule()
+                .fill(Color.black.opacity(0.88))
+                .frame(width: 26 + 6 * amount, height: 4 + 17 * amount)
+        }
+    }
+
+    // MARK: - Hareket
+
+    /// Göz kırpma: yaklaşık 4 saniyede bir, bazen çift kırpma. Duruma göre sıklık değişir.
+    private func isBlinking(_ t: TimeInterval) -> Bool {
+        let period: Double = mood == .listening ? 6.0 : 3.8
+        let phase = t.truncatingRemainder(dividingBy: period)
+        if phase < 0.12 { return true }
+        // Çift kırpma: kısa bir gecikmeyle ikinci kırpma.
+        return phase > 0.3 && phase < 0.4 && Int(t / period) % 3 == 0
+    }
+
+    /// Bakış: beklemede ara sıra sağa-sola, düşünürken yukarı-sola.
+    private func gazeOffset(_ t: TimeInterval) -> CGSize {
+        if reduceMotion { return mood == .thinking ? CGSize(width: -3, height: -4) : .zero }
+        switch mood {
+        case .thinking:
+            return CGSize(width: -4, height: -4)
+        case .idle:
+            return CGSize(width: CGFloat(sin(t * 0.35)) * 3, height: 0)
+        default:
+            return .zero
+        }
+    }
+
+    /// Konuşurken ağız açıklığı: birden çok sinüsün toplamı, gerçek konuşmaya benzer düzensizlikte.
+    private func mouthAmount(_ t: TimeInterval) -> CGFloat {
+        guard mood == .speaking else { return 0 }
+        let wave = 0.5 + 0.25 * sin(t * 13) + 0.2 * sin(t * 21 + 1.3) + 0.1 * sin(t * 5.5)
+        return CGFloat(min(1, max(0.1, wave)))
+    }
+}
+
+/// Gülümseme eğrisi: curve > 0 gülümseme, < 0 somurtma.
+private struct Smile: Shape {
+    var curve: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let mid = rect.midY
+        path.move(to: CGPoint(x: rect.minX, y: mid - rect.height * 0.25))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: mid - rect.height * 0.25),
+                          control: CGPoint(x: rect.midX, y: mid + rect.height * curve))
+        return path
     }
 }
