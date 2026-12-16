@@ -19,6 +19,8 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
     /// Son konum hatası; kullanıcıya gösterilir.
     @Published private(set) var lastError: String?
     @Published private(set) var radiusMeters: Double = GeofencePolicy.radiusMeters
+    /// Şu an ev bölgesinde mi? nil: bilinmiyor (izleme kapalı ya da henüz belirlenmedi).
+    @Published private(set) var isInsideHome: Bool?
 
     var onEnterHome: (() -> Void)?
     var onExitHome: (() -> Void)?
@@ -136,6 +138,7 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
         region.notifyOnEntry = true
         region.notifyOnExit = true
         manager.startMonitoring(for: region)
+        manager.requestState(for: region)
         isMonitoring = manager.monitoredRegions.contains { $0.identifier == Self.homeRegionId }
     }
 
@@ -163,13 +166,20 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
         applyHomeCoordinate(last.coordinate)
     }
 
+    func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
+        guard region.identifier == Self.homeRegionId else { return }
+        isInsideHome = (state == .inside)
+    }
+
     func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         guard region.identifier == Self.homeRegionId else { return }
+        isInsideHome = true
         onEnterHome?()
     }
 
     func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
         guard region.identifier == Self.homeRegionId else { return }
+        isInsideHome = false
         onExitHome?()
     }
 

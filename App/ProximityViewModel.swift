@@ -31,6 +31,12 @@ final class ProximityViewModel: ObservableObject {
     @Published var enabled = false
     /// Geçici duraklatma bitiş zamanı (yalnızca bellekte; uygulama açılınca sıfırlanır).
     @Published private(set) var pausedUntil: Date?
+    /// Ev bölgesiyle sınırlama: açıkken otomasyon yalnızca evde çalışır.
+    @Published var restrictToHome: Bool = UserDefaults.standard.bool(forKey: ProximityLocationPolicy.restrictKey) {
+        didSet { UserDefaults.standard.set(restrictToHome, forKey: ProximityLocationPolicy.restrictKey) }
+    }
+    /// Konum koşulunu sorgular (DashboardView bağlar).
+    var locationAllowed: (() -> Bool)?
     /// Son yakınlık olayları (yerel; araç başına saklanır).
     @Published private(set) var eventLog = ProximityEventLog()
     private var eventLogLoadedVIN: String?
@@ -290,6 +296,11 @@ final class ProximityViewModel: ObservableObject {
     }
 
     private func handleApproach(isLocked: Bool) {
+        guard locationAllowed?() ?? true else {
+            recordEvent(.denied, "ev bölgesi dışında; konum koşulu nedeniyle karar verilmedi")
+            status = "Ev bölgesi dışındasın; yakınlık otomasyonu bu konumda çalışmaz."
+            return
+        }
         recordEvent(.approach, isLocked ? "kapılar kilitli" : "kapılar açık")
         farEvidenceFromLinkLoss = false
         let lastLatency = latencyMeter.noteApproachDecision(now: Date())
@@ -358,6 +369,10 @@ final class ProximityViewModel: ObservableObject {
     }
 
     private func handleDeparture(isLocked: Bool, doors: [Int], trunkAjar: Int) {
+        guard locationAllowed?() ?? true else {
+            recordEvent(.denied, "ev bölgesi dışında; uzaklaşma için kilitleme yapılmadı")
+            return
+        }
         let now = Date()
         guard_.noteDepartureConfirmed(now: now)
         cycleGuardStore.save(guard_, vin: vehicle.vin)

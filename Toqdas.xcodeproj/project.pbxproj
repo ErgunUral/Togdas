@@ -130,6 +130,7 @@
 		84EC9E4A9D7717FE89ABB007 /* CarShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4758C2FBFB7F0D2C07357E0A /* CarShortcuts.swift */; };
 		86D0885E4002411D6A889565 /* ChargingStationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD3BFEDDDC63D034E95BD7 /* ChargingStationsView.swift */; };
 		8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */; };
+		FE0000000000000000000002 /* ProximityLocationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000001 /* Core/ProximityLocationPolicy.swift */; };
 		FD0000000000000000000002 /* ProximityEventLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0000000000000000000001 /* Core/ProximityEventLog.swift */; };
 		FC0000000000000000000002 /* ProximityPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0000000000000000000001 /* Core/ProximityPause.swift */; };
 		FB0000000000000000000002 /* ProximityUnlockPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000001 /* Core/ProximityUnlockPrompt.swift */; };
@@ -478,6 +479,7 @@
 		68D5366CFC2C2BABF91AF7DC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = App/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6C3AE218AA8F4CCAA7CBF5EE /* DashboardView+VehiclePhoto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+VehiclePhoto.swift"; path = "App/DashboardView+VehiclePhoto.swift"; sourceTree = "<group>"; };
 		6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "DashboardView+Voice.swift"; path = "App/DashboardView+Voice.swift"; sourceTree = "<group>"; };
+		FE0000000000000000000001 /* Core/ProximityLocationPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ProximityLocationPolicy.swift; sourceTree = "<group>"; };
 		FD0000000000000000000001 /* Core/ProximityEventLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ProximityEventLog.swift; sourceTree = "<group>"; };
 		FC0000000000000000000001 /* Core/ProximityPause.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ProximityPause.swift; sourceTree = "<group>"; };
 		FB0000000000000000000001 /* Core/ProximityUnlockPrompt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ProximityUnlockPrompt.swift; sourceTree = "<group>"; };
@@ -809,6 +811,7 @@
 				F4B506A50F68489A8096EB73 /* DashboardView+Charging.swift */,
 				2D9127EEDCE34419A52B33BB /* DashboardView+Controls.swift */,
 				6CB0CA5A129549C78BC2068A /* DashboardView+Voice.swift */,
+				FE0000000000000000000001 /* Core/ProximityLocationPolicy.swift */,
 				FD0000000000000000000001 /* Core/ProximityEventLog.swift */,
 				FC0000000000000000000001 /* Core/ProximityPause.swift */,
 				FB0000000000000000000001 /* Core/ProximityUnlockPrompt.swift */,
@@ -1454,6 +1457,7 @@
 				76FEBB4D0AA745F4B197EDBD /* DashboardView+Charging.swift in Sources */,
 				AABB5AA261B34C3D8257065B /* DashboardView+Controls.swift in Sources */,
 				8887CCA5FDB04B26A1B85DB1 /* DashboardView+Voice.swift in Sources */,
+				FE0000000000000000000002 /* ProximityLocationPolicy.swift in Sources */,
 				FD0000000000000000000002 /* ProximityEventLog.swift in Sources */,
 				FC0000000000000000000002 /* ProximityPause.swift in Sources */,
 				FB0000000000000000000002 /* ProximityUnlockPrompt.swift in Sources */,

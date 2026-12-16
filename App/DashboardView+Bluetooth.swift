@@ -315,6 +315,20 @@ extension DashboardView {
                 .accessibilityIdentifier("proximity.pause")
             }
 
+            if proximity.enabled || calibration?.isValid == true {
+                Toggle(isOn: Binding(get: { proximity.restrictToHome }, set: { proximity.restrictToHome = $0 })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Yalnızca ev bölgesinde çalış")
+                            .font(ToggTheme.text(.caption, weight: .medium))
+                        Text("Konum izni ve ev konumu gerektirir; dışarıdayken otomasyon karar vermez.")
+                            .font(ToggTheme.text(.caption))
+                            .foregroundStyle(DSColor.muted)
+                    }
+                }
+                .tint(DSColor.accent)
+                .accessibilityIdentifier("proximity.restrictHome")
+            }
+
             let recentEvents = proximity.recentEvents(8)
             if !recentEvents.isEmpty {
                 DisclosureGroup("Son yakınlık olayları") {

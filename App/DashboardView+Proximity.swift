@@ -33,6 +33,11 @@ extension DashboardView {
         p.onPostProximityCommandNotice = { [self] kind, failure in
             self.postProximityCommandNotice(kind: kind, failure: failure)
         }
+        p.locationAllowed = { [self] in
+            ProximityLocationPolicy.allows(restrictToHome: p.restrictToHome,
+                                           geofenceEnabled: self.model.geofence.enabled,
+                                           insideHome: self.model.geofence.isInsideHome)
+        }
         p.onRequestUnlockPrompt = { [self] in
             NotificationPoster.post(ProximityUnlockPrompt.draft(vin: self.vehicle.vin), using: self.notificationPoster)
         }
