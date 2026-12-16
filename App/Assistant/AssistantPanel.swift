@@ -187,7 +187,7 @@ struct AssistantPanel: View {
         isThinking = true
         Task { @MainActor in
             // Kısa bir düşünme süresi: Toggy yanıtı hazırlıyormuş gibi görünsün.
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            try? await Task.sleep(nanoseconds: 250_000_000)
             let route = AssistantRouter().route(text)
             var reply: String
             var followUpUsed = false

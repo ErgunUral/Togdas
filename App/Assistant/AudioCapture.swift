@@ -138,3 +138,26 @@ final class CaptureFileWriter: @unchecked Sendable {
         return created
     }
 }
+
+/// Kayıt sırasında konuşmanın başlangıç ve son ses anını izler. Ses iş parçacığından
+/// beslenir; okuma ana iş parçacığında yapılır (kilitli).
+final class VoiceActivityMeter: @unchecked Sendable {
+    /// Bu seviyenin üstü konuşma sayılır (ortam gürültüsü ~0.002, konuşma ~0.04+).
+    static let threshold: Float = 0.01
+    private let lock = NSLock()
+    private var first: Date?
+    private var last: Date?
+
+    var firstVoiceAt: Date? { lock.lock(); defer { lock.unlock() }; return first }
+    var lastVoiceAt: Date? { lock.lock(); defer { lock.unlock() }; return last }
+
+    func feed(_ buffer: AVAudioPCMBuffer, now: Date = Date()) {
+        guard let data = buffer.floatChannelData?[0] else { return }
+        var peak: Float = 0
+        for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(data[i])) }
+        guard peak >= Self.threshold else { return }
+        lock.lock(); defer { lock.unlock() }
+        if first == nil { first = now }
+        last = now
+    }
+}

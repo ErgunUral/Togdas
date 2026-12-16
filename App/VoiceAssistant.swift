@@ -59,6 +59,8 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     /// Dikte kaydı ortak AudioCapture servisine abone olur; abonelik ve dosya yazıcısı burada tutulur.
     private var captureSubscription: UUID?
     private var captureWriter: CaptureFileWriter?
+    private var captureMeter: VoiceActivityMeter?
+    private var endpointTask: Task<Void, Never>?
     private var recordingURL: URL?
     private var task: SFSpeechRecognitionTask?
     private var tapInstalled = false
@@ -439,15 +441,32 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("voice-\(UUID().uuidString).caf")
         let writer = CaptureFileWriter(url: url)
+        let meter = VoiceActivityMeter()
         do {
             captureSubscription = try AudioCapture.shared.subscribe { buffer in
                 writer.write(buffer)
+                meter.feed(buffer)
             }
         } catch {
             VoiceLog.debug("oturum \(generation): mikrofon aboneliği başarısız: \(error.localizedDescription)")
             throw VoiceError.recordingFailed
         }
         captureWriter = writer
+        captureMeter = meter
+        let startedAt = Date()
+        // Sessizlik algılanınca kayıt kendiliğinden kapanır; yanıt daha hızlı gelir.
+        endpointTask?.cancel()
+        endpointTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                guard let self, !Task.isCancelled, self.isListening, let meter = self.captureMeter else { return }
+                if VoiceEndpoint.shouldStop(startedAt: startedAt, firstVoice: meter.firstVoiceAt,
+                                            lastVoice: meter.lastVoiceAt, now: Date()) {
+                    self.stopListening()
+                    return
+                }
+            }
+        }
         let availableInputs = session.availableInputs?
             .map { "\($0.portType.rawValue):\($0.portName)" }
             .joined(separator: ", ") ?? "—"
@@ -474,6 +493,9 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     }
 
     private func stopCapture() {
+        endpointTask?.cancel()
+        endpointTask = nil
+        captureMeter = nil
         if let id = captureSubscription {
             AudioCapture.shared.unsubscribe(id)
         }
