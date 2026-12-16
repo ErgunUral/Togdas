@@ -10,6 +10,7 @@ final class DashboardViewModel: ObservableObject {
 
     @Published var tab: DashboardTab = .vehicle
     @Published var telemetry: VehicleTelemetry?
+    @Published var extras: VehicleExtras?
     @Published var updatedAt: Date?
     @Published var isBusy = false
     @Published var errorText: String?

@@ -68,6 +68,7 @@ extension DashboardView {
         let summary = CloudSnapshot(
             batteryPercent: model.cloud.batteryPercent,
             rangeKM: model.cloud.rangeKM,
+            dataRemainingPercent: model.cloud.dataRemainingPercent,
             outsideTemperatureC: model.cloud.outsideTemperatureC,
             insideTemperatureC: model.cloud.insideTemperatureC,
             auxiliaryBatteryPercent: model.cloud.auxiliaryBatteryPercent,
@@ -87,9 +88,13 @@ extension DashboardView {
         do {
             let response = try await model.api.details(for: vehicle)
             let parsed = try VehicleTelemetry(data: Data(response.utf8))
+            #if DEBUG
+            ble.recordDiagnostic("api_keys · details: \(Self.keyNames(response))")
+            #endif
             applyVehicleAppearance(fromVehicleInfo: Data(response.utf8))
             try Task.checkCancellation()
             vm.telemetry = parsed
+            vm.extras = VehicleExtras(data: Data(response.utf8))
             vm.updatedAt = parsed.vehicleUpdatedAt ?? Date()
             // Ham sürüş modu değerini tanıya yaz: ekranda gösterilen metinle
             // araç durumu uyuşmazsa ham `DRIVEMODE_*` değeriyle ayrım yapılır.
@@ -110,3 +115,27 @@ extension DashboardView {
         }
     }
 }
+
+#if DEBUG
+extension DashboardView {
+    /// Yanıtın anahtar adlarını (değer yok) düz liste olarak döner; en çok 80 ad.
+    /// Araç bağlantı durumu gibi yeni alanları bulmak için (geliştirme).
+    static func keyNames(_ json: String) -> String {
+        guard let root = try? JSONSerialization.jsonObject(with: Data(json.utf8)) else { return "okunamadı" }
+        var names: [String] = []
+        func walk(_ value: Any, _ path: String, _ depth: Int) {
+            guard names.count < 80, depth < 4 else { return }
+            if let dict = value as? [String: Any] {
+                for (k, v) in dict.sorted(by: { $0.key < $1.key }) {
+                    names.append(path + k)
+                    walk(v, path + k + ".", depth + 1)
+                }
+            } else if let arr = value as? [Any], let first = arr.first {
+                walk(first, path + "[].", depth + 1)
+            }
+        }
+        walk(root, "", 0)
+        return names.joined(separator: ",")
+    }
+}
+#endif

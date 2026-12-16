@@ -3,7 +3,7 @@ import Combine
 import UIKit
 import ActivityKit
 import WidgetKit
-import UserNotifications
+@preconcurrency import UserNotifications
 
 @MainActor
 final class GarageModel: ObservableObject {
@@ -468,11 +468,12 @@ final class GarageModel: ObservableObject {
 
     @MainActor
     private func cancelLeftOpen(reason: String) {
-        let center = UNUserNotificationCenter.current()
-        center.getPendingNotificationRequests { [weak self] requests in
+        _ = Task { @MainActor [weak self] in
+            let center = UNUserNotificationCenter.current()
+            let requests = await center.pendingNotificationRequests()
             guard requests.contains(where: { $0.identifier == LeftOpenPolicy.notificationIdentifier }) else { return }
             center.removePendingNotificationRequests(withIdentifiers: [LeftOpenPolicy.notificationIdentifier])
-            Task { @MainActor in self?.ble.recordDiagnostic("left_open_cancelled · \(reason)") }
+            self?.ble.recordDiagnostic("left_open_cancelled · \(reason)")
         }
     }
 
@@ -489,6 +490,7 @@ final class GarageModel: ObservableObject {
     func noteCloudTelemetry(_ telemetry: VehicleTelemetry) {
         cloud.batteryPercent = telemetry.batteryPercent
         cloud.rangeKM = telemetry.rangeKM
+        cloud.dataRemainingPercent = telemetry.dataRemainingPercent
         cloud.outsideTemperatureC = telemetry.outsideTemperatureC
         cloud.insideTemperatureC = telemetry.insideTemperatureC
         cloud.auxiliaryBatteryPercent = telemetry.auxiliaryBatteryPercent
@@ -509,6 +511,7 @@ final class GarageModel: ObservableObject {
                 CloudSnapshot(
                     batteryPercent: telemetry.batteryPercent,
                     rangeKM: telemetry.rangeKM,
+                    dataRemainingPercent: telemetry.dataRemainingPercent,
                     outsideTemperatureC: telemetry.outsideTemperatureC,
                     insideTemperatureC: telemetry.insideTemperatureC,
                     auxiliaryBatteryPercent: telemetry.auxiliaryBatteryPercent,
@@ -670,6 +673,7 @@ final class GarageModel: ObservableObject {
         if let vin = selectedVin, let cached = cloudStore.snapshot(for: vin) {
             cloud.batteryPercent = cached.batteryPercent
             cloud.rangeKM = cached.rangeKM
+            cloud.dataRemainingPercent = cached.dataRemainingPercent
             cloud.outsideTemperatureC = cached.outsideTemperatureC
             cloud.auxiliaryBatteryPercent = cached.auxiliaryBatteryPercent
             cloud.odometerKM = cached.odometerKM
@@ -901,37 +905,37 @@ final class GarageModel: ObservableObject {
             cancelParkReminder()
             return
         }
-        let center = UNUserNotificationCenter.current()
         let sessionStart = telemetry.receivedAt
         let stored = UserDefaults.standard.double(forKey: parkReminderSessionKey)
         guard stored != sessionStart.timeIntervalSince1970 else { return } // zaten planlandı
 
         // İzin iste (ilk seferde); reddedilirse sessizce çık.
-        center.getNotificationSettings { settings in
-            let schedule = {
-                Task { @MainActor in
-                    let hours = self.parkReminderHours
-                    let content = UNMutableNotificationContent()
-                    content.title = "Park hatırlatıcısı"
-                    content.body = "Araç \(hours) saattir park halinde. 12 V aküyü ve şarj durumunu kontrol edin."
-                    content.sound = .default
-                    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(hours) * 3600, repeats: false)
-                    let request = UNNotificationRequest(identifier: self.parkReminderIdentifier, content: content, trigger: trigger)
-                    UNUserNotificationCenter.current().add(request) { _ in
-                        UserDefaults.standard.set(sessionStart.timeIntervalSince1970, forKey: self.parkReminderSessionKey)
-                    }
-                }
+        _ = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            var authorized = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral
+
+            if settings.authorizationStatus == .notDetermined {
+                authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) == true
             }
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                schedule()
-            case .notDetermined:
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    guard granted else { return }
-                    schedule()
-                }
-            default:
-                return
+            guard authorized else { return }
+
+            let hours = self.parkReminderHours
+            let content = UNMutableNotificationContent()
+            content.title = "Park hatırlatıcısı"
+            content.body = "Araç \(hours) saattir park halinde. 12 V aküyü ve şarj durumunu kontrol edin."
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(hours) * 3600, repeats: false)
+            let request = UNNotificationRequest(identifier: self.parkReminderIdentifier, content: content, trigger: trigger)
+
+            do {
+                try await center.add(request)
+                UserDefaults.standard.set(sessionStart.timeIntervalSince1970, forKey: self.parkReminderSessionKey)
+            } catch {
+                self.ble.recordDiagnostic("park_reminder_schedule_failed · \(error.localizedDescription)")
             }
         }
     }
@@ -1126,6 +1130,7 @@ final class GarageModel: ObservableObject {
     final class CloudTelemetryStore {
         var batteryPercent: Double?
         var rangeKM: Double?
+        var dataRemainingPercent: Double?
         var outsideTemperatureC: Double?
         var insideTemperatureC: Double?
         var auxiliaryBatteryPercent: Double?
@@ -1407,6 +1412,6 @@ struct DiscoveryView: View {
         }
         .navigationTitle("Bluetooth")
         .onDisappear { bluetooth.shutdown() }
-        .onChange(of: phase) { if $0 == .background { bluetooth.shutdown() } }
+        .onChange(of: phase) { _, phase in if phase == .background { bluetooth.shutdown() } }
     }
 }

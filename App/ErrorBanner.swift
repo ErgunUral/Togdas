@@ -72,7 +72,7 @@ struct ErrorBanner: View {
                         .buttonStyle(.bordered)
                         .tint(accent)
                 }
-                if let detail = error.technicalDetail {
+                if error.technicalDetail != nil {
                     Button(showDetail ? "Ayrıntıyı gizle" : "Ayrıntı") {
                         showDetail.toggle()
                     }

@@ -48,7 +48,7 @@ extension DashboardView {
             NotificationPoster.post(ProximityUnlockPrompt.draft(vin: self.vehicle.vin), using: self.notificationPoster)
         }
         p.onSetProximityEnabled = { [self] enabled in
-            self.setProximityEnabled(enabled) ?? false
+            self.setProximityEnabled(enabled)
         }
         p.onSetKeepBLEConnected = { [self] value in
             self.keepBLEConnected = value

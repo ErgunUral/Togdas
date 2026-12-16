@@ -224,19 +224,19 @@ struct WatchGarageView: View {
         } message: {
             Text("Komut iPhone üzerinden iletilir. İşlemden önce dijital anahtarın hazır ve imzalı araç durumu güncel olmalı.")
         }
-        .onChange(of: link.lastResult?.id) { _ in
+        .onChange(of: link.lastResult?.id) { _, _ in
             guard let result = link.lastResult else { return }
             // Ses/haptik `announce` içinde; tanınmayan durumlarda eski haptik.
             if !announceCommandResult(result) {
                 Self.playHaptic(for: result)
             }
         }
-        .onChange(of: link.snapshot?.updatedAt) { _ in
+        .onChange(of: link.snapshot?.updatedAt) { _, _ in
             checkChargingTargetOnWatch()
             announceConnectionIfNeeded()
             announceLockChangeIfNeeded()
         }
-        .onChange(of: link.snapshot?.recovering) { _ in
+        .onChange(of: link.snapshot?.recovering) { _, _ in
             confirmRecoveryIfNeeded()
         }
         .onAppear {
@@ -249,13 +249,13 @@ struct WatchGarageView: View {
             refreshNotificationPermission()
             refreshIfStale()
         }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 link.requestRefresh()
                 refreshIfStale()
             }
         }
-        .onChange(of: link.reachable) { reachable in
+        .onChange(of: link.reachable) { _, reachable in
             if reachable { refreshIfStale() }
         }
         // W6 canlı akış: uygulama ekrandayken iPhone'dan düzenli veri istenir
@@ -710,7 +710,7 @@ struct WatchGarageView: View {
 
     private func lastUpdateDiagnosticText(at now: Date) -> String {
         var parts: [String] = []
-        if let age = telemetryAge(at: now) {
+        if telemetryAge(at: now) != nil {
             parts.append("veri \(dataAgeText(at: now))")
         } else if snapshot != nil {
             parts.append("veri yaşı bilinmiyor")
@@ -1058,6 +1058,7 @@ enum WatchChime {
     nonisolated(unsafe) private static var player: AVAudioPlayer?
 
     @discardableResult
+    @MainActor
     static func play(_ tone: WatchSoundPolicy.Tone) -> Bool {
         guard let data = toneData(tone) else { return false }
         do {
@@ -1077,21 +1078,22 @@ enum WatchChime {
     }
 
     /// Çalma bitince (ya da çözme hatasında) oturumu bırak.
+    @MainActor
     fileprivate static func finish() {
         player = nil
         try? AVAudioSession.sharedInstance()
             .setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    private final class ChimeDelegate: NSObject, AVAudioPlayerDelegate {
+    nonisolated private final class ChimeDelegate: NSObject, AVAudioPlayerDelegate, @unchecked Sendable {
         static let shared = ChimeDelegate()
 
         func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-            WatchChime.finish()
+            Task { @MainActor in WatchChime.finish() }
         }
 
         func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-            WatchChime.finish()
+            Task { @MainActor in WatchChime.finish() }
         }
     }
 

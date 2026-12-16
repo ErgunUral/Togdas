@@ -183,6 +183,8 @@ struct TireReading: Equatable {
 struct VehicleTelemetry {
     let batteryPercent: Double?
     let rangeKM: Double?
+    /// Aracın kalan internet (veri) kotası, yüzde. Yanıtta `dataVolume` (doğrulandı: %84).
+    let dataRemainingPercent: Double?
     let auxiliaryBatteryPercent: Double?
     let chargingState: String?
     let vehicleUpdatedAt: Date?
@@ -192,6 +194,8 @@ struct VehicleTelemetry {
     let brakeWarning: Bool?
     let engineWarning: Bool?
     let driveMode: String?
+    /// Anlık araç hızı; API sağlamazsa nil kalır ve tahmin edilmez.
+    let currentSpeedKPH: Double?
     let latitude: Double?
     let longitude: Double?
     let tirePressureAvailable: Bool
@@ -250,6 +254,10 @@ struct VehicleTelemetry {
         }
         batteryPercent = number(["battery", "content", "batteryStateOfCharge", "batteryStateOfChargeValue"], range: 0...100)
         rangeKM = number(["vehicleRange", "content", "estRange", "range"], range: 0...Double.greatestFiniteMagnitude)
+        // `dataVolume` API yanıtının KÖKÜNDE (telemetry dışında) gelir; doğrulandı (%84).
+        dataRemainingPercent = (root["dataVolume"] as? NSNumber).flatMap { raw in
+            CFGetTypeID(raw) != CFBooleanGetTypeID() && (0...100).contains(raw.doubleValue) ? raw.doubleValue : nil
+        }
         // 12 V akü API'de iç içe nesne olarak gelir; düz sayı biçimini de destekle.
         auxiliaryBatteryPercent =
             number(["batteryPowerStatus", "batteryPowerStatusContent", "lowVoltageStateOfChargeValue", "lowVoltageStateOfChargeValue"], range: 0...100)
@@ -288,6 +296,12 @@ struct VehicleTelemetry {
         engineWarning = boolean(["engineWarning"])
         let mode = value(["driveMode", "content", "driveModeState", "driveMode"]) as? String
         driveMode = mode?.isEmpty == false ? mode : nil
+        // Yalnız açık hız alanlarını okur. Alan yoksa GPS'ten veya ortalama hızdan
+        // anlık değer türetmeyiz; böylece gösterilen hızın kaynağı nettir.
+        currentSpeedKPH = number(["speed"], range: 0...400)
+            ?? number(["vehicleSpeed"], range: 0...400)
+            ?? number(["vehicleSpeed", "content", "speed", "speedValue"], range: 0...400)
+            ?? number(["speed", "content", "speedValue"], range: 0...400)
         latitude = number(["location", "content", "latitude", "latitudeValue"], range: -90...90)
         longitude = number(["location", "content", "longitude", "longitudeValue"], range: -180...180)
 
@@ -326,6 +340,7 @@ extension VehicleTelemetry {
     init(
         batteryPercent: Double? = nil,
         rangeKM: Double? = nil,
+        dataRemainingPercent: Double? = nil,
         auxiliaryBatteryPercent: Double? = nil,
         chargingState: String? = nil,
         vehicleUpdatedAt: Date? = nil,
@@ -335,6 +350,7 @@ extension VehicleTelemetry {
         brakeWarning: Bool? = nil,
         engineWarning: Bool? = nil,
         driveMode: String? = nil,
+        currentSpeedKPH: Double? = nil,
         latitude: Double? = nil,
         longitude: Double? = nil,
         tirePressureAvailable: Bool = false,
@@ -342,6 +358,7 @@ extension VehicleTelemetry {
     ) {
         self.batteryPercent = batteryPercent
         self.rangeKM = rangeKM
+        self.dataRemainingPercent = dataRemainingPercent
         self.auxiliaryBatteryPercent = auxiliaryBatteryPercent
         self.chargingState = chargingState
         self.vehicleUpdatedAt = vehicleUpdatedAt
@@ -351,6 +368,7 @@ extension VehicleTelemetry {
         self.brakeWarning = brakeWarning
         self.engineWarning = engineWarning
         self.driveMode = driveMode
+        self.currentSpeedKPH = currentSpeedKPH
         self.latitude = latitude
         self.longitude = longitude
         self.tirePressureAvailable = tirePressureAvailable
@@ -367,6 +385,7 @@ extension VehicleTelemetry {
         self.init(
             batteryPercent: summary.batteryPercent,
             rangeKM: summary.rangeKM,
+            dataRemainingPercent: summary.dataRemainingPercent,
             auxiliaryBatteryPercent: summary.auxiliaryBatteryPercent,
             chargingState: summary.chargingState,
             vehicleUpdatedAt: summary.updatedAt,
@@ -375,3 +394,81 @@ extension VehicleTelemetry {
         )
     }
 }
+
+/// Araç bilgisi yanıtındaki ek ayrıntılar: yolculuk özetleri, batarya sağlığı,
+/// lastik sıcaklıkları ve araç kimliği. Yalnız sayı/metin alanlarını okur;
+/// VIN, konum ve kişisel veri bu yapıya girmez.
+struct VehicleExtras {
+    struct Trip {
+        let distance: Double?
+        let avgSpeed: Double?
+        let avgConsumption: Double?
+        let durationMinutes: Int?
+    }
+
+    let currentTrip: Trip?
+    let lastChargeTrip: Trip?
+    let batteryTotalEnergy: Double?
+    let batteryCycle: Double?
+    let batteryTemperature: Double?
+    /// Sıra: ön sol, ön sağ, arka sol, arka sağ.
+    let tireTemperatures: [Double?]
+    let model: String?
+    let year: String?
+    let color: String?
+    let softwareVersion: String?
+
+    init?(data: Data) {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+
+        func number(_ path: [String]) -> Double? {
+            var current: Any = root
+            for key in path {
+                guard let next = (current as? [String: Any])?[key] else { return nil }
+                current = next
+            }
+            guard let raw = current as? NSNumber, CFGetTypeID(raw) != CFBooleanGetTypeID() else { return nil }
+            let value = raw.doubleValue
+            return value.isFinite ? value : nil
+        }
+        func text(_ path: [String]) -> String? {
+            var current: Any = root
+            for key in path {
+                guard let next = (current as? [String: Any])?[key] else { return nil }
+                current = next
+            }
+            guard let value = current as? String, !value.isEmpty else { return nil }
+            return value
+        }
+        func trip(_ key: String) -> Trip? {
+            let base = ["lastTripInfo", key]
+            // Mesafe API'de metre cinsinden (103164 = 103,2 km; doğrulandı).
+            let distance = number(base + ["distance"]).map { $0 / 1000 }
+            let speed = number(base + ["avgSpeed"])
+            let consumption = number(base + ["avgConsumptions"])
+            let hours = number(base + ["duration", "hours"])
+            let minutes = number(base + ["duration", "minutes"])
+            guard distance != nil || speed != nil || consumption != nil || hours != nil || minutes != nil else { return nil }
+            let total = hours.map { Int($0) * 60 + Int(minutes ?? 0) } ?? minutes.map { Int($0) }
+            return Trip(distance: distance, avgSpeed: speed, avgConsumption: consumption, durationMinutes: total)
+        }
+
+        currentTrip = trip("currentTrip")
+        lastChargeTrip = trip("lastChargeTrip")
+        batteryTotalEnergy = number(["telemetry", "battery", "content", "batteryTotalEnergy", "batteryTotalEnergyValue"])
+        batteryCycle = number(["telemetry", "battery", "content", "cycle"])
+        batteryTemperature = number(["telemetry", "battery", "content", "temperature"])
+        let tireTemp = ["telemetry", "tireTemperature", "tireTemperatureContent"]
+        tireTemperatures = [
+            number(tireTemp + ["frontLeftTireTemp", "frontLeftTireTempValue"]),
+            number(tireTemp + ["frontRightTireTemp", "frontRightTireTempValue"]),
+            number(tireTemp + ["rearLeftTireTemp", "rearLeftTireTempValue"]),
+            number(tireTemp + ["rearRightTireTemp", "rearRightTireTempValue"])
+        ]
+        model = text(["model"])
+        year = text(["year"])
+        color = text(["color"])
+        softwareVersion = text(["versionInfo", "version"])
+    }
+}
+

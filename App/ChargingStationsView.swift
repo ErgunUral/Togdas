@@ -89,10 +89,10 @@ struct ChargingStationsView: View {
     @State private var radiusKM = 40.0
     @State private var nearbyOnly = true
     @State private var publicOnly = true
-    @State private var region = MKCoordinateRegion(
+    @State private var position: MapCameraPosition = .region(MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 39.0, longitude: 35.0),
         span: MKCoordinateSpan(latitudeDelta: 8, longitudeDelta: 8)
-    )
+    ))
 
     private var visibleStations: [VisibleEPDKStation] {
         guard let catalog else { return [] }
@@ -167,12 +167,12 @@ struct ChargingStationsView: View {
         .navigationTitle("Şarj İstasyonları")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { location.request() }
-        .onChange(of: location.location?.timestamp) { _ in
+        .onChange(of: location.location?.timestamp) { _, _ in
             guard let value = location.location else { return }
-            region = MKCoordinateRegion(
+            position = .region(MKCoordinateRegion(
                 center: value.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
-            )
+            ))
         }
         .task { await loadCatalog() }
     }
@@ -310,12 +310,17 @@ struct ChargingStationsView: View {
     }
 
     private var mapCard: some View {
-        Map(coordinateRegion: $region, showsUserLocation: canUseLocation, annotationItems: mappableStations) { item in
-            MapAnnotation(coordinate: item.coordinate) {
-                ZStack {
-                    Circle().fill(DSColor.accent).frame(width: 25, height: 25)
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+        Map(position: $position) {
+            if canUseLocation {
+                UserAnnotation()
+            }
+            ForEach(mappableStations) { item in
+                Annotation(item.name, coordinate: item.coordinate) {
+                    ZStack {
+                        Circle().fill(DSColor.accent).frame(width: 25, height: 25)
+                        Image(systemName: "bolt.fill")
+                            .font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                    }
                 }
             }
         }

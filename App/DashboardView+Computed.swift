@@ -11,6 +11,12 @@ extension DashboardView {
             value.isFinite && value >= 0 ? Int(value.rounded()) : nil
         }
     }
+    /// Aracın kalan internet kotası (yüzde). Yoksa "—".
+    var dataRemainingText: String {
+        vm.telemetry?.dataRemainingPercent.flatMap { value in
+            value.isFinite && value >= 0 ? "%\(Int(value.rounded()))" : nil
+        } ?? "—"
+    }
     var chargeEstimate: ChargingEstimate {
         ChargingEstimate.calculate(
             capacityKWh: chargeCapacityKWh,
@@ -56,5 +62,63 @@ extension DashboardView {
         }
         return ProximityPlaceCalibration.select(home: home, general: general,
                                                 insideHome: model.geofence.isInsideHome)
+    }
+}
+
+extension DashboardView {
+    /// Araç ayrıntıları: son şarj ve mevcut yolculuk, batarya sağlığı, lastik
+    /// sıcaklıkları ve araç kimliği. Veri gelmeden kart gösterilmez.
+    @ViewBuilder
+    var vehicleDetailsCard: some View {
+        if let extras = vm.extras {
+            VStack(alignment: .leading, spacing: DSSpace.md) {
+                SectionHeader(title: "Araç ayrıntıları")
+                if let trip = extras.lastChargeTrip {
+                    tripBlock("Son şarj yolculuğu", trip: trip)
+                }
+                if let trip = extras.currentTrip {
+                    tripBlock("Mevcut yolculuk", trip: trip)
+                }
+                detailSection("Batarya") {
+                    detailRow("Toplam enerji", extras.batteryTotalEnergy.map { String(format: "%.1f kWh", $0) })
+                }
+                detailSection("Araç") {
+                    detailRow("Model", extras.model)
+                    detailRow("Yazılım", extras.softwareVersion)
+                }
+            }
+            .padding(DSSpace.md)
+            .dsCard()
+        }
+    }
+
+    private func tripBlock(_ title: String, trip: VehicleExtras.Trip) -> some View {
+        detailSection(title) {
+            detailRow("Mesafe", trip.distance.map { String(format: "%.1f km", $0) })
+            detailRow("Ortalama hız", trip.avgSpeed.map { String(format: "%.0f km/sa", $0) })
+            detailRow("Ortalama tüketim", trip.avgConsumption.map { String(format: "%.1f", $0) })
+            detailRow("Süre", trip.durationMinutes.map { "\($0 / 60) sa \($0 % 60) dk" })
+        }
+    }
+
+    private func detailSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: DSSpace.xs) {
+            Text(title)
+                .font(ToggTheme.text(.micro, weight: .bold))
+                .foregroundStyle(.secondary)
+            content()
+        }
+    }
+
+    private func detailRow(_ label: String, _ value: String?) -> some View {
+        HStack {
+            Text(label)
+                .font(ToggTheme.text(.micro))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value ?? "—")
+                .font(ToggTheme.text(.micro, weight: .bold))
+                .foregroundStyle(.white)
+        }
     }
 }

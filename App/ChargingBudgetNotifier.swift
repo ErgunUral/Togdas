@@ -1,11 +1,12 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Aylık şarj bütçesi eşik bildirimleri.
 ///
 /// Core katmanındaki `ChargingBudget` yalnız durumu hesaplar; bildirim üretimi
 /// burada yapılır. Aynı ay içinde 80% ve 100% eşikleri en fazla birer kez
 /// bildirilir. İzin yoksa kullanıcıdan yalnız eşik aşıldığında istenir.
+@MainActor
 enum ChargingBudgetNotifier {
     static func notifyIfNeeded(budget: ChargingBudget, vin: String, store: ChargingSpendStore) {
         let threshold = budget.notificationThreshold
@@ -13,21 +14,18 @@ enum ChargingBudgetNotifier {
         let month = ChargingSpendStore.monthString()
         guard store.lastNotifiedThreshold(for: month) < threshold else { return }
 
-        let center = UNUserNotificationCenter.current()
-        center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                schedule(budget: budget, threshold: threshold, month: month,
-                         vin: vin, store: store)
-            case .notDetermined:
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    guard granted else { return }
-                    schedule(budget: budget, threshold: threshold, month: month,
-                             vin: vin, store: store)
-                }
-            default:
-                return
+        _ = Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            var authorized = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral
+            if settings.authorizationStatus == .notDetermined {
+                authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) == true
             }
+            guard authorized else { return }
+            schedule(budget: budget, threshold: threshold, month: month,
+                     vin: vin, store: store)
         }
     }
 

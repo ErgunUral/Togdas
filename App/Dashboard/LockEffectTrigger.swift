@@ -349,7 +349,7 @@ struct LockEffectVideoOverlay: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onChange(of: trigger.request?.id) { _ in start() }
+        .onChange(of: trigger.request?.id) { _, _ in start() }
         // Katman, istek verildikten SONRA ekrana geldiyse (ör. bekletilen
         // efekt uygulama açılırken, kart henüz kurulmadan oynatıldı) onChange
         // tetiklenmez; görünür olunca etkin isteği kendisi başlatır.

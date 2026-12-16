@@ -124,7 +124,7 @@ struct VoiceSheet: View {
                 pulse = true
             }
         }
-        .onChange(of: reduceMotion) { reduced in
+        .onChange(of: reduceMotion) { _, reduced in
             if reduced {
                 withAnimation(.linear(duration: 0.01)) { pulse = false }
             }

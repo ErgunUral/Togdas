@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Yerel bildirim gönderiminin tek noktası.
 ///
@@ -23,18 +23,27 @@ import UserNotifications
 /// - `SystemNotificationPoster` yalnız App içinden kullanılır; testler
 ///   `NotificationPosting` protokolüne sahte merkez verir.
 protocol NotificationPosting {
-    func add(_ request: UNNotificationRequest, completion: ((Error?) -> Void)?)
-    func requestAuthorization(options: UNAuthorizationOptions, completion: ((Bool) -> Void)?)
+    func add(_ request: UNNotificationRequest, completion: (@Sendable (Error?) -> Void)?)
+    func requestAuthorization(options: UNAuthorizationOptions, completion: (@Sendable (Bool) -> Void)?)
 }
 
 /// Üretim merkezi sarmalayıcı.
 struct SystemNotificationPoster: NotificationPosting {
-    func add(_ request: UNNotificationRequest, completion: ((Error?) -> Void)?) {
-        UNUserNotificationCenter.current().add(request, withCompletionHandler: completion)
+    func add(_ request: UNNotificationRequest, completion: (@Sendable (Error?) -> Void)?) {
+        _ = Task { @MainActor in
+            do {
+                try await UNUserNotificationCenter.current().add(request)
+                completion?(nil)
+            } catch {
+                completion?(error)
+            }
+        }
     }
 
-    func requestAuthorization(options: UNAuthorizationOptions, completion: ((Bool) -> Void)?) {
-        UNUserNotificationCenter.current().requestAuthorization(options: options) { granted, _ in
+    func requestAuthorization(options: UNAuthorizationOptions, completion: (@Sendable (Bool) -> Void)?) {
+        _ = Task { @MainActor in
+            let granted = (try? await UNUserNotificationCenter.current()
+                .requestAuthorization(options: options)) == true
             completion?(granted)
         }
     }
@@ -69,7 +78,7 @@ enum NotificationPoster {
         _ draft: Draft,
         using center: NotificationPosting,
         delay: TimeInterval? = nil,
-        onSuccess: (() -> Void)? = nil
+        onSuccess: (@Sendable () -> Void)? = nil
     ) {
         let content = UNMutableNotificationContent()
         content.title = draft.title

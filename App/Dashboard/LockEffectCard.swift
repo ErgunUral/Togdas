@@ -107,7 +107,7 @@ struct LockEffectCard: View {
         .dsCard()
         .accessibilityElement(children: .contain)
         .photosPicker(isPresented: $pickVideo, selection: $videoItem, matching: .videos)
-        .onChange(of: videoItem) { item in
+        .onChange(of: videoItem) { _, item in
             guard let item else { return }
             let kind = videoKind
             videoNote = "Video yükleniyor…"

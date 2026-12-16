@@ -260,11 +260,11 @@ public struct VoiceCommandParser: Sendable {
         guard mentionsDuration else { return nil }
 
         if text.contains("suresiz")
-            || (tokens.contains { $0.hasPrefix("sayac") } && Self.closeVerbs.contains("kapat") && tokens.contains("kapat"))
+            || (tokens.contains(where: { $0.hasPrefix("sayac") }) && Self.closeVerbs.contains("kapat") && tokens.contains("kapat"))
             || (text.contains("sure") && tokens.contains("kapat")) {
             return VoiceCommand.VoiceAutoOffPreference(enabled: false, minutes: nil)
         }
-        if tokens.contains { $0.hasPrefix("sayac") } && tokens.contains(where: openVerbs.contains) {
+        if tokens.contains(where: { $0.hasPrefix("sayac") }) && tokens.contains(where: { openVerbs.contains($0) }) {
             return VoiceCommand.VoiceAutoOffPreference(enabled: true, minutes: nil)
         }
         // Dakika: ilk sayısal token süre tercihidir ("20 dakika", "20 dk").

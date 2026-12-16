@@ -2,7 +2,7 @@ import CoreBluetooth
 import Combine
 
 // Diagnostic transport only. Service discovery does not authenticate a vehicle.
-final class BluetoothDiscovery: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
+final class BluetoothDiscovery: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate, @unchecked Sendable {
     struct Device: Identifiable {
         let id: UUID
         let name: String

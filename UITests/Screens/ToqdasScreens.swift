@@ -47,6 +47,7 @@ struct DashboardScreen {
         return proximityScenarios.waitForExistence(timeout: timeout)
     }
 
+    /// Başlıktaki Ayarlar düğmesi (eskiden açılır menüydü; artık Ayarlar sayfası).
     @discardableResult
     func openMenu() -> MenuSheet {
         menuButton.tap()
@@ -75,15 +76,23 @@ struct MenuSheet {
 
     func item(_ item: Item) -> XCUIElement { app.buttons[item.rawValue] }
 
-    /// Tema/yoğunluk artık "Görünüm" alt menüsünde.
+    /// Tema/yoğunluk artık Ayarlar → Görünüm sayfasında. Sayfa açık değilse açar,
+    /// tema seçici açılır menü olduğundan önce onu açar.
     func theme(_ title: String) -> XCUIElement {
-        if !app.buttons[title].exists { openSubmenu("Görünüm") }
+        openAppearance()
+        if !app.buttons[title].exists { app.buttons["Renk teması"].tap() }
         return app.buttons[title]
     }
 
     func layout(_ title: String) -> XCUIElement {
-        if !app.buttons[title].exists { openSubmenu("Görünüm") }
+        openAppearance()
         return app.buttons[title]
+    }
+
+    private func openAppearance() {
+        if app.buttons["Renk teması"].exists || app.buttons["Yoğunluk"].exists { return }
+        let row = app.buttons["settings.appearance"]
+        if row.waitForExistence(timeout: 3) { row.tap() }
     }
 
     func openSubmenu(_ title: String) {

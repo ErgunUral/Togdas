@@ -6,6 +6,8 @@ import Foundation
 struct CloudSnapshot: Codable, Equatable {
     let batteryPercent: Double?
     let rangeKM: Double?
+    /// Kalan internet kotası (%). Eski önbellek kayıtlarında yok; `nil` olarak okunur.
+    var dataRemainingPercent: Double? = nil
     let outsideTemperatureC: Double?
     let insideTemperatureC: Double?
     let auxiliaryBatteryPercent: Double?

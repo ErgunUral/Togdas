@@ -14,7 +14,7 @@ import Foundation
 /// - Eksik kayıt = hiç bildirilmemiş sayılır → `true`.
 /// - Bildirim gönderilip gönderilmediği değil, **gösterilme kararı**
 ///   kaydedilir; gönderim `UNUserNotificationCenter`'a aittir.
-struct NotificationDedupe {
+struct NotificationDedupe: @unchecked Sendable {
     let store: KeyValueStore
 
     /// Bu anahtar için bugün bildirim gösterilebilir mi?
