@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import LocalAuthentication
 
 
 /// Yakınlık otomasyonu state ve mantığı.
@@ -260,24 +261,29 @@ final class ProximityViewModel: ObservableObject {
                 ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
                 ble.nextCommandSource = nil
                 scorecard.note(.duplicate)
-            } else if ble.unlock() {
-                scorecard.note(.unlockSent, latencyMs: nearToDecisionMs)
-                guard_.noteUnlockIssued()
-                cycleGuardStore.save(guard_, vin: vehicle.vin)
-                AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
-                onSetPendingAutomaticCommand?(.unlock, Date())
-                lastAutoUnlockAt = Date()
-                onRecordWidgetCommand?("Otomatik kilit açma (yakınlık)", nil)
-                status = "Yakınlık algılandı; imzalı kilit açma isteği başlatıldı."
-                ble.recordDiagnostic("Yakınlık otomasyonu kilit açma biletiyle istek başlattı")
-                scheduleAutoUnlockReverify()
-            } else {
+            } else if UIApplication.shared.applicationState != .active {
+                // Arka planda kimlik doğrulama penceresi açılamaz; kapı açılmaz.
+                ble.nextCommandSource = nil
                 guard_.noteAmbiguity(now: Date())
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
-                onPostProximityCommandNotice?(.unlock, .notStarted)
                 scorecard.note(.notStarted)
-                status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
-                ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")
+                status = "Yakınlık algılandı; kapıyı açmak için uygulamayı açıp doğrulayın."
+                ble.recordDiagnostic("proximity_unlock_gated · uygulama arka planda; kimlik doğrulaması yapılamaz")
+            } else {
+                // Her yakınlık açmasında Face ID / cihaz doğrulaması istenir; sinyal tek başına yetmez.
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    guard await Self.authenticateProximityUnlock() else {
+                        self.ble.nextCommandSource = nil
+                        self.guard_.noteAmbiguity(now: Date())
+                        self.cycleGuardStore.save(self.guard_, vin: self.vehicle.vin)
+                        self.scorecard.note(.notStarted)
+                        self.status = "Kimlik doğrulanmadı; kapı açılmadı."
+                        self.ble.recordDiagnostic("proximity_unlock_gated · doğrulama başarısız veya iptal")
+                        return
+                    }
+                    self.performAutoUnlock(nearToDecisionMs: nearToDecisionMs)
+                }
             }
         case .deny(let reason):
             status = reason
@@ -411,6 +417,42 @@ final class ProximityViewModel: ObservableObject {
     }
 
     // MARK: - Reverify / cooldown
+
+    /// Yakınlıkla kilit açma (doğrulama başarılı olduktan sonra çağrılır).
+    private func performAutoUnlock(nearToDecisionMs: Int?) {
+        if ble.unlock() {
+        scorecard.note(.unlockSent, latencyMs: nearToDecisionMs)
+            guard_.noteUnlockIssued()
+            cycleGuardStore.save(guard_, vin: vehicle.vin)
+            AutomaticCommandLedger.shared.note(source: .proximity, action: "unlock", vin: vehicle.vin)
+            onSetPendingAutomaticCommand?(.unlock, Date())
+            lastAutoUnlockAt = Date()
+            onRecordWidgetCommand?("Otomatik kilit açma (yakınlık)", nil)
+            status = "Yakınlık algılandı; imzalı kilit açma isteği başlatıldı."
+            ble.recordDiagnostic("Yakınlık otomasyonu kilit açma biletiyle istek başlattı")
+            scheduleAutoUnlockReverify()
+            } else {
+        scorecard.note(.notStarted)
+            status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
+            ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")
+            }
+    }
+
+    /// Face ID ya da cihaz parolası ile kullanıcı doğrulaması. Yakınlık tek başına yetmez.
+    static func authenticateProximityUnlock() async -> Bool {
+        let context = LAContext()
+        context.localizedCancelTitle = "Vazgeç"
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return false }
+        do {
+            return try await context.evaluatePolicy(
+                .deviceOwnerAuthentication,
+                localizedReason: "Yakınlıkla kapı kilidini açmak için kimliğini doğrula."
+            )
+        } catch {
+            return false
+        }
+    }
 
     func scheduleAutoUnlockReverify() {
         autoUnlockReverifyTask?.cancel()
