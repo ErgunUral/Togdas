@@ -47,4 +47,22 @@ enum IntentFallbackModel {
             return nil
         }
     }
+
+    static let generalInstructions = """
+    Kullanıcının Türkçe sorusuna kısa ve doğru bir yanıt ver (en fazla üç cümle).
+    Emin değilsen "Bu konuda emin değilim" de. Araç komutu verme, eylem önerme,
+    kişisel bilgi isteme.
+    """
+
+    /// Genel soru için cihaz içi yanıt. Model yoksa ya da hata olursa nil döner.
+    static func generalAnswer(for query: String) async -> String? {
+        guard case .available = SystemLanguageModel.default.availability else { return nil }
+        let session = LanguageModelSession(instructions: generalInstructions)
+        do {
+            let response = try await session.respond(to: query, options: GenerationOptions(temperature: 0.2))
+            return response.content
+        } catch {
+            return nil
+        }
+    }
 }

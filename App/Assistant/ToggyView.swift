@@ -8,6 +8,8 @@ import SwiftUI
 
 struct ToggyView: View {
     let mood: ToggyMood
+    /// Yanıta bağlı kısa tepki; nil ise yüz yalnızca duruma (mood) göre çizilir.
+    var reaction: ToggyReaction? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -29,13 +31,14 @@ struct ToggyView: View {
             ? CGFloat(sin(t * 7)) * 2.5 * CGFloat(motion)
             : breath
         let tilt: Double = {
+            if reaction == .confused { return 6 * motion }
             switch mood {
             case .thinking: return -7 * motion
             case .listening: return 3 * motion
             default: return 0
             }
         }()
-        let scale: CGFloat = mood == .listening ? 1.04 : 1.0
+        let scale: CGFloat = (mood == .listening || reaction == .attentive) ? 1.04 : 1.0
         let blinking = isBlinking(t)
         let gaze = gazeOffset(t)
         let mouth = mouthAmount(t)
@@ -99,10 +102,19 @@ struct ToggyView: View {
 
     private func eye(blinking: Bool) -> some View {
         let height: CGFloat
-        switch mood {
-        case .listening: height = blinking ? 2 : 22
-        case .thinking: height = blinking ? 2 : 13
-        default: height = blinking ? 2 : 16
+        if let reaction {
+            switch reaction {
+            case .happy: height = blinking ? 2 : 9
+            case .sad: height = blinking ? 2 : 12
+            case .attentive: height = blinking ? 2 : 24
+            case .confused: height = blinking ? 2 : 14
+            }
+        } else {
+            switch mood {
+            case .listening: height = blinking ? 2 : 22
+            case .thinking: height = blinking ? 2 : 13
+            default: height = blinking ? 2 : 16
+            }
         }
         return ZStack(alignment: .topLeading) {
             Capsule()
@@ -121,17 +133,21 @@ struct ToggyView: View {
     private func brow(isLeft: Bool) -> some View {
         var y: CGFloat = 0
         var angle: Double = 0
-        switch mood {
-        case .listening:
-            y = -5
-        case .thinking:
-            // Bir kaş yukarı, diğeri çatık: düşünceli bakış.
-            y = isLeft ? -4 : 1
-            angle = isLeft ? -10 : 12
-        case .speaking:
-            y = -2
-        case .idle:
-            angle = 0
+        if let reaction {
+            (y, angle) = browPose(for: reaction, isLeft: isLeft)
+        } else {
+            switch mood {
+            case .listening:
+                y = -5
+            case .thinking:
+                // Bir kaş yukarı, diğeri çatık: düşünceli bakış.
+                y = isLeft ? -4 : 1
+                angle = isLeft ? -10 : 12
+            case .speaking:
+                y = -2
+            case .idle:
+                angle = 0
+            }
         }
         return Capsule()
             .fill(Color.black.opacity(0.55))
@@ -140,26 +156,64 @@ struct ToggyView: View {
             .offset(y: y)
     }
 
+    /// Tepkiye göre kaş konumu (yukarı/aşağı) ve eğimi.
+    private func browPose(for reaction: ToggyReaction, isLeft: Bool) -> (CGFloat, Double) {
+        switch reaction {
+        case .happy: return (-3, 0)
+        case .confused: return isLeft ? (-5, -12) : (1, 8)
+        case .sad: return (-1, isLeft ? 14 : -14)
+        case .attentive: return (-9, 0)
+        }
+    }
+
     @ViewBuilder
     private func mouthShape(amount: CGFloat) -> some View {
-        switch mood {
-        case .idle:
-            Smile(curve: 0.55)
+        if let reaction {
+            reactionMouth(reaction)
+        } else {
+            switch mood {
+            case .idle:
+                Smile(curve: 0.55)
+                    .stroke(Color.black.opacity(0.85), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .frame(width: 30, height: 14)
+            case .listening:
+                Circle()
+                    .stroke(Color.black.opacity(0.85), lineWidth: 3)
+                    .frame(width: 12, height: 12)
+            case .thinking:
+                Capsule()
+                    .fill(Color.black.opacity(0.75))
+                    .frame(width: 12, height: 3)
+                    .offset(x: 4)
+            case .speaking:
+                Capsule()
+                    .fill(Color.black.opacity(0.88))
+                    .frame(width: 26 + 6 * amount, height: 4 + 17 * amount)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func reactionMouth(_ reaction: ToggyReaction) -> some View {
+        switch reaction {
+        case .happy:
+            Smile(curve: 0.9)
                 .stroke(Color.black.opacity(0.85), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                .frame(width: 30, height: 14)
-        case .listening:
-            Circle()
-                .stroke(Color.black.opacity(0.85), lineWidth: 3)
-                .frame(width: 12, height: 12)
-        case .thinking:
+                .frame(width: 36, height: 16)
+        case .confused:
             Capsule()
                 .fill(Color.black.opacity(0.75))
                 .frame(width: 12, height: 3)
+                .rotationEffect(.degrees(-12))
                 .offset(x: 4)
-        case .speaking:
-            Capsule()
-                .fill(Color.black.opacity(0.88))
-                .frame(width: 26 + 6 * amount, height: 4 + 17 * amount)
+        case .sad:
+            Smile(curve: -0.5)
+                .stroke(Color.black.opacity(0.85), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                .frame(width: 30, height: 14)
+        case .attentive:
+            Circle()
+                .stroke(Color.black.opacity(0.85), lineWidth: 3)
+                .frame(width: 14, height: 14)
         }
     }
 

@@ -38,12 +38,47 @@ struct AssistantPanel: View {
     @State private var history = AssistantHistory()
     /// Toggy'nin düşünme durumu: soru alındı, yanıt henüz hazır değil.
     @State private var isThinking = false
+    /// Yanıta bağlı Toggy tepkisi; kısa süre sonra kendiliğinden söner.
+    @State private var reaction: ToggyReaction?
     /// Son konu ve yanıt: takip sorularını ('peki ya', 'tekrar söyle') çözmek için.
     @State private var context = AssistantContext()
 
     private let router = AssistantRouter()
+    /// Web özeti sağlayıcısı. Varsayılan devre dışı: sağlayıcı seçilene kadar dış istek yok.
+    private let webSearch: AssistantWebSearching = DisabledWebSearch()
 
     var body: some View {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
+            primaryCard
+            voiceStatusCard
+            recentQuestionsCard
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $showTariff) { TariffSettingsView() }
+        .onAppear {
+            wake.onWake = { remainder in
+                wake.stop()
+                handleWake(remainder: remainder)
+            }
+            syncWakeListener()
+        }
+        .onChange(of: scenePhase) { _, _ in syncWakeListener() }
+        .onChange(of: voice.isListening) { _, _ in syncWakeListener() }
+        .onChange(of: voice.isSpeaking) { _, _ in syncWakeListener() }
+        .onChange(of: isThinking) { _, _ in syncWakeListener() }
+        .onDisappear { wake.stop() }
+        // Yanıt bittikten sonra dinlemenin geri dönmesini güvenceye alır: koşullar uygunsa
+        // ve dinleyici kapalıysa iki saniyede bir yeniden dener (olay kaçarsa da toparlanır).
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            voice.refreshSpeakingState()
+            if wakeEnabled, scenePhase == .active, !wake.isListening { syncWakeListener() }
+        }
+    }
+
+    // MARK: - Kartlar (tasarım B: Toggy · Ses durumu · Son sorular)
+
+    /// Toggy, elle konuşma düğmesi, uyandırma anahtarı ve şarj ayarları.
+    private var primaryCard: some View {
         VStack(alignment: .leading, spacing: DSSpace.md) {
             Text("Asistan")
                 .font(.headline)
@@ -52,15 +87,19 @@ struct AssistantPanel: View {
             VStack(spacing: DSSpace.xxs) {
                 ToggyView(mood: ToggyStateMapper.mood(isListening: voice.isListening,
                                                       isThinking: isThinking,
-                                                      isSpeaking: voice.isSpeaking))
+                                                      isSpeaking: voice.isSpeaking),
+                          reaction: reaction)
                 Text("Toggy")
                     .font(.subheadline.weight(.semibold))
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
+
             Text("Sesle sor veya komut ver. Kilit, bagaj ve klima komutları onay ister.")
                 .font(.footnote)
                 .foregroundStyle(DSColor.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
             Button(action: toggleDictation) {
                 Label(voice.isListening ? "Dinliyorum… (bitirmek için dokun)" : "Elle konuşmak için dokun",
@@ -74,6 +113,42 @@ struct AssistantPanel: View {
             .accessibilityHint("Sorunu söyle. Konuşman bitince yanıt verilir.")
             .accessibilityValue(voice.isListening ? "Dinleniyor" : "")
             .accessibilityIdentifier("assistant.dictate")
+
+            Toggle("“Merhaba Toggy” ile konuş (uygulama açıkken)", isOn: $wakeEnabled)
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.wake")
+                .onChange(of: wakeEnabled) { _, _ in syncWakeListener() }
+            if wakeEnabled {
+                Text(wake.isListening ? "“Merhaba Toggy” de, seni dinliyorum." : "Dinleme şu an duraklatıldı.")
+                    .font(.footnote)
+                    .foregroundStyle(DSColor.muted)
+            }
+
+            Button("Şarj ayarları") { showTariff = true }
+                .font(.footnote)
+                .accessibilityIdentifier("assistant.tariff")
+        }
+        .padding(DSSpace.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCard()
+    }
+
+    /// Dinleme durumu, ses çubukları, hata mesajları ve son yanıt.
+    private var voiceStatusCard: some View {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
+            Text("Ses durumu")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(DSColor.muted)
+                .textCase(.uppercase)
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: DSSpace.md) {
+                SoundBars(active: voice.isListening || wake.isListening)
+                Text(voiceStatusText)
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityIdentifier("assistant.status")
+                Spacer(minLength: 0)
+            }
 
             if case .failed(let message) = voice.phase {
                 Text(message).font(.footnote).foregroundStyle(DSColor.negative)
@@ -100,64 +175,74 @@ struct AssistantPanel: View {
                 .font(.footnote)
                 .accessibilityIdentifier("assistant.speak")
             }
-
-            if !history.items.isEmpty {
-                VStack(alignment: .leading, spacing: DSSpace.xs) {
-                    Text("Son sorular")
-                        .font(.subheadline.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(history.items) { item in
-                        Button {
-                            voice.speak(item.answer)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.question).font(.footnote.weight(.semibold))
-                                Text(item.answer).font(.footnote).foregroundStyle(DSColor.muted)
-                                    .lineLimit(2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Yanıtı yeniden dinlemek için dokun")
-                    }
-                }
-            }
-
-            Toggle("“Merhaba Toggy” ile konuş (uygulama açıkken)", isOn: $wakeEnabled)
-                .font(.footnote)
-                .accessibilityIdentifier("assistant.wake")
-                .onChange(of: wakeEnabled) { _, _ in syncWakeListener() }
-            if wakeEnabled {
-                Text(wake.isListening ? "“Merhaba Toggy” de, seni dinliyorum." : "Dinleme şu an duraklatıldı.")
-                    .font(.footnote)
-                    .foregroundStyle(DSColor.muted)
-            }
-
-            Button("Şarj ayarları") { showTariff = true }
-                .font(.footnote)
-                .accessibilityIdentifier("assistant.tariff")
         }
         .padding(DSSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
-        .sheet(isPresented: $showTariff) { TariffSettingsView() }
-        .onAppear {
-            wake.onWake = { remainder in
-                wake.stop()
-                handleWake(remainder: remainder)
+    }
+
+    /// Son sorular; bir satıra dokunmak yanıtı yeniden okur.
+    private var recentQuestionsCard: some View {
+        VStack(alignment: .leading, spacing: DSSpace.md) {
+            Text("Son sorular")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(DSColor.muted)
+                .textCase(.uppercase)
+                .accessibilityAddTraits(.isHeader)
+
+            if history.items.isEmpty {
+                Text("Henüz soru yok. Sorduğun sorular burada görünür.")
+                    .font(.footnote)
+                    .foregroundStyle(DSColor.muted)
+            } else {
+                ForEach(history.items) { item in
+                    Button {
+                        voice.speak(item.answer)
+                    } label: {
+                        VStack(alignment: .leading, spacing: DSSpace.xxs) {
+                            Text(item.question).font(.footnote.weight(.semibold))
+                            Text(item.answer).font(.footnote).foregroundStyle(DSColor.muted)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Yanıtı yeniden dinlemek için dokun")
+                }
             }
-            syncWakeListener()
         }
-        .onChange(of: scenePhase) { _, _ in syncWakeListener() }
-        .onChange(of: voice.isListening) { _, _ in syncWakeListener() }
-        .onChange(of: voice.isSpeaking) { _, _ in syncWakeListener() }
-        .onChange(of: isThinking) { _, _ in syncWakeListener() }
-        .onDisappear { wake.stop() }
-        // Yanıt bittikten sonra dinlemenin geri dönmesini güvenceye alır: koşullar uygunsa
-        // ve dinleyici kapalıysa iki saniyede bir yeniden dener (olay kaçarsa da toparlanır).
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
-            voice.refreshSpeakingState()
-            if wakeEnabled, scenePhase == .active, !wake.isListening { syncWakeListener() }
+        .padding(DSSpace.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCard()
+    }
+
+    private var voiceStatusText: String {
+        if voice.isListening { return "Dinleniyor…" }
+        if isThinking { return "Düşünüyor…" }
+        if voice.isSpeaking { return "Yanıt okunuyor…" }
+        if wakeEnabled && wake.isListening { return "Ortam sesi dinleniyor…" }
+        return wakeEnabled ? "Dinleme duraklatıldı" : "Hazır"
+    }
+
+    /// Dinleme sırasında hareket eden dört çubuk. Hareket azaltma açıkken durur.
+    private struct SoundBars: View {
+        let active: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            TimelineView(.animation(minimumInterval: 0.25, paused: !active || reduceMotion)) { context in
+                let t = context.date.timeIntervalSinceReferenceDate
+                HStack(alignment: .center, spacing: 4) {
+                    ForEach(0..<4, id: \.self) { index in
+                        let wave = 0.5 + 0.5 * sin(t * 4 + Double(index) * 1.1)
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(DSColor.accent)
+                            .frame(width: 4, height: active ? 10 + 14 * wave : 8)
+                    }
+                }
+                .frame(height: 32)
+            }
+            .accessibilityHidden(true)
         }
     }
 
@@ -208,14 +293,18 @@ struct AssistantPanel: View {
             // Deterministik yönlendirici anlayamadıysa, dil modeli yalnızca salt okunur bir
             // durum konusu önerebilir; komut yolu hiçbir zaman buradan açılmaz.
             if #available(iOS 26.0, *), !followUpUsed, !isSpecialQuery(text),
-               AssistantIntentFallback.shouldAttempt(route: route),
-               let topic = await IntentFallbackModel.statusTopic(for: text) {
-                reply = statusReply(topic)
+               AssistantIntentFallback.shouldAttempt(route: route) {
+                if let topic = await IntentFallbackModel.statusTopic(for: text) {
+                    reply = statusReply(topic)
+                } else {
+                    reply = await generalReply(for: text)
+                }
             }
             if !followUpUsed {
                 context.record(route: route, answer: reply)
             }
             answer = reply
+            showReaction(ToggyReactionPicker.reaction(forAnswer: reply))
             history.add(question: text, answer: reply)
             // VoiceOver açıksa kendi okuyucusu duyurur; çift okumayı önlemek için TTS atlanır.
             if UIAccessibility.isVoiceOverRunning {
@@ -229,6 +318,28 @@ struct AssistantPanel: View {
                 isThinking = false
             }
         }
+    }
+
+    /// Tepkiyi gösterir ve süre dolunca, bu arada yeni bir tepki gelmediyse söndürür.
+    private func showReaction(_ picked: ToggyReaction?) {
+        reaction = picked
+        guard let picked else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(picked.holdSeconds * 1_000_000_000))
+            if reaction == picked { reaction = nil }
+        }
+    }
+
+    /// Genel soru zinciri: cihaz içi model → (sağlayıcı varsa) web özeti → dürüst yanıt.
+    /// Sorgu önce temizlenir; dış servise yalnızca temizlenmiş metin gider.
+    @available(iOS 26.0, *)
+    private func generalReply(for text: String) async -> String {
+        let query = AssistantQueryScrubber.scrub(text)
+        let modelAnswer = await IntentFallbackModel.generalAnswer(for: query)
+        let webAnswer = AssistantFallbackPlan.isUsable(modelAnswer)
+            ? nil
+            : await webSearch.summary(for: query)
+        return AssistantFallbackPlan.choose(modelAnswer: modelAnswer, webAnswer: webAnswer)
     }
 
     /// Toggy dinleme durumunu koşullara göre eşitler: açık rıza, ön plan, ve
@@ -245,9 +356,17 @@ struct AssistantPanel: View {
 
     private func handleWake(remainder: String) {
         if remainder.isEmpty {
-            // Yalnızca "Toggy" dendi: soru sormasını bekle.
+            // Yalnızca "Merhaba Toggy" dendi: hemen selamlar, selamlama bitince dinlemeye geçer.
             voice.dictationHandler = { text in answerQuestion(text) }
-            voice.begin()
+            voice.speak("Merhaba, nasılsın? Seni dinliyorum.")
+            Task { @MainActor in
+                // Konuşma durumu takılı kalırsa bile en fazla 8 saniye beklenir.
+                let deadline = Date().addingTimeInterval(8)
+                while voice.isSpeaking, Date() < deadline {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+                voice.begin()
+            }
         } else {
             answerQuestion(remainder)
         }
