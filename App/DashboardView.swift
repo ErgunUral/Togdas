@@ -242,6 +242,7 @@ struct DashboardView: View {
 
     var body: some View {
         bodySheets
+            .onChange(of: model.geofence.isInsideHome) { _, _ in refreshProximityGateForPlace() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { proximity.resumePendingUnlockIfNeeded() }
             }

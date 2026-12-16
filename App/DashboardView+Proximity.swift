@@ -24,6 +24,12 @@ extension DashboardView {
 
 
 extension DashboardView {
+    /// Konum (ev içi/dışı) değişince, yakınlık etkinse eşikleri o konumun kalibrasyonuyla yeniden kurar.
+    func refreshProximityGateForPlace() {
+        guard proximity.enabled, let calibration = proximityCalibration, calibration.isValid else { return }
+        proximity.gate = ProximityGate(calibration: calibration, profile: proximity.profile)
+    }
+
     func wireProximityCallbacks() {
         let p = proximity
         p.onRecordWidgetCommand = { [weak p] label, verified in

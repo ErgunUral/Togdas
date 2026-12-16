@@ -71,6 +71,9 @@ final class ProximityViewModel: ObservableObject {
     @Published var profile: ProximityProfile = .balanced
     @Published var nearSample: Int?
     @Published var farSample: Int?
+    /// Ev bölgesi kalibrasyonu (yalnızca evdeyken kullanılır).
+    @Published var homeNearSample: Int?
+    @Published var homeFarSample: Int?
     @Published var calibrationSavedAt: Date?
     @Published var gate: ProximityGate?
     @Published var rssiSamples: [Int] = []

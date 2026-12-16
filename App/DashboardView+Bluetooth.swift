@@ -895,6 +895,8 @@ extension DashboardView {
         }
         proximity.nearSample = proximitySettings.nearSample(vin: vehicle.vin)
         proximity.farSample = proximitySettings.farSample(vin: vehicle.vin)
+        proximity.homeNearSample = proximitySettings.homeNearSample(vin: vehicle.vin)
+        proximity.homeFarSample = proximitySettings.homeFarSample(vin: vehicle.vin)
         proximity.calibrationSavedAt = proximitySettings.calibrationSavedAt(vin: vehicle.vin)
         let requested = preferences.proximityEnabled(for: vehicle.vin)
         if requested, proximity.autoOffEnabled,
@@ -966,14 +968,27 @@ extension DashboardView {
         let recent = Array(proximity.rssiSamples.suffix(3))
         let values = recent.isEmpty ? [current] : recent
         let sample = Int((Double(values.reduce(0, +)) / Double(values.count)).rounded())
+        // Evdeyken yapılan ölçüm ev kalibrasyonuna yazılır; genel kalibrasyonu etkilemez.
+        let atHome = model.geofence.isInsideHome == true
+        let place = atHome ? " (ev)" : ""
         if isNear {
-            proximity.nearSample = sample
-            proximitySettings.setNearSample(sample, vin: vehicle.vin)
-            proximity.status = "Yakın ölçüm kaydedildi: \(sample) dBm"
+            if atHome {
+                proximity.homeNearSample = sample
+                proximitySettings.setHomeNearSample(sample, vin: vehicle.vin)
+            } else {
+                proximity.nearSample = sample
+                proximitySettings.setNearSample(sample, vin: vehicle.vin)
+            }
+            proximity.status = "Yakın ölçüm kaydedildi\(place): \(sample) dBm"
         } else {
-            proximity.farSample = sample
-            proximitySettings.setFarSample(sample, vin: vehicle.vin)
-            proximity.status = "Uzak ölçüm kaydedildi: \(sample) dBm"
+            if atHome {
+                proximity.homeFarSample = sample
+                proximitySettings.setHomeFarSample(sample, vin: vehicle.vin)
+            } else {
+                proximity.farSample = sample
+                proximitySettings.setFarSample(sample, vin: vehicle.vin)
+            }
+            proximity.status = "Uzak ölçüm kaydedildi\(place): \(sample) dBm"
         }
         // Ölçüm anı kaydedilir: eskime uyarısı (30 gün) bundan hesaplanır.
         let savedAt = Date()

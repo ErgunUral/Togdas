@@ -97,10 +97,29 @@ struct ProximitySettings {
         }
     }
 
-    /// Sıfırlama: yakın ve uzak ölçüm anahtarları kaldırılır.
+    /// Ev bölgesi kalibrasyonu (konuma özel).
+    func homeNearSample(vin: String) -> Int? {
+        store.object(forKey: ProximityPlaceCalibration.homeNearKey(vin)) as? Int
+    }
+
+    func setHomeNearSample(_ sample: Int, vin: String) {
+        store.set(sample, forKey: ProximityPlaceCalibration.homeNearKey(vin))
+    }
+
+    func homeFarSample(vin: String) -> Int? {
+        store.object(forKey: ProximityPlaceCalibration.homeFarKey(vin)) as? Int
+    }
+
+    func setHomeFarSample(_ sample: Int, vin: String) {
+        store.set(sample, forKey: ProximityPlaceCalibration.homeFarKey(vin))
+    }
+
+    /// Sıfırlama: yakın ve uzak ölçüm anahtarları (genel ve ev) kaldırılır.
     func clearCalibration(vin: String) {
         store.removeObject(forKey: Self.nearKey(vin))
         store.removeObject(forKey: Self.farKey(vin))
+        store.removeObject(forKey: ProximityPlaceCalibration.homeNearKey(vin))
+        store.removeObject(forKey: ProximityPlaceCalibration.homeFarKey(vin))
         store.removeObject(forKey: Self.calibrationSavedAtKey(vin))
     }
 

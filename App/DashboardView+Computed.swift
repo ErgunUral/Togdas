@@ -46,7 +46,15 @@ extension DashboardView {
     var proximityAutoOffCustomKey: String { StorageKeys.proximityAutoOffCustom(vehicle.vin) }
     var proximityAutoOffDeadlineKey: String { StorageKeys.proximityAutoOffDeadline(vehicle.vin) }
     var proximityCalibration: ProximityCalibration? {
-        guard let near = proximity.nearSample, let far = proximity.farSample else { return nil }
-        return ProximityCalibration(nearSample: near, farSample: far)
+        var general: ProximityCalibration?
+        if let near = proximity.nearSample, let far = proximity.farSample {
+            general = ProximityCalibration(nearSample: near, farSample: far)
+        }
+        var home: ProximityCalibration?
+        if let near = proximity.homeNearSample, let far = proximity.homeFarSample {
+            home = ProximityCalibration(nearSample: near, farSample: far)
+        }
+        return ProximityPlaceCalibration.select(home: home, general: general,
+                                                insideHome: model.geofence.isInsideHome)
     }
 }
