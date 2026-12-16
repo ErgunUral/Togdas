@@ -53,6 +53,21 @@ enum ProximityCommandNotice {
         return nil
     }
 
+    /// Otomatik komut araç durumuyla doğrulandığında gönderilen başarı bildirimi.
+    /// Başlık ve gövde VIN içermez.
+    static func successDraft(kind: Kind, vin: String) -> NotificationPoster.Draft {
+        let title: String
+        switch kind {
+        case .unlock: title = "Kapı kilidi açıldı"
+        case .lock: title = "Kapılar kilitlendi"
+        }
+        return NotificationPoster.Draft(
+            identifier: "proximity-command-\(kind.identifierKey)-ok-\(vin)",
+            title: title,
+            body: "Araç durumuyla doğrulandı."
+        )
+    }
+
     /// Başarısız otomatik komut için bildirim taslağı. `doorOpenContext`
     /// doğruysa (son telemetride kapı/bagaj açık) neden daha net söylenir.
     static func failureDraft(kind: Kind, failure: Failure, vin: String,

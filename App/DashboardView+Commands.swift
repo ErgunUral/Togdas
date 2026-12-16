@@ -12,6 +12,10 @@ extension DashboardView {
               Date().timeIntervalSince(at) <= 60 else { return }
         vm.pendingAutomaticCommandKind = nil
         vm.pendingAutomaticCommandAt = nil
+        if outcome == .verified {
+            NotificationPoster.post(ProximityCommandNotice.successDraft(kind: kind, vin: vehicle.vin), using: notificationPoster)
+            return
+        }
         guard outcome == .failed else { return }
         postProximityCommandNotice(kind: kind, failure: .notVerified)
     }

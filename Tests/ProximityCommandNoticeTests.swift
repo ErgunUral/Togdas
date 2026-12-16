@@ -84,3 +84,16 @@ final class ProximityCommandNoticeTests: XCTestCase {
         XCTAssertNotEqual(first.identifier, otherVin.identifier)
     }
 }
+
+final class ProximitySuccessNoticeTests: XCTestCase {
+    func testSuccessDraftsHaveNoVin() {
+        let unlock = ProximityCommandNotice.successDraft(kind: .unlock, vin: "TESTVIN123")
+        let lock = ProximityCommandNotice.successDraft(kind: .lock, vin: "TESTVIN123")
+        XCTAssertEqual(unlock.title, "Kapı kilidi açıldı")
+        XCTAssertEqual(lock.title, "Kapılar kilitlendi")
+        for draft in [unlock, lock] {
+            XCTAssertFalse(draft.title.contains("TESTVIN"))
+            XCTAssertFalse(draft.body.contains("TESTVIN"))
+        }
+    }
+}
