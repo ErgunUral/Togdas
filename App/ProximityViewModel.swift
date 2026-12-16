@@ -330,7 +330,7 @@ final class ProximityViewModel: ObservableObject {
                 ble.recordDiagnostic("proximity_unlock_skipped · son açma \(recent.source.rawValue) kaynaklı; çift komut engellendi")
                 ble.nextCommandSource = nil
                 scorecard.note(.duplicate)
-            } else if UIApplication.shared.applicationState != .active {
+            } else if !ProximityUnlockGate.canPromptForAuth(appActive: UIApplication.shared.applicationState == .active) {
                 // Arka planda kimlik doğrulama penceresi açılamaz; kapı açılmaz. Kullanıcıya
                 // bildirim gönderilir; uygulama öne gelince bekleyen istek 60 sn içinde işlenir.
                 ble.nextCommandSource = nil
@@ -507,7 +507,9 @@ final class ProximityViewModel: ObservableObject {
     func resumePendingUnlockIfNeeded() {
         let requestedAt = pendingUnlockRequestedAt
         pendingUnlockRequestedAt = nil
-        guard ProximityUnlockPrompt.isPending(requestedAt: requestedAt, now: Date()) else { return }
+        guard ProximityUnlockGate.canResumePending(requestedAt: requestedAt,
+                                                   appActive: UIApplication.shared.applicationState == .active,
+                                                   now: Date()) else { return }
         guard ble.telemetry?.isLocked != false else {
             status = "Kapılar zaten açık."
             return
