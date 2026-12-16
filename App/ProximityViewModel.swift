@@ -31,6 +31,37 @@ final class ProximityViewModel: ObservableObject {
     @Published var enabled = false
     /// Geçici duraklatma bitiş zamanı (yalnızca bellekte; uygulama açılınca sıfırlanır).
     @Published private(set) var pausedUntil: Date?
+    /// Son yakınlık olayları (yerel; araç başına saklanır).
+    @Published private(set) var eventLog = ProximityEventLog()
+    private var eventLogLoadedVIN: String?
+
+    private func loadEventLogIfNeeded() {
+        guard eventLogLoadedVIN != vehicle.vin else { return }
+        eventLogLoadedVIN = vehicle.vin
+        if let data = UserDefaults.standard.data(forKey: Self.eventLogKey(vehicle.vin)),
+           let saved = try? JSONDecoder().decode(ProximityEventLog.self, from: data) {
+            eventLog = saved
+        } else {
+            eventLog = ProximityEventLog()
+        }
+    }
+
+    static func eventLogKey(_ vin: String) -> String { "toqq.proximity.events.\(vin)" }
+
+    /// Olayı kaydeder ve yerel olarak saklar.
+    func recordEvent(_ kind: ProximityEvent.Kind, _ detail: String) {
+        loadEventLogIfNeeded()
+        eventLog.add(kind, detail: detail)
+        if let data = try? JSONEncoder().encode(eventLog) {
+            UserDefaults.standard.set(data, forKey: Self.eventLogKey(vehicle.vin))
+        }
+    }
+
+    /// Ekranda gösterilecek son olaylar.
+    func recentEvents(_ count: Int) -> [ProximityEvent] {
+        loadEventLogIfNeeded()
+        return eventLog.recent(count)
+    }
     @Published var profile: ProximityProfile = .balanced
     @Published var nearSample: Int?
     @Published var farSample: Int?
@@ -158,6 +189,7 @@ final class ProximityViewModel: ObservableObject {
     /// Yakınlık otomasyonunu verilen süre kadar duraklatır (kilit açma ve kapama dahil).
     func pause(for seconds: TimeInterval) {
         pausedUntil = Date().addingTimeInterval(seconds)
+        recordEvent(.paused, "\(Int(seconds / 3600)) saat duraklatıldı")
         cancelAutoUnlockReverify(clearGrace: true)
         pendingApproach = nil
         status = "Duraklatıldı; yakınlık otomasyonu geçici olarak kapalı."
@@ -258,6 +290,7 @@ final class ProximityViewModel: ObservableObject {
     }
 
     private func handleApproach(isLocked: Bool) {
+        recordEvent(.approach, isLocked ? "kapılar kilitli" : "kapılar açık")
         farEvidenceFromLinkLoss = false
         let lastLatency = latencyMeter.noteApproachDecision(now: Date())
         self.lastLatency = lastLatency
@@ -290,6 +323,7 @@ final class ProximityViewModel: ObservableObject {
                 guard_.noteAmbiguity(now: Date())
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
                 scorecard.note(.notStarted)
+                recordEvent(.unlockGated, "uygulama arka planda; doğrulama bekleniyor")
                 status = "Yakınlık algılandı; kapıyı açmak için uygulamayı açıp doğrulayın."
                 pendingUnlockRequestedAt = Date()
                 if ProximityUnlockPrompt.shouldPrompt(lastPromptAt: lastUnlockPromptAt, now: Date()) {
@@ -302,6 +336,7 @@ final class ProximityViewModel: ObservableObject {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     guard await Self.authenticateProximityUnlock() else {
+                        self.recordEvent(.unlockFailed, "doğrulama iptal edildi veya başarısız")
                         self.ble.nextCommandSource = nil
                         self.guard_.noteAmbiguity(now: Date())
                         self.cycleGuardStore.save(self.guard_, vin: self.vehicle.vin)
@@ -314,6 +349,7 @@ final class ProximityViewModel: ObservableObject {
                 }
             }
         case .deny(let reason):
+            recordEvent(.denied, reason)
             status = reason
             ble.nextCommandSource = nil
             scorecard.note(.denied)
@@ -359,12 +395,14 @@ final class ProximityViewModel: ObservableObject {
             }
             ble.nextCommandSource = "yakınlık"
             if ble.lock() {
+                recordEvent(.lockSent, "uzaklaşma sonrası kilitleme")
                 AutomaticCommandLedger.shared.note(source: .proximity, action: "lock", vin: vehicle.vin)
                 onSetPendingAutomaticCommand?(.lock, Date())
                 onRecordWidgetCommand?("Kilitleme (yakınlık)", nil)
                 status = "Uzaklaşma algılandı; kilitleme komutu gönderildi; camlar kapatılmaya çalışılıyor."
                 ble.recordDiagnostic("Yakınlık otomasyonu kilitleme komutunu başlattı")
             } else {
+                recordEvent(.lockFailed, "kilitleme komutu başlatılamadı")
                 pendingAutoLockTask?.cancel(); pendingAutoLockTask = nil
                 awaitingLockConfirmation = false
                 onPostProximityCommandNotice?(.lock, .notStarted)
@@ -469,6 +507,7 @@ final class ProximityViewModel: ObservableObject {
     /// Yakınlıkla kilit açma (doğrulama başarılı olduktan sonra çağrılır).
     private func performAutoUnlock(nearToDecisionMs: Int?) {
         if ble.unlock() {
+        recordEvent(.unlockSent, "doğrulama sonrası kilit açma")
         scorecard.note(.unlockSent, latencyMs: nearToDecisionMs)
             guard_.noteUnlockIssued()
             cycleGuardStore.save(guard_, vin: vehicle.vin)
@@ -480,6 +519,7 @@ final class ProximityViewModel: ObservableObject {
             ble.recordDiagnostic("Yakınlık otomasyonu kilit açma biletiyle istek başlattı")
             scheduleAutoUnlockReverify()
             } else {
+            recordEvent(.unlockFailed, "kilit açma komutu başlatılamadı")
         scorecard.note(.notStarted)
             status = "Yakınlık algılandı; kilit açma gönderilmedi: \(ble.lastEvent)"
             ble.recordDiagnostic("Yakınlık otomasyonu kilit açmayı başlatamadı; bilet iptal, guard devrede")

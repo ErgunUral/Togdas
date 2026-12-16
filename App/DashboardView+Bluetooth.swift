@@ -315,6 +315,31 @@ extension DashboardView {
                 .accessibilityIdentifier("proximity.pause")
             }
 
+            let recentEvents = proximity.recentEvents(8)
+            if !recentEvents.isEmpty {
+                DisclosureGroup("Son yakınlık olayları") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(recentEvents) { event in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(event.at, format: .dateTime.hour().minute())
+                                    .font(ToggTheme.text(.caption))
+                                    .foregroundStyle(DSColor.muted)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(event.kind.title)
+                                        .font(ToggTheme.text(.caption, weight: .medium))
+                                    Text(event.detail)
+                                        .font(ToggTheme.text(.caption))
+                                        .foregroundStyle(DSColor.muted)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
+                }
+                .font(ToggTheme.text(.caption, weight: .medium))
+                .accessibilityIdentifier("proximity.events")
+            }
+
             if !proximity.enabled, calibration?.isValid != true {
                 Label("Kalibrasyon geçersiz: yakın ve uzak ölçüm farkı en az 14 dB olmalı. Yakın ve uzak ölçüm yapın.",
                       systemImage: "exclamationmark.triangle.fill")
