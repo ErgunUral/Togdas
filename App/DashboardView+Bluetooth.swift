@@ -296,6 +296,25 @@ extension DashboardView {
                 .font(ToggTheme.text(.caption, weight: .medium))
                 .foregroundStyle(proximity.enabled ? DSColor.accent : DSColor.muted)
 
+            if proximity.enabled {
+                Menu {
+                    ForEach(ProximityPause.options, id: \.seconds) { option in
+                        Button(option.label) { proximity.pause(for: option.seconds) }
+                    }
+                    if proximity.isPaused {
+                        Button("Duraklatmayı kaldır") { proximity.resumePause() }
+                    }
+                } label: {
+                    if let until = proximity.pausedUntil, proximity.isPaused {
+                        Label("Duraklatıldı · \(ProximityPause.remainingText(until: until, now: Date()))", systemImage: "pause.circle.fill")
+                    } else {
+                        Label("Geçici duraklat", systemImage: "pause.circle")
+                    }
+                }
+                .font(ToggTheme.text(.caption, weight: .medium))
+                .accessibilityIdentifier("proximity.pause")
+            }
+
             if !proximity.enabled, calibration?.isValid != true {
                 Label("Kalibrasyon geçersiz: yakın ve uzak ölçüm farkı en az 14 dB olmalı. Yakın ve uzak ölçüm yapın.",
                       systemImage: "exclamationmark.triangle.fill")

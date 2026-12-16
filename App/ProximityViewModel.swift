@@ -29,6 +29,8 @@ final class ProximityViewModel: ObservableObject {
 
     // MARK: - State
     @Published var enabled = false
+    /// Geçici duraklatma bitiş zamanı (yalnızca bellekte; uygulama açılınca sıfırlanır).
+    @Published private(set) var pausedUntil: Date?
     @Published var profile: ProximityProfile = .balanced
     @Published var nearSample: Int?
     @Published var farSample: Int?
@@ -151,8 +153,24 @@ final class ProximityViewModel: ObservableObject {
 
     // MARK: - RSSI processing
 
+    var isPaused: Bool { ProximityPause.isPaused(until: pausedUntil, now: Date()) }
+
+    /// Yakınlık otomasyonunu verilen süre kadar duraklatır (kilit açma ve kapama dahil).
+    func pause(for seconds: TimeInterval) {
+        pausedUntil = Date().addingTimeInterval(seconds)
+        cancelAutoUnlockReverify(clearGrace: true)
+        pendingApproach = nil
+        status = "Duraklatıldı; yakınlık otomasyonu geçici olarak kapalı."
+    }
+
+    func resumePause() {
+        pausedUntil = nil
+        status = "Duraklatma kaldırıldı."
+    }
+
     func processProximityRSSI(_ rssi: Int) {
         if expireProximityAutoOffIfNeeded() { return }
+        guard !isPaused else { return }
         guard enabled, ble.state.isReady, var gate = gate else { return }
         lastSample = (rssi, Date())
         guard let sampledAt = ble.rssiUpdatedAt,
