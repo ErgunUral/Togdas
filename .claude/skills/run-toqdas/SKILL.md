@@ -47,7 +47,7 @@ python3 .claude/skills/run-toqdas/driver.py diag --last 8
 
 ## Test
 ```bash
-python3 .claude/skills/run-toqdas/driver.py test     # swift test, 852 test
+python3 .claude/skills/run-toqdas/driver.py test     # swift test, 960 test (2026-12-17)
 ```
 
 Web yüzeyleri (Playwright; `playwright/` altında, `npm` bağımlılıkları kurulu):
@@ -76,6 +76,7 @@ yakınlık onayı, Fotoğraflar seçici) — sürücü bunları yapamaz; kullan�
 - devicectl argümanları `--` olmadan verilirse `-lockEffectDemo` devicectl seçeneği sanılır.
 - Kilit/bagaj efekti gerçekte aracın imzalı telemetrisindeki geçişle tetiklenir; demo
   yalnız önizlemedir. Gerçek akışı doğrulamak için araç başında kullanıcı gerekir.
+- `ss` tamamen siyah bir kare dönerse telefon kilitli ya da ekran kapalıdır; bu bir sürücü hatası değil, sonuç geçersizdir. Kullanıcıdan kilidi açmasını iste ve yeniden al.
 - Tanı plist'i uygulama ön plandayken bellekte toplanır; en güncel olaylar için uygulama
   arka plana alınmış olmalı. Zaman damgaları 2001 epoch'tur (+978307200).
 - Yeni App dosyası pbxproj'a eklenirken adında `+` varsa `name`/`path` tırnaklı yazılmalı;
