@@ -1053,3 +1053,4 @@ struct CertificateRecord {
         return nil
     }
 }
+

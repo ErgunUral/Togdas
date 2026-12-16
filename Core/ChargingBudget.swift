@@ -77,7 +77,7 @@ struct ChargingBudget: Equatable {
 ///
 /// Sunucu harcamayı yalnız Seyahatname açıldığında verir; pano kartı bu
 /// önbelleği gösterir. Ay değişince eski tutar sıfırlanır.
-final class ChargingSpendStore {
+final class ChargingSpendStore: @unchecked Sendable {
     struct Snapshot: Equatable {
         let month: String
         let amountTRY: Double

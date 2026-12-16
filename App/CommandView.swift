@@ -231,7 +231,7 @@ struct CommandView: View {
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .font(.caption.monospaced())
-                    .onChange(of: shareVIN) { shareVIN = String($0.uppercased().filter { $0.isASCII }.prefix(17)) }
+                    .onChange(of: shareVIN) { _, value in shareVIN = String(value.uppercased().filter { $0.isASCII }.prefix(17)) }
                 TextField("https://…/KeySharing?seId=…&no=…", text: $shareInvitationURL)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)

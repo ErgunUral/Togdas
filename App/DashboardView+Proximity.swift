@@ -34,7 +34,7 @@ extension DashboardView {
             self.postProximityCommandNotice(kind: kind, failure: failure)
         }
         p.onSetProximityEnabled = { [self] enabled in
-            self.setProximityEnabled(enabled) ?? false
+            self.setProximityEnabled(enabled)
         }
         p.onSetKeepBLEConnected = { [self] value in
             self.keepBLEConnected = value

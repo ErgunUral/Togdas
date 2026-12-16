@@ -59,11 +59,11 @@ struct NotificationSettingsView: View {
         }
         .navigationTitle("Uyarı ayarları")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: leftOpenEnabled) { value in
+        .onChange(of: leftOpenEnabled) { _, value in
             GarageModel.shared.leftOpenEnabled = value
         }
-        .onChange(of: coldMorningEnabled) { _ in GarageModel.shared.evaluateColdMorning() }
-        .onChange(of: departureMinutes) { _ in GarageModel.shared.evaluateColdMorning() }
+        .onChange(of: coldMorningEnabled) { _, _ in GarageModel.shared.evaluateColdMorning() }
+        .onChange(of: departureMinutes) { _, _ in GarageModel.shared.evaluateColdMorning() }
     }
 
     private func card<Content: View>(title: String, icon: String,

@@ -166,7 +166,7 @@ struct DriveExperienceView: View {
                 await load(reset: true)
             }
             #if DEBUG
-            .onChange(of: records.count) { count in
+            .onChange(of: records.count) { _, count in
                 guard count > 0 else { return }
                 if ProcessInfo.processInfo.arguments.contains("-scrollDriveRecords") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -831,7 +831,7 @@ struct DriveExperienceView: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant))
-        .onChange(of: pricePerKWh) { value in
+        .onChange(of: pricePerKWh) { _, value in
             let clamped = EnergyPricing(pricePerKWh: value).pricePerKWh
             if clamped != value { pricePerKWh = clamped }
             recomputeMetricsFromLastResponse()

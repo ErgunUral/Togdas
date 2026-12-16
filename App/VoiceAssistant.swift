@@ -478,7 +478,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         guard speechStatus == .authorized else { return false }
 
         return await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            AVAudioApplication.requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
         }
@@ -705,7 +705,7 @@ final class VoiceAssistant: NSObject, ObservableObject {
         synthesizer.stopSpeaking(at: .immediate)
 
         let granted = await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) }
+            AVAudioApplication.requestRecordPermission { continuation.resume(returning: $0) }
         }
         guard granted else { return "Mikrofon izni yok." }
 

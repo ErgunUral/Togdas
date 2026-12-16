@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Doğrulanmış klima açılışı bildirimi.
 ///
@@ -11,19 +11,17 @@ enum ClimateNotifier {
     static let identifier = "toqdas.climate.on"
 
     static func notifyOn(vehicleName: String, temperature: Double?) {
-        let center = UNUserNotificationCenter.current()
-        center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                post(vehicleName: vehicleName, temperature: temperature)
-            case .notDetermined:
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    guard granted else { return }
-                    post(vehicleName: vehicleName, temperature: temperature)
-                }
-            default:
-                return
+        _ = Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            var authorized = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral
+            if settings.authorizationStatus == .notDetermined {
+                authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) == true
             }
+            guard authorized else { return }
+            post(vehicleName: vehicleName, temperature: temperature)
         }
     }
 

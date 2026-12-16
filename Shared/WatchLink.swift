@@ -71,8 +71,8 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         WCSession.default.activate()
         // Aktivasyon başarısız olursa 2 sn sonra yeniden dene (sadece watch tarafında).
         if isWatch {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                guard let self, WCSession.default.activationState != .activated else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                guard WCSession.default.activationState != .activated else { return }
                 WCSession.default.activate()
             }
         }
@@ -288,15 +288,9 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
             : action.hasPrefix("proximity") ? "Otomasyon isteği gönderiliyor…"
             : "Açma isteği gönderiliyor…"
         guard live else {
-            do {
-                try session.transferUserInfo(["type": "command", "payload": data])
-                status = "iPhone arka planda; istek iletildi. Sonuç birkaç saniye gecikebilir."
-                WatchDiagnostics.log("komut kuyruğa alındı (arka plan)")
-            } catch {
-                report(WatchCommandResult(id: request.id, status: "unavailable",
-                                          message: "İstek iletilemedi: \(error.localizedDescription)",
-                                          at: Date().timeIntervalSince1970))
-            }
+            session.transferUserInfo(["type": "command", "payload": data])
+            status = "iPhone arka planda; istek iletildi. Sonuç birkaç saniye gecikebilir."
+            WatchDiagnostics.log("komut kuyruğa alındı (arka plan)")
             return
         }
         session.sendMessage(["type": "command", "payload": data]) { [weak self] reply in
@@ -333,14 +327,9 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
             // Tazeleme isteği zararsız/idempotenttir: canlı bağlantı yoksa
             // kuyruklu kanal kullanılır; telefon uygulaması uyandığında
             // teslim edilir. KOMUTLAR kuyruksuz kalır (invariant korunur).
-            do {
-                try session.transferUserInfo(["type": "refresh"])
-                status = "Tazeleme istendi; iPhone uygulaması uyandığında veri gelir."
-                WatchDiagnostics.log("yenileme kuyruklandı (transferUserInfo)")
-            } catch {
-                status = "Veri yenilenemiyor: \(error.localizedDescription)"
-                WatchDiagnostics.log("yenileme kuyruklama başarısız")
-            }
+            session.transferUserInfo(["type": "refresh"])
+            status = "Tazeleme istendi; iPhone uygulaması uyandığında veri gelir."
+            WatchDiagnostics.log("yenileme kuyruklandı (transferUserInfo)")
             return
         }
         status = "Güncel veri isteniyor…"
@@ -511,7 +500,7 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
     /// Canlı kanal yokken sonuç: saat uygulaması uyandığında iletilir.
     private func replyInBackground(_ result: WatchCommandResult) {
         guard let data = try? JSONEncoder().encode(result) else { return }
-        try? WCSession.default.transferUserInfo(["type": "result", "payload": data])
+        WCSession.default.transferUserInfo(["type": "result", "payload": data])
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {

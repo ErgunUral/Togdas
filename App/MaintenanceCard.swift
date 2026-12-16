@@ -96,7 +96,7 @@ struct MaintenanceCard: View {
         }
         .padding(18).dsCard()
         .onAppear { reload() }
-        .onChange(of: odometer) { _ in reload() }
+        .onChange(of: odometer) { _, _ in reload() }
     }
 
     private func reload() {

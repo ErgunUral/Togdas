@@ -51,19 +51,54 @@ struct VehicleLocationCard: View {
 /// iOS 16 uyumlu harita (yeni `Map` API'si iOS 17+).
 private struct LocationMap: View {
     let location: VehicleLocation
-    @State private var region: MKCoordinateRegion
+    @State private var position: MapCameraPosition
+    @State private var trail: [CLLocationCoordinate2D]
 
     init(location: VehicleLocation) {
         self.location = location
-        _region = State(initialValue: MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude),
-            span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)))
+        let coordinate = CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)
+        _position = State(initialValue: .region(MKCoordinateRegion(
+            center: coordinate,
+            span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004))))
+        _trail = State(initialValue: [coordinate])
     }
 
     var body: some View {
-        Map(coordinateRegion: $region, interactionModes: [.zoom, .pan],
-            showsUserLocation: false, annotationItems: [Pin(location: location)]) { pin in
-            MapMarker(coordinate: pin.coordinate, tint: .teal)
+        Map(position: $position, interactionModes: [.zoom, .pan]) {
+            if trail.count > 1 {
+                MapPolyline(coordinates: trail)
+                    .stroke(.teal.opacity(0.7), lineWidth: 4)
+            }
+            Marker("Araç", coordinate: CLLocationCoordinate2D(
+                latitude: location.latitude,
+                longitude: location.longitude
+            ))
+            .tint(.teal)
+        }
+        .onChange(of: location) { _, newLocation in
+            let coordinate = CLLocationCoordinate2D(
+                latitude: newLocation.latitude,
+                longitude: newLocation.longitude
+            )
+            appendToTrail(coordinate)
+            position = .region(MKCoordinateRegion(
+                center: coordinate,
+                span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)
+            ))
+        }
+    }
+
+    private func appendToTrail(_ coordinate: CLLocationCoordinate2D) {
+        guard let last = trail.last else {
+            trail = [coordinate]
+            return
+        }
+        let previous = CLLocation(latitude: last.latitude, longitude: last.longitude)
+        let current = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        guard current.distance(from: previous) >= 5 else { return }
+        trail.append(coordinate)
+        if trail.count > 100 {
+            trail.removeFirst(trail.count - 100)
         }
     }
 

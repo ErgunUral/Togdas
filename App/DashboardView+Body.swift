@@ -12,6 +12,7 @@ extension DashboardView {
             VStack(spacing: DSSpace.md) {
                 statusHero
                 vehiclePhotoCard
+                VehicleSpeedCard(speedKPH: vm.telemetry?.currentSpeedKPH, updatedAt: vm.updatedAt)
             }
             quickActions
             prioritiesSection
@@ -190,6 +191,8 @@ extension DashboardView {
                            icon: "battery.75", tint: batteryColor),
                 HeroMetric(label: "Menzil", value: range.map { "\($0) km" } ?? "—",
                            icon: "road.lanes"),
+                HeroMetric(label: "İnternet", value: dataRemainingText,
+                           icon: "antenna.radiowaves.left.and.right"),
                 HeroMetric(label: "12 V", value: auxiliaryValueText,
                            icon: "bolt.batteryblock", tint: auxiliaryTint)
             ],
