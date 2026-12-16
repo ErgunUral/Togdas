@@ -320,6 +320,7 @@
 		E9A1000000000000000000B2 /* Core/AssistantFallbackPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A1000000000000000000A2 /* Core/AssistantFallbackPlan.swift */; };
 		E9A1000000000000000000B3 /* Core/ToggyReaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A1000000000000000000A3 /* Core/ToggyReaction.swift */; };
 		E9A1000000000000000000B4 /* Core/AssistantLearnedAnswers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A1000000000000000000A4 /* Core/AssistantLearnedAnswers.swift */; };
+		E9A1000000000000000000B5 /* Core/ChargingStateLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A1000000000000000000A5 /* Core/ChargingStateLabel.swift */; };
 		F80000000000000000000002 /* Core/AssistantIntentFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000001 /* Core/AssistantIntentFallback.swift */; };
 		F80000000000000000000004 /* App/Assistant/IntentFallbackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */; };
 		F8235F03CCA343749383D49A /* DashboardView+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4981EA4CFC5C44DF83945705 /* DashboardView+Data.swift */; };
@@ -670,6 +671,7 @@
 		E9A1000000000000000000A2 /* Core/AssistantFallbackPlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantFallbackPlan.swift; sourceTree = "<group>"; };
 		E9A1000000000000000000A3 /* Core/ToggyReaction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ToggyReaction.swift; sourceTree = "<group>"; };
 		E9A1000000000000000000A4 /* Core/AssistantLearnedAnswers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantLearnedAnswers.swift; sourceTree = "<group>"; };
+		E9A1000000000000000000A5 /* Core/ChargingStateLabel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/ChargingStateLabel.swift; sourceTree = "<group>"; };
 		F80000000000000000000001 /* Core/AssistantIntentFallback.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantIntentFallback.swift; sourceTree = "<group>"; };
 		F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App/Assistant/IntentFallbackModel.swift; sourceTree = "<group>"; };
 		F8091A2B3C4D5E6F7081A2B3 /* ChargingSessionTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChargingSessionTracker.swift; path = Core/ChargingSessionTracker.swift; sourceTree = "<group>"; };
@@ -842,6 +844,7 @@
 				E9A1000000000000000000A2 /* Core/AssistantFallbackPlan.swift */,
 				E9A1000000000000000000A3 /* Core/ToggyReaction.swift */,
 				E9A1000000000000000000A4 /* Core/AssistantLearnedAnswers.swift */,
+				E9A1000000000000000000A5 /* Core/ChargingStateLabel.swift */,
 				F80000000000000000000001 /* Core/AssistantIntentFallback.swift */,
 				F80000000000000000000003 /* App/Assistant/IntentFallbackModel.swift */,
 				F70000000000000000000001 /* App/Assistant/AudioCapture.swift */,
@@ -1496,6 +1499,7 @@
 				E9A1000000000000000000B2 /* Core/AssistantFallbackPlan.swift in Sources */,
 				E9A1000000000000000000B3 /* Core/ToggyReaction.swift in Sources */,
 				E9A1000000000000000000B4 /* Core/AssistantLearnedAnswers.swift in Sources */,
+				E9A1000000000000000000B5 /* Core/ChargingStateLabel.swift in Sources */,
 				F80000000000000000000002 /* Core/AssistantIntentFallback.swift in Sources */,
 				F80000000000000000000004 /* App/Assistant/IntentFallbackModel.swift in Sources */,
 				F70000000000000000000002 /* App/Assistant/AudioCapture.swift in Sources */,

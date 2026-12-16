@@ -33,13 +33,7 @@ extension DashboardView {
     }
     var vehicleBadge: String { vehicle.model.isEmpty ? "T10X" : vehicle.model }
     var chargingLabel: String {
-        guard let raw = vm.telemetry?.chargingState else { return "—" }
-        let lower = raw.lowercased()
-        if lower.contains("not") { return "Şarj etmiyor" }
-        if lower.contains("finish") || lower.contains("complete") { return "Tamamlandı" }
-        if lower.contains("charg") { return "Şarj ediyor" }
-        if lower.contains("schedule") { return "Planlı" }
-        return raw
+        ChargingStateLabel.text(for: vm.telemetry?.chargingState)
     }
 
     var climateTargetKey: String { StorageKeys.climateTarget(vehicle.vin) }

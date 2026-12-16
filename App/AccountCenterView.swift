@@ -283,7 +283,7 @@ private enum AccountFormat {
     static func items(from data: Data, kind: AccountKind, ticket: Bool) -> [AccountItem] {
         guard let root = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
               let list = dictionaryList(in: root) else { return [] }
-        return list.prefix(100).enumerated().map { index, dict in
+        let mapped = list.prefix(100).enumerated().map { index, dict in
             let identifier = string(dict, ["id", "_id", "ticketId", "notificationId", "packageId"])
                 ?? "item-\(index)"
             let title = string(dict, titleKeys(kind)) ?? defaultTitle(kind)
@@ -300,6 +300,11 @@ private enum AccountFormat {
                 isUnread: unread,
                 ticketID: ticket ? identifier : nil
             )
+        }
+        // Aynı başlık, metin ve tarihe sahip tekrarlar tek satır olarak gösterilir.
+        var seen = Set<String>()
+        return mapped.filter { item in
+            seen.insert("\(item.title)|\(item.body)|\(item.meta)").inserted
         }
     }
 

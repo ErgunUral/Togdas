@@ -583,7 +583,7 @@ struct StatusHero: View {
 
             if let footer {
                 Text(footer)
-                    .font(ToggTheme.text(.micro))
+                    .font(ToggTheme.text(.caption))
                     .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

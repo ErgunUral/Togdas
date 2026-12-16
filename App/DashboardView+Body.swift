@@ -432,10 +432,7 @@ extension DashboardView {
                 HeroMetric(label: "Kalan", value: remainingToTargetText,
                            icon: "flag.checkered")
             ],
-            footer: "Enerji (kWh/kW) telemetrisi gelmiyor; yüzdeler bulut veya imzalı telemetriden. Uygulama şarjı durdurmaz.",
-            primaryTitle: "Veriyi yenile",
-            primaryIcon: "arrow.clockwise",
-            primaryAction: { Task { await refresh() } }
+            footer: "Enerji (kWh/kW) telemetrisi gelmiyor; yüzdeler bulut veya imzalı telemetriden. Uygulama şarjı durdurmaz."
         )
         .dsAppear(index: 0, reduceMotion: reduceMotion)
     }
@@ -554,10 +551,7 @@ extension DashboardView {
                 HeroMetric(label: "İç sıcaklık", value: vm.telemetry?.insideTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—",
                            icon: "thermometer.medium")
             ],
-            footer: "12 V ve lastik değerleri imzalı telemetriden gelir; eksik değer \"—\" kalır, 0'a çevrilmez.",
-            primaryTitle: "Veriyi yenile",
-            primaryIcon: "arrow.clockwise",
-            primaryAction: { Task { await refresh() } }
+            footer: "12 V ve lastik değerleri imzalı telemetriden gelir; eksik değer \"—\" kalır, 0'a çevrilmez."
         )
         .dsAppear(index: 0, reduceMotion: reduceMotion)
     }
