@@ -538,7 +538,15 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     }
 
     nonisolated static func requestMicrophonePermission() async -> Bool {
-        await withCheckedContinuation { continuation in
+        if #available(iOS 17.0, *) {
+            // iOS 17+ için güncel API; eski sürümlerde AVAudioSession çağrısı kalır.
+            return await withCheckedContinuation { continuation in
+                AVAudioApplication.requestRecordPermission { granted in
+                    continuation.resume(returning: granted)
+                }
+            }
+        }
+        return await withCheckedContinuation { continuation in
             AVAudioSession.sharedInstance().requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
