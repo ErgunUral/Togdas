@@ -14,6 +14,10 @@ final class ProximityViewModel: ObservableObject {
     // Callbacks (DashboardView bağlar)
     var onRecordWidgetCommand: ((String, Bool?) -> Void)?
     var onPostProximityCommandNotice: ((ProximityCommandNotice.Kind, ProximityCommandNotice.Failure) -> Void)?
+    /// Arka planda yakınlık algılandığında kullanıcıya doğrulama bildirimi gönderir.
+    var onRequestUnlockPrompt: (() -> Void)?
+    private var pendingUnlockRequestedAt: Date?
+    private var lastUnlockPromptAt: Date?
     var onSetProximityEnabled: ((Bool) -> Bool)?
     var onSetKeepBLEConnected: ((Bool) -> Void)?
     var onShowCommands: (() -> Void)?
@@ -262,12 +266,18 @@ final class ProximityViewModel: ObservableObject {
                 ble.nextCommandSource = nil
                 scorecard.note(.duplicate)
             } else if UIApplication.shared.applicationState != .active {
-                // Arka planda kimlik doğrulama penceresi açılamaz; kapı açılmaz.
+                // Arka planda kimlik doğrulama penceresi açılamaz; kapı açılmaz. Kullanıcıya
+                // bildirim gönderilir; uygulama öne gelince bekleyen istek 60 sn içinde işlenir.
                 ble.nextCommandSource = nil
                 guard_.noteAmbiguity(now: Date())
                 cycleGuardStore.save(guard_, vin: vehicle.vin)
                 scorecard.note(.notStarted)
                 status = "Yakınlık algılandı; kapıyı açmak için uygulamayı açıp doğrulayın."
+                pendingUnlockRequestedAt = Date()
+                if ProximityUnlockPrompt.shouldPrompt(lastPromptAt: lastUnlockPromptAt, now: Date()) {
+                    lastUnlockPromptAt = Date()
+                    onRequestUnlockPrompt?()
+                }
                 ble.recordDiagnostic("proximity_unlock_gated · uygulama arka planda; kimlik doğrulaması yapılamaz")
             } else {
                 // Her yakınlık açmasında Face ID / cihaz doğrulaması istenir; sinyal tek başına yetmez.
@@ -417,6 +427,26 @@ final class ProximityViewModel: ObservableObject {
     }
 
     // MARK: - Reverify / cooldown
+
+    /// Uygulama öne geldiğinde, arka planda bekleyen açma isteği varsa (60 sn içinde)
+    /// doğrulama ister ve kapıyı açar. Süre dolmuşsa istek düşer.
+    func resumePendingUnlockIfNeeded() {
+        let requestedAt = pendingUnlockRequestedAt
+        pendingUnlockRequestedAt = nil
+        guard ProximityUnlockPrompt.isPending(requestedAt: requestedAt, now: Date()) else { return }
+        guard ble.telemetry?.isLocked != false else {
+            status = "Kapılar zaten açık."
+            return
+        }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard await Self.authenticateProximityUnlock() else {
+                self.status = "Kimlik doğrulanmadı; kapı açılmadı."
+                return
+            }
+            self.performAutoUnlock(nearToDecisionMs: nil)
+        }
+    }
 
     /// Yakınlıkla kilit açma (doğrulama başarılı olduktan sonra çağrılır).
     private func performAutoUnlock(nearToDecisionMs: Int?) {

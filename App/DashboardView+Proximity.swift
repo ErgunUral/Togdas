@@ -33,6 +33,9 @@ extension DashboardView {
         p.onPostProximityCommandNotice = { [self] kind, failure in
             self.postProximityCommandNotice(kind: kind, failure: failure)
         }
+        p.onRequestUnlockPrompt = { [self] in
+            NotificationPoster.post(ProximityUnlockPrompt.draft(vin: self.vehicle.vin), using: self.notificationPoster)
+        }
         p.onSetProximityEnabled = { [self] enabled in
             self.setProximityEnabled(enabled) ?? false
         }

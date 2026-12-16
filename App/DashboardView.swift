@@ -77,6 +77,7 @@ struct DashboardView: View {
     @EnvironmentObject var ble: BleConnection
     /// Reduce Motion: kaydırma/büyüme animasyonlarını kapatır (U3).
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     @StateObject var proximity: ProximityViewModel
     @StateObject var climate: ClimateViewModel
@@ -241,6 +242,9 @@ struct DashboardView: View {
 
     var body: some View {
         bodySheets
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { proximity.resumePendingUnlockIfNeeded() }
+            }
             .navigationDestination(isPresented: $showDetail) {
                 VehicleDetail(vehicle: vehicle, api: model.api)
             }
