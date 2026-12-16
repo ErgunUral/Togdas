@@ -85,11 +85,6 @@ final class VoiceAssistant: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         super.init()
         synthesizer.delegate = self
         #if DEBUG
-        let allVoices = AVSpeechSynthesisVoice.speechVoices()
-            .map { "\($0.language)|\($0.name)|q\($0.quality.rawValue)|\($0.identifier)" }
-        VoiceLog.debug("kurulu tüm sesler (\(allVoices.count)): \(allVoices.joined(separator: " ; "))")
-        #endif
-        #if DEBUG
         print("[Voice] tr-TR tanıyıcı: \(recognizer != nil), cihaz üstü: \(recognizer?.supportsOnDeviceRecognition ?? false)")
         #endif
         installAudioObservers()
@@ -996,35 +991,13 @@ final class VoiceBufferCounter: @unchecked Sendable {
 /// Yalnızca DEBUG derlemesinde canlı konsola yazar.
 /// Transkript dosyaya veya sunucuya gönderilmez; kalıcı saklanmaz.
 enum VoiceLog {
-    /// Teşhis: DEBUG derlemelerinde satırlar uygulamanın Documents/voice-log.txt
-    /// dosyasına da yazılır; konsol kaydı kaçırılsa bile devicectl ile çekilebilir.
+    /// Teşhis satırları yalnızca DEBUG derlemesinde konsola yazılır; dosyaya yazılmaz.
     static func debug(_ message: @autoclosure () -> String) {
         #if DEBUG
         let time = Date().formatted(date: .omitted, time: .standard)
-        let line = "[Voice \(time)] \(message())"
-        print(line)
-        appendToFile(line)
+        print("[Voice \(time)] \(message())")
         #endif
     }
-
-    #if DEBUG
-    private static let queue = DispatchQueue(label: "voice.log")
-
-    private static func appendToFile(_ line: String) {
-        queue.async {
-            guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-            let url = dir.appendingPathComponent("voice-log.txt")
-            let data = Data((line + "\n").utf8)
-            if let handle = try? FileHandle(forWritingTo: url) {
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-                try? handle.close()
-            } else {
-                try? data.write(to: url)
-            }
-        }
-    }
-    #endif
 }
 
 private enum VoiceError: LocalizedError {
