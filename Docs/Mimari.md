@@ -1489,3 +1489,18 @@ Her faz sonunda uygulama çalışır ve mevcut testler yeşil kalır.
   aracın bildirdiği sıcaklık (ör. Trumore'dan 25 derece ayarlandıysa 25,0°C, "Araçta"); seçili hedef
   altta "Seçili hedef 27,0°C" (farklıysa uyarı). Klima kapalıyken büyük sayı seçili hedef kalır;
   araç değeri yalnız açıkken geçerlidir (kapalıyken bildirilen değer eski olabilir).
+
+- **Toqq asistan (2026-12-14 – 2026-12-17, 960 test):** Toqdas içinde "Asistan" sekmesi.
+  Yönlendirici (`Core/AssistantRouter`) ve 68 cümlelik Türkçe ölçüm seti (%98); şarj planı,
+  tarife, haftalık özet ve detaylı durum (Foundation Models anlatımı, sayı doğrulama kapısıyla).
+  Komutlar yalnız onay kapısından geçer; model yedeği yalnız salt okunur durum konusu önerir.
+  Takip soruları için bağlam (`AssistantContext`). "Merhaba Toggy" uyandırma (varsayılan açık,
+  yalnız ön planda) ve dikte; ikisi ortak `AudioCapture` servisine abone olur. Konuşma bitince
+  kayıt sessizlikte kapanır (`VoiceEndpoint`). Siri "Toqdas'a sor" niyeti uygulama kapalıyken
+  son kaydedilmiş veriyle yanıtlar.
+- **Yakınlıkla kapı kilidi (aynı dönem):** Kilit açma yalnızca ön planda ve Face ID /
+  cihaz doğrulamasıyla; arka planda bildirim ve 60 sn'lik bekleyen açma. Geçici duraklatma
+  (1 sa / 8 sa, bellekte). Olay geçmişi (`ProximityEventLog`). Ev bölgesi kısıtı ve konuma göre
+  kalibrasyon. Doğrulanan kilit açma/kapama için başarı bildirimi. Kapı kuralları testlerle sabit.
+- **Açık doğrulamalar:** Toggy yanıt gecikmesi, uyandırma ve yakınlık maddeleri telefonda henüz
+  tam denenmedi.
