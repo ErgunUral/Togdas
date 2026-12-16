@@ -40,6 +40,9 @@ struct AssistantPanel: View {
     @State private var isThinking = false
     /// Yanıta bağlı Toggy tepkisi; kısa süre sonra kendiliğinden söner.
     @State private var reaction: ToggyReaction?
+    /// Öğrenilmiş yanıtlar (yalnızca cihazda). Değişince kaydedilir.
+    @State private var learnedAnswers = AssistantLearnedStore.load()
+    @State private var showLearned = false
     /// Son konu ve yanıt: takip sorularını ('peki ya', 'tekrar söyle') çözmek için.
     @State private var context = AssistantContext()
 
@@ -55,6 +58,8 @@ struct AssistantPanel: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sheet(isPresented: $showTariff) { TariffSettingsView() }
+        .sheet(isPresented: $showLearned) { LearnedAnswersSheet(book: $learnedAnswers) }
+        .onChange(of: learnedAnswers) { _, book in AssistantLearnedStore.save(book) }
         .onAppear {
             wake.onWake = { remainder in
                 wake.stop()
@@ -210,10 +215,56 @@ struct AssistantPanel: View {
                     .accessibilityHint("Yanıtı yeniden dinlemek için dokun")
                 }
             }
+
+            Button {
+                showLearned = true
+            } label: {
+                Label("Öğrenilen cevaplar (\(learnedAnswers.items.count))", systemImage: "brain")
+                    .font(.footnote)
+            }
+            .accessibilityHint("Toggy'nin öğrendiği cevapları görür, silersin")
         }
         .padding(DSSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsCard()
+    }
+
+    /// Öğrenilmiş cevapların listesi: tek tek silme ve tümünü temizleme.
+    private struct LearnedAnswersSheet: View {
+        @Binding var book: AssistantLearnedAnswers
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            NavigationStack {
+                List {
+                    if book.items.isEmpty {
+                        Text("Henüz öğrenilmiş cevap yok. Genel sorulara verilen yanıtlar burada görünür.")
+                            .foregroundStyle(DSColor.muted)
+                    }
+                    ForEach(book.items) { item in
+                        VStack(alignment: .leading, spacing: DSSpace.xxs) {
+                            Text(item.question).font(.footnote.weight(.semibold))
+                            Text(item.answer).font(.footnote).foregroundStyle(DSColor.muted)
+                        }
+                    }
+                    .onDelete { offsets in
+                        let ids = offsets.map { book.items[$0].id }
+                        ids.forEach { book.remove(id: $0) }
+                    }
+                }
+                .navigationTitle("Öğrenilenler")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Kapat") { dismiss() }
+                    }
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Tümünü sil", role: .destructive) { book.clear() }
+                            .disabled(book.items.isEmpty)
+                    }
+                }
+            }
+        }
     }
 
     private var voiceStatusText: String {
@@ -292,13 +343,24 @@ struct AssistantPanel: View {
             }
             // Deterministik yönlendirici anlayamadıysa, dil modeli yalnızca salt okunur bir
             // durum konusu önerebilir; komut yolu hiçbir zaman buradan açılmaz.
-            if #available(iOS 26.0, *), !followUpUsed, !isSpecialQuery(text),
-               AssistantIntentFallback.shouldAttempt(route: route) {
+            // Daha önce öğrenilmiş bir yanıt varsa yedek modele gitmeden onu kullanır.
+            var fromGeneral = false
+            let learnedReply = (!followUpUsed && !isSpecialQuery(text)
+                                && AssistantIntentFallback.shouldAttempt(route: route))
+                ? learnedAnswers.answer(for: text) : nil
+            if let learnedReply {
+                reply = learnedReply
+            } else if #available(iOS 26.0, *), !followUpUsed, !isSpecialQuery(text),
+                      AssistantIntentFallback.shouldAttempt(route: route) {
                 if let topic = await IntentFallbackModel.statusTopic(for: text) {
                     reply = statusReply(topic)
                 } else {
                     reply = await generalReply(for: text)
+                    fromGeneral = reply != AssistantFallbackPlan.honestFallback
                 }
+            }
+            if fromGeneral {
+                learnedAnswers.learn(question: text, answer: reply)
             }
             if !followUpUsed {
                 context.record(route: route, answer: reply)
