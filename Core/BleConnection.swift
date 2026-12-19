@@ -1018,7 +1018,10 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     /// bu nedenle ayrı bir darbe dizisi gönderilir. Cam konumu telemetride
     /// olmadığından sonuç doğrulanamaz.
     func closeWindowsOnDeparture() {
-        _ = pulseWindows(code: 7, action: "Camları kapat", isAuto: true)
+        let sent = pulseWindows(code: 7, action: "Camları kapat", isAuto: true)
+        recordDiagnostic(sent
+            ? "auto_windows_close_departure · uzaklaşma sonrası cam kapatma dizisi başladı"
+            : "auto_windows_close_departure_skipped · uzaklaşma sonrası cam kapatma gönderilemedi")
     }
     ///
     /// Araç, tek cam komutunu "basılı tut" gibi işliyor: cam yalnız kısa bir
@@ -1030,12 +1033,18 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     @discardableResult
     private func pulseWindows(code: UInt8, action: String, isAuto: Bool) -> Bool {
         windowPulseTask?.cancel()
-        guard sendCommand(code: code, action: action, isAuto: isAuto) else { return false }
+        guard sendCommand(code: code, action: action, isAuto: isAuto) else {
+            recordDiagnostic("window_pulse_failed · ilk darbe gönderilemedi (\(action)): \(lastEvent)")
+            return false
+        }
         let total = Self.windowPulseCount
         windowPulseTask = Task { [weak self] in
             for index in 1..<total {
                 try? await Task.sleep(nanoseconds: UInt64(Self.windowPulseInterval * 1_000_000_000))
-                if Task.isCancelled { return }
+                if Task.isCancelled {
+                    self?.recordDiagnostic("window_pulse_cancelled · \(index)/\(total) · yeni kullanıcı komutu diziyi durdurdu")
+                    return
+                }
                 guard let self else { return }
                 guard self.state.isReady, self.pendingCommand == nil else {
                     self.recordDiagnostic("window_pulse_skipped · \(index + 1)/\(total) · bağlantı/komut meşgul")
