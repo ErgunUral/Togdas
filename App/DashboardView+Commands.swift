@@ -258,6 +258,7 @@ extension DashboardView {
         // içinde reddedilir. Uyarı değerlendirmesi yalnız bildirimi yönetir.
         vm.auxiliaryHistory = auxiliaryHistoryStore.record(percent: percent, on: Date(), key: auxiliaryHistoryKey)
         notifyAuxiliaryForecastIfNeeded()
+        notifyAuxiliaryRapidDropIfNeeded()
         guard let assessment = AuxiliaryBatteryPolicy.assess(percent) else { return }
         let key = StorageKeys.auxiliaryNotified(vehicle.vin, severity: assessment.severity == .critical ? "critical" : "warning")
         guard notificationDedupe.shouldNotify(key: key) else { return }
@@ -297,6 +298,23 @@ extension DashboardView {
                 body: "Son günlerin eğilimine göre ~\(days) gün içinde kritik seviyeye (%\(AuxiliaryBatteryPolicy.criticalPercent)) inebilir (tahmin). Aracı bir süre hazır modunda tutmak ya da kontrol ettirmek önerilir."),
             using: notificationPoster)
         ble.recordDiagnostic("aux_forecast · ~\(days) gün; bildirim gönderildi")
+    }
+
+    /// Hızlı düşüş: mutlak eşik (%40) beklenmeden, 24 saat içinde en az 10 puan
+    /// düşüşte gün başına bir bildirim (Core `AuxiliaryBatteryRapidDrop`, testli).
+    func notifyAuxiliaryRapidDropIfNeeded() {
+        guard let drop = AuxiliaryBatteryRapidDrop.detect(in: storedAuxiliaryHistory) else { return }
+        let key = "toqdas.aux.rapiddrop.notified.\(vehicle.vin)"
+        guard notificationDedupe.shouldNotify(key: key) else { return }
+        notificationDedupe.record(key: key)
+        NotificationPoster.requestAuthorization(using: notificationPoster)
+        NotificationPoster.post(
+            NotificationPoster.Draft(
+                identifier: "toqdas.aux.rapiddrop",
+                title: "12 V akü hızla düşüyor",
+                body: "Son ~\(Int(drop.hours.rounded())) saatte %\(drop.fromPercent)'ten %\(drop.toPercent)'e düştü. Araç uyanık kalıyor olabilir; kontrol etmek önerilir."),
+            using: notificationPoster)
+        ble.recordDiagnostic("aux_rapid_drop · \(drop.drop) puan / \(Int(drop.hours)) sa; bildirim gönderildi")
     }
 
     /// #4 "Aracım nerede": yalnız sunucu koordinatı (geocoding yok).
