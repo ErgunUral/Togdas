@@ -191,6 +191,8 @@
 		A2B3C4D5E6F708192021B2 /* NoticeThrottle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C4D5E6F708192021A2B3C /* NoticeThrottle.swift */; };
 		A3B4C5D6E7F8091A2B3C4D5F /* KeyAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B4C5D6E7F8091A2B3C4D5E /* KeyAudit.swift */; };
 		A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */; };
+		6932B1D6D3CD27F220B20403 /* OwnerAuthentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EFB975AF1E5B4B982A7C6E /* OwnerAuthentication.swift */; };
+		87CB75DA99741EF08D91E349 /* LogRedaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8003B4A16E7560C9131D23BC /* LogRedaction.swift */; };
 		A5CDF76839DDCD594CF8BD6E /* ChargingBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B6B8B65CC65D8E84FA3C40 /* ChargingBudget.swift */; };
 		A698B0565F64FB462C00F9EF /* DashboardTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E9AD0C3188E52B427A89BA /* DashboardTheme.swift */; };
 		A7B8C9D0E1F2031425364758 /* Core/BleReconnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25AE24F767FA57184C0C3002 /* Core/BleReconnectPolicy.swift */; };
@@ -644,6 +646,8 @@
 		EA44742AB17EF2BB229C2C0B /* BleTelemetry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BleTelemetry.swift; path = Core/BleTelemetry.swift; sourceTree = "<group>"; };
 		EC942B1A401144C4AEB9F63A /* CloudPollPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CloudPollPolicy.swift; path = Core/CloudPollPolicy.swift; sourceTree = "<group>"; };
 		ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProximityViewModel.swift; path = App/ProximityViewModel.swift; sourceTree = "<group>"; };
+		41EFB975AF1E5B4B982A7C6E /* OwnerAuthentication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OwnerAuthentication.swift; path = App/OwnerAuthentication.swift; sourceTree = "<group>"; };
+		8003B4A16E7560C9131D23BC /* LogRedaction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LogRedaction.swift; path = Core/LogRedaction.swift; sourceTree = "<group>"; };
 		ED85292C3B4DC74E070D4819 /* LoginCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoginCoordinator.swift; path = App/LoginCoordinator.swift; sourceTree = "<group>"; };
 		F01E02A03B04C05D06A70801 /* KeyDiscoveryPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeyDiscoveryPolicy.swift; path = Core/KeyDiscoveryPolicy.swift; sourceTree = "<group>"; };
 		F10000000000000000000001 /* Core/AssistantSettingsParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Core/AssistantSettingsParser.swift; sourceTree = "<group>"; };
@@ -820,6 +824,8 @@
 				3FD57A3E8A9EC43D30D8A077 /* DashboardView.swift */,
 				00ECE5EFD28B4DBF84951E67 /* DashboardView+Computed.swift */,
 				ED25A0D798E946EBB17563DE /* ProximityViewModel.swift */,
+				41EFB975AF1E5B4B982A7C6E /* OwnerAuthentication.swift */,
+				8003B4A16E7560C9131D23BC /* LogRedaction.swift */,
 				BFD8AFC967BA44FD8055234A /* ClimateViewModel.swift */,
 				D7825F38C46F4663841C4DEB /* DashboardViewModel.swift */,
 				C30ECCFE83BD477185AF8E7A /* DashboardView+Body.swift */,
@@ -1475,6 +1481,8 @@
 				83A44EA130B77AE0009CC7BA /* VehiclePhotoStore.swift in Sources */,
 				ED3A59B4A8344D5DAC22387C /* DashboardView+Computed.swift in Sources */,
 				A3BB58CA3ABB4EF7A1883941 /* ProximityViewModel.swift in Sources */,
+				6932B1D6D3CD27F220B20403 /* OwnerAuthentication.swift in Sources */,
+				87CB75DA99741EF08D91E349 /* LogRedaction.swift in Sources */,
 				F37BBBBFE2E84503A8F3A86C /* ClimateViewModel.swift in Sources */,
 				7E00C36E71BE45228C8BCFF5 /* DashboardViewModel.swift in Sources */,
 				4413CFEB19D3433288627178 /* DashboardView+Body.swift in Sources */,

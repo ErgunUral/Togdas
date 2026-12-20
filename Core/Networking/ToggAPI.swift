@@ -84,6 +84,10 @@ protocol ToggAPIClient: AnyObject {
     func accountEmail() -> String?
 }
 
+/// Oturum yenileme durumu (`refreshTask`, `generation`) yalnız ana aktörden
+/// değiştirilir: eşzamanlı iki yenileme aynı refresh token'ı kullanıp
+/// Keycloak'ta ikincisini geçersiz kılmasın diye.
+@MainActor
 final class ToggAPI: ToggAPIClient {
     private let store: SessionStoring
     private let session: URLSession
@@ -145,7 +149,7 @@ final class ToggAPI: ToggAPIClient {
                    !didAuthRetry,
                    request.value(forHTTPHeaderField: "Authorization") != nil {
                     didAuthRetry = true
-                    print("[HTTP] 401; oturum yenileniyor \(request.url?.path ?? "?")")
+                    print("[HTTP] 401; oturum yenileniyor \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
                     let refreshed = try await token(forceRefresh: true)
                     request.setValue("Bearer \(refreshed)", forHTTPHeaderField: "Authorization")
                     continue
@@ -159,7 +163,7 @@ final class ToggAPI: ToggAPIClient {
                     afterAttempt: attempt,
                     retryAfter: statusError.retryAfter
                 )
-                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) HTTP \(statusError.statusCode) \(request.url?.path ?? "?") bekleme=\(String(format: "%.1f", delay))s")
+                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) HTTP \(statusError.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             } catch let urlError as URLError {
                 lastError = urlError
@@ -169,7 +173,7 @@ final class ToggAPI: ToggAPIClient {
                     throw urlError
                 }
                 let delay = NetworkRetryPolicy.delay(afterAttempt: attempt)
-                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) URLError \(urlError.code.rawValue) \(request.url?.path ?? "?") bekleme=\(String(format: "%.1f", delay))s")
+                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) URLError \(urlError.code.rawValue) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             } catch {
                 throw error
@@ -185,10 +189,10 @@ final class ToggAPI: ToggAPIClient {
     private func perform(_ request: URLRequest) async throws -> Data {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw AppError.message("Servis yanıtı geçersiz.") }
-        print("[HTTP] \(http.statusCode) \(request.httpMethod ?? "?") \(request.url?.path ?? "?")")
+        print("[HTTP] \(http.statusCode) \(request.httpMethod ?? "?") \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
         guard (200...299).contains(http.statusCode) else {
             // Error bodies can echo account/VIN data; never copy them into device logs.
-            print("[HTTP] \(http.statusCode) \(request.url?.path ?? "?") yanıt gövdesi gizlendi")
+            print("[HTTP] \(http.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) yanıt gövdesi gizlendi")
             throw HTTPStatusError(
                 statusCode: http.statusCode,
                 path: request.url?.path ?? "bilinmeyen adres",

@@ -548,18 +548,7 @@ final class ProximityViewModel: ObservableObject {
 
     /// Face ID ya da cihaz parolası ile kullanıcı doğrulaması. Yakınlık tek başına yetmez.
     static func authenticateProximityUnlock() async -> Bool {
-        let context = LAContext()
-        context.localizedCancelTitle = "Vazgeç"
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return false }
-        do {
-            return try await context.evaluatePolicy(
-                .deviceOwnerAuthentication,
-                localizedReason: "Yakınlıkla kapı kilidini açmak için kimliğini doğrula."
-            )
-        } catch {
-            return false
-        }
+        await OwnerAuthentication.authenticate(reason: "Yakınlıkla kapı kilidini açmak için kimliğini doğrula.")
     }
 
     func scheduleAutoUnlockReverify() {
@@ -586,6 +575,12 @@ final class ProximityViewModel: ObservableObject {
                 action: "lock", vin: self.vehicle.vin, within: 60, excluding: .proximity
             ) == nil else {
                 self.ble.recordDiagnostic("auto_unlock_reverify_skipped · kullanıcı/geofence kilidi yeni")
+                return
+            }
+            // Araç kendi kendine kilitlediyse yalnız RSSI'a güvenilmez: ilk
+            // yakınlık açması gibi sahip doğrulaması (Face ID / parola) istenir.
+            guard await Self.authenticateProximityUnlock() else {
+                self.ble.recordDiagnostic("auto_unlock_reverify_skipped · kimlik doğrulanmadı")
                 return
             }
             self.ble.nextCommandSource = "yakınlık"

@@ -8,12 +8,15 @@ değildir; BLE protokolü, sertifika akışı ve saha doğrulamaları korunacakt
 
 Ölçülen başlangıç noktası:
 
-- `App`: 29 Swift dosyası, yaklaşık 11.258 satır.
-- `Core`: 41 Swift dosyası, yaklaşık 7.676 satır.
-- `Tests`: 48 dosya, 387 birim testi; `UITests`: 1 dosya, 4 smoke testi.
-- `App/DashboardView.swift`: 3.208 satır, 58 `@State`.
-- `Core/BleConnection.swift`: 1.445 satır, 17 `@Published`.
-- `App/ToqdasApp.swift`: 615 satır; `GarageModel` ve `GarageView` aynı dosyada.
+Ölçüm tarihi: 2026-12-20 (`find ... | wc -l`, `swift test` çıktısı).
+
+- `App`: 87 Swift dosyası, yaklaşık 20.720 satır.
+- `Core`: 142 Swift dosyası, yaklaşık 18.399 satır.
+- `Tests` (SwiftPM, `swift test`, CI'da koşuyor): 1013 birim testi, hepsi geçiyor. `UITests`: 45 test fonksiyonu.
+- `ToqdasTests` (Xcode hedefi): 7 dosya; uygulama katmanı birim testiyle korunmuyor.
+- `App/DashboardView.swift`: 287 satır (görünüm extension'lara bölünmüş: `+Body`, `+Bluetooth`, `+Commands` vb.).
+- `Core/BleConnection.swift`: 1.886 satır, 17 `@Published`. Bölme planı aşağıda; henüz uygulanmadı.
+- `App/ToqdasApp.swift`: `GarageModel` ve `GarageView` aynı dosyada, `GarageModel` 39 fonksiyon.
 
 Güçlü yanlar:
 

@@ -822,7 +822,32 @@ final class GarageModel: ObservableObject {
     }
 
     @MainActor
+    /// Kısayol / URL komutu. Kilit açma sahip doğrulamasından geçmeden gönderilmez:
+    /// URL şeması herhangi bir uygulamadan açılabildiği için sesli komut yolundaki
+    /// Face ID kuralı burada da uygulanır.
     func handleShortcutCommand(_ action: ShortcutAction) {
+        guard action == .unlock else {
+            performShortcutCommand(action)
+            return
+        }
+        Task { @MainActor in
+            guard await OwnerAuthentication.authenticate(
+                reason: "Kısayolla kapı kilidini açmak için kimliğini doğrula."
+            ) else {
+                facingError = UserFacingError(
+                    kind: .unknown,
+                    title: "Kilit açma iptal edildi",
+                    message: "Kimlik doğrulanmadığı için komut gönderilmedi.",
+                    recovery: "Kısayolu tekrar çalıştırıp Face ID ya da cihaz parolasıyla doğrulayın.",
+                    isRetryable: true
+                )
+                return
+            }
+            performShortcutCommand(action)
+        }
+    }
+
+    private func performShortcutCommand(_ action: ShortcutAction) {
         // Kısayol sessizce başarısız olmasın: reddedilme nedenini göster.
         guard selectedVehicle != nil else {
             facingError = UserFacingError(
