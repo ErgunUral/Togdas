@@ -27,8 +27,7 @@ final class BleLinkCoordinator: ObservableObject {
     private var isSharedVehicle = false
 
     /// Park koruması (12 V): üst üste zayıf kopma ve bekleme kademesi.
-    private var parkWeakDrops = 0
-    private var parkPauseLevel = 0
+    private var park = ParkGuardState()
     private var reconnectTask: Task<Void, Never>?
     private var pairingTask: Task<Void, Never>?
     private var authTask: Task<Void, Never>?
@@ -157,9 +156,8 @@ final class BleLinkCoordinator: ObservableObject {
         pairingTask = nil
         // Kullanıcı ekranı açtı: deneme ve zayıf sinyal seyreltmesi sıfırlanır.
         budget.noteForeground()
-        if parkPauseLevel > 0 { ble.recordDiagnostic("park_guard_reset · uygulama öne geldi") }
-        parkWeakDrops = 0
-        parkPauseLevel = 0
+        if park.pauseLevel > 0 { ble.recordDiagnostic("park_guard_reset · uygulama öne geldi") }
+        park.reset()
         ble.recordDiagnostic("foreground_retry · uygulama öne geldi; bekleme atlandı")
         start()
     }
@@ -286,15 +284,8 @@ final class BleLinkCoordinator: ObservableObject {
         // sinyalli kopmalar üst üste sayılır; uzun oturum ya da güçlü sinyal
         // sayacı sıfırlar.
         if hasConnectedOnce {
-            let shortBackgroundDrop = ble.isAppInBackground
-                && BleBackgroundConnectPolicy.isParkShortSession(sessionLength)
-            let weak = ble.rssi.map { $0 <= BleBackgroundConnectPolicy.parkWeakRSSI } ?? false
-            if shortBackgroundDrop || weak {
-                parkWeakDrops += 1
-            } else if ble.rssi != nil {
-                parkWeakDrops = 0
-                parkPauseLevel = 0
-            }
+            park.noteDrop(sessionLength: sessionLength, rssi: ble.rssi,
+                          isBackground: ble.isAppInBackground)
         }
         // Zayıf sinyalle kopma sayacı: yalnız gerçek oturum kopmalarında artar
         // (ilk "bağlı değil" yayını sayılmaz).
@@ -355,13 +346,13 @@ final class BleLinkCoordinator: ObservableObject {
             hasKnownPeripheral: ble.hasKnownPeripheral)
         if let pause = BleBackgroundConnectPolicy.parkPause(
             isBackground: ble.isAppInBackground,
-            consecutiveWeakDrops: parkWeakDrops, pauseLevel: parkPauseLevel) {
+            consecutiveWeakDrops: park.weakDrops, pauseLevel: park.pauseLevel) {
             // Bekleyen bağlantı KURULMAZ: araç menzildeyse iOS hemen bağlar ve
             // aracı yine uyandırırdı. Askıdaki uygulamada süre uyanmaya kadar
             // uzayabilir; ön plana gelmek korumayı hemen kaldırır.
-            parkPauseLevel += 1
+            park.notePauseStarted()
             status = "Araç uzakta park hâlinde; akü için bağlantı seyreltildi."
-            ble.recordDiagnostic("park_guard · \(ble.rssi.map(String.init) ?? "—") dBm, üst üste \(parkWeakDrops) zayıf kopma; \(Int(pause / 60)) dk bekleniyor (12 V koruması)")
+            ble.recordDiagnostic("park_guard · \(ble.rssi.map(String.init) ?? "—") dBm, üst üste \(park.weakDrops) zayıf kopma; \(Int(pause / 60)) dk bekleniyor (12 V koruması)")
             reconnectTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
                 guard !Task.isCancelled, let self else { return }
