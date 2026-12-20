@@ -109,17 +109,26 @@ final class BleBackgroundStartTests: XCTestCase {
         XCTAssertFalse(BleBackgroundConnectPolicy.canReuse(.disconnecting))
     }
 
-    func testParkGuardPausesWeakBackgroundReconnects() {
-        // Gece evde −93 dBm: ilk zayıf kopmada henüz koruma yok, ikincide 15 dk, sonra 30 dk.
-        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 1, pauseLevel: 0))
-        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 2, pauseLevel: 0), 900)
-        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 5, pauseLevel: 1), 1800)
-        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -93, consecutiveWeakDrops: 9, pauseLevel: 4), 1800)
+    func testParkGuardPausesRepeatedBackgroundDrops() {
+        // Üst üste 2 park kopması: 15 dk, sonra 30 dk (tavan).
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, consecutiveWeakDrops: 1, pauseLevel: 0))
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, consecutiveWeakDrops: 2, pauseLevel: 0), 900)
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, consecutiveWeakDrops: 5, pauseLevel: 1), 1800)
+        XCTAssertEqual(BleBackgroundConnectPolicy.parkPause(isBackground: true, consecutiveWeakDrops: 9, pauseLevel: 4), 1800)
     }
 
-    func testParkGuardOffWhenNearForegroundOrUnknown() {
-        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: -70, consecutiveWeakDrops: 9, pauseLevel: 0), "yakında: normal")
-        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: false, lastRSSI: -93, consecutiveWeakDrops: 9, pauseLevel: 0), "ön plan: normal")
-        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, lastRSSI: nil, consecutiveWeakDrops: 9, pauseLevel: 0))
+    func testParkGuardOffWhenForegroundOrNoRepeatedDrops() {
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: false, consecutiveWeakDrops: 9, pauseLevel: 0), "ön plan: normal")
+        XCTAssertNil(BleBackgroundConnectPolicy.parkPause(isBackground: true, consecutiveWeakDrops: 0, pauseLevel: 0), "kopma yok: normal")
+    }
+
+    func testShortBackgroundSessionCountsAsParkDropEvenWhenSignalIsStrong() {
+        // Gece kaydı: sinyal −80/−87 arasında gidip geliyor, oturum ~60 sn.
+        XCTAssertTrue(BleBackgroundConnectPolicy.isParkShortSession(59))
+        XCTAssertTrue(BleBackgroundConnectPolicy.isParkShortSession(119.9))
+        XCTAssertFalse(BleBackgroundConnectPolicy.isParkShortSession(120))
+        XCTAssertFalse(BleBackgroundConnectPolicy.isParkShortSession(3600))
+        XCTAssertFalse(BleBackgroundConnectPolicy.isParkShortSession(nil), "bilinmeyen süre sayılmaz")
+        XCTAssertFalse(BleBackgroundConnectPolicy.isParkShortSession(.nan))
     }
 }

@@ -166,24 +166,34 @@ enum BleBackgroundConnectPolicy {
 
     /// Bu RSSI ve altı "araç uzakta park" sayılır (evde ~−90…−99 dBm görüldü).
     static let parkWeakRSSI = -85
-    /// Üst üste bu kadar zayıf kopmadan sonra koruma devreye girer.
+    /// Üst üste bu kadar park kopmasından sonra koruma devreye girer.
     static let parkWeakDropsToPause = 2
+    /// Bu süreden kısa arka plan oturumu "park kopması" sayılır. Araç her
+    /// ~60 sn'de oturumu kapatıyor; sinyal −80/−87 arasında gidip geldiği için
+    /// yalnız RSSI'a bakan sayaç hiç 2'ye ulaşmıyordu (2026-12-20 gece kaydı).
+    static let parkShortSession: TimeInterval = 120
     static let parkBasePause: TimeInterval = 15 * 60
     static let parkMaxPause: TimeInterval = 30 * 60
 
+    /// Kısa arka plan oturumu, park kopması sayılmalı mı?
+    static func isParkShortSession(_ sessionLength: TimeInterval?) -> Bool {
+        guard let sessionLength, sessionLength.isFinite else { return false }
+        return sessionLength < parkShortSession
+    }
+
     /// Arka planda araç uzakta park hâlindeyken yeniden bağlanma beklemesi;
-    /// koruma gerekmiyorsa nil.
+    /// koruma gerekmiyorsa nil. Sayaç (`consecutiveWeakDrops`) çağıranda tutulur:
+    /// zayıf sinyalli ya da arka planda kısa oturumlu kopmalar artırır.
     ///
     /// Cihaz kaydı (2026-12-12 00:00–08:00): telefon evde (−93 dBm) iken
     /// araç oturumu 60 sn'de kapattı, telefon hemen yeniden bağlandı →
     /// saatte ~60 tam el sıkışma, araç gece boyunca uyanık kaldı; kullanıcı
     /// 12 V'ta %31 düşüş ve çalışmayan araç bildirdi. Her bağlantı aracın
     /// anahtar modülünü uyandırır; bu yüzden zayıf sinyalde bağlantı
-    /// seyreltilir. Ön plan, komut ya da güçlü sinyal korumayı sıfırlar.
-    static func parkPause(isBackground: Bool, lastRSSI: Int?, consecutiveWeakDrops: Int,
+    /// seyreltilir. Ön plan, komut ya da uzun oturum korumayı sıfırlar.
+    static func parkPause(isBackground: Bool, consecutiveWeakDrops: Int,
                           pauseLevel: Int) -> TimeInterval? {
-        guard isBackground, let rssi = lastRSSI, rssi <= parkWeakRSSI,
-              consecutiveWeakDrops >= parkWeakDropsToPause else { return nil }
+        guard isBackground, consecutiveWeakDrops >= parkWeakDropsToPause else { return nil }
         let factor = pow(2.0, Double(max(0, pauseLevel)))
         return min(parkBasePause * factor, parkMaxPause)
     }

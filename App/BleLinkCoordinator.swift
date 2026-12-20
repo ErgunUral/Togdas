@@ -216,7 +216,9 @@ final class BleLinkCoordinator: ObservableObject {
             if connectedAt == nil { connectedAt = Date() }
             awaitingConnection = false
             hasConnectedOnce = true
-            budget.resetAttempts()
+            // Deneme sayacı burada sıfırlanmaz: araç her ~60 sn'de oturumu
+            // kapatıyorsa 8 deneme sınırı hiç işlemez. Sıfırlama yalnız 60 sn
+            // kararlı bağlantıdan sonra (`stableTask`) ya da ön plandan olur.
             reconnecting = false
             silentRecovery = false
             pairingTask?.cancel()
@@ -236,6 +238,8 @@ final class BleLinkCoordinator: ObservableObject {
             startAutoAuthentication()
 
         case .disconnected, .failed:
+            // Oturum süresi `connectedAt` sıfırlanmadan önce alınır.
+            let sessionLength = connectedAt.map { Date().timeIntervalSince($0) }
             authenticatedThisConnection = false
             connectedAt = nil
             stableTask?.cancel()
@@ -243,7 +247,7 @@ final class BleLinkCoordinator: ObservableObject {
             watchdogTask?.cancel()
             watchdogTask = nil
             lastWatchdogLabel = ""
-            handleDrop()
+            handleDrop(sessionLength: sessionLength)
 
         default:
             break
@@ -277,13 +281,17 @@ final class BleLinkCoordinator: ObservableObject {
     }
 
     /// Kopma kararını saf politikaya devreder; politika yalnızca eylem üretir.
-    private func handleDrop() {
-        // Park koruması sayacı (12 V): uzakta zayıf kopma üst üste sayılır;
-        // güçlü sinyalde sıfırlanır.
-        if hasConnectedOnce, let rssi = ble.rssi {
-            if rssi <= BleBackgroundConnectPolicy.parkWeakRSSI {
+    private func handleDrop(sessionLength: TimeInterval?) {
+        // Park koruması sayacı (12 V): arka planda kısa oturumlu ya da zayıf
+        // sinyalli kopmalar üst üste sayılır; uzun oturum ya da güçlü sinyal
+        // sayacı sıfırlar.
+        if hasConnectedOnce {
+            let shortBackgroundDrop = ble.isAppInBackground
+                && BleBackgroundConnectPolicy.isParkShortSession(sessionLength)
+            let weak = ble.rssi.map { $0 <= BleBackgroundConnectPolicy.parkWeakRSSI } ?? false
+            if shortBackgroundDrop || weak {
                 parkWeakDrops += 1
-            } else {
+            } else if ble.rssi != nil {
                 parkWeakDrops = 0
                 parkPauseLevel = 0
             }
@@ -346,7 +354,7 @@ final class BleLinkCoordinator: ObservableObject {
             isBackground: ble.isAppInBackground,
             hasKnownPeripheral: ble.hasKnownPeripheral)
         if let pause = BleBackgroundConnectPolicy.parkPause(
-            isBackground: ble.isAppInBackground, lastRSSI: ble.rssi,
+            isBackground: ble.isAppInBackground,
             consecutiveWeakDrops: parkWeakDrops, pauseLevel: parkPauseLevel) {
             // Bekleyen bağlantı KURULMAZ: araç menzildeyse iOS hemen bağlar ve
             // aracı yine uyandırırdı. Askıdaki uygulamada süre uyanmaya kadar
