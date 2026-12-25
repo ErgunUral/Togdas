@@ -210,8 +210,9 @@ struct DashboardView: View {
             email: model.api.accountEmail() ?? "Togg ID",
             vehicle: vehicle,
             badge: vehicleBadge,
-            connected: vm.telemetry != nil,
+            connected: telemetryFreshness.source != .none && !telemetryFreshness.isStale,
             updatedAt: vm.updatedAt,
+            receivedAt: vm.cloudReceivedAt,
             location: vm.telemetry?.coordinateText,
             busy: vm.isBusy,
             vehicles: model.vehicles,
@@ -244,7 +245,10 @@ struct DashboardView: View {
         bodySheets
             .onChange(of: model.geofence.isInsideHome) { _, _ in refreshProximityGateForPlace() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { proximity.resumePendingUnlockIfNeeded() }
+                if phase == .active {
+                    proximity.resumePendingUnlockIfNeeded()
+                    WeeklyDigestNotifier.refresh(vin: vehicle.vin)
+                }
             }
             .navigationDestination(isPresented: $showDetail) {
                 VehicleDetail(vehicle: vehicle, api: model.api)

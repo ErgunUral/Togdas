@@ -106,7 +106,7 @@ extension DashboardView {
     private func settingsRow(_ page: SettingsPage) -> some View {
         HStack(spacing: 12) {
             Image(systemName: page.icon)
-                .font(.system(size: 15, weight: .semibold))
+                .font(ToggTheme.text(.lead, weight: .semibold))
                 .foregroundStyle(.black)
                 .frame(width: 30, height: 30)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DSColor.accent))
@@ -330,7 +330,7 @@ extension DashboardView {
                 .foregroundStyle(.white)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(ToggTheme.text(.caption, weight: .semibold))
                 .foregroundStyle(DSColor.muted)
                 .accessibilityHidden(true)
         }
@@ -367,7 +367,7 @@ extension DashboardView {
                     .font(ToggTheme.text(.caption, weight: .semibold))
                     .foregroundStyle(DSColor.accent)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(ToggTheme.text(.caption, weight: .semibold))
                     .foregroundStyle(DSColor.muted)
                     .accessibilityHidden(true)
             }

@@ -169,7 +169,7 @@ struct PhotoLockEffectOverlay: View {
                         }
                         if frame.showsFinalIcon {
                             Image(systemName: request.kind.iconName)
-                                .font(.system(size: 26, weight: .bold))
+                                .font(ToggTheme.text(.display, weight: .bold))
                                 .foregroundStyle(request.kind.effectColor)
                                 .padding(14)
                                 .background(Circle().fill(.black.opacity(0.55)))
@@ -216,7 +216,7 @@ struct PhotoLockEffectOverlay: View {
                 if let v = LockEffectMarkers.viewPoint(p, imageSize: imageSize, viewSize: size, fill: fill),
                    frame.affectsMirrors, !frame.showsFinalIcon {
                     Image(systemName: kind == .lock ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(ToggTheme.text(.lead, weight: .bold))
                         .foregroundStyle(.white)
                         .padding(6)
                         .background(Circle().fill(DSColor.info.opacity(0.85)))
@@ -318,7 +318,7 @@ struct LockEffectMarkingSheet: View {
         Group {
             if let v = LockEffectMarkers.viewPoint(p, imageSize: image.size, viewSize: size, fill: false) {
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(ToggTheme.text(.caption, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(width: 26, height: 26)
                     .background(Circle().fill(color))
@@ -378,19 +378,19 @@ private struct PlayerLayerView: UIViewRepresentable {
 
     final class LayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
     }
 
     func makeUIView(context: Context) -> LayerView {
         let v = LayerView()
         v.backgroundColor = .clear
-        v.playerLayer.player = player
-        v.playerLayer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
+        v.playerLayer?.player = player
+        v.playerLayer?.videoGravity = fill ? .resizeAspectFill : .resizeAspect
         return v
     }
 
     func updateUIView(_ uiView: LayerView, context: Context) {
-        uiView.playerLayer.player = player
+        uiView.playerLayer?.player = player
     }
 }
 

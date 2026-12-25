@@ -546,7 +546,7 @@ extension DashboardView {
                 )
                 .tint(DSColor.accent)
                 Text("\(Int(model.geofence.radiusMeters)) m")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(ToggTheme.text(.micro, weight: .semibold))
                     .foregroundStyle(.white)
             }
 
@@ -702,7 +702,7 @@ extension DashboardView {
     func technicalMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
-            Text(value).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+            Text(value).font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -43,8 +43,10 @@ struct OAuthAttempt: Sendable {
 
     var challenge: String { Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8)))) }
 
-    var authorizationURL: URL {
-        var url = URLComponents(string: "https://toggid.togg.cloud/auth/realms/toggid/protocol/openid-connect/auth")!
+    func authorizationURL() throws -> URL {
+        guard var url = URLComponents(string: "https://toggid.togg.cloud/auth/realms/toggid/protocol/openid-connect/auth") else {
+            throw AppError.message("Giriş adresi oluşturulamadı.")
+        }
         url.queryItems = [
             .init(name: "client_id", value: "super-app"),
             .init(name: "redirect_uri", value: Self.redirect),
@@ -54,7 +56,10 @@ struct OAuthAttempt: Sendable {
             .init(name: "code_challenge", value: challenge),
             .init(name: "code_challenge_method", value: "S256")
         ]
-        return url.url!
+        guard let authorizationURL = url.url else {
+            throw AppError.message("Giriş adresi oluşturulamadı.")
+        }
+        return authorizationURL
     }
 
     func code(from url: URL, now: Date = Date()) throws -> String {
@@ -178,6 +183,29 @@ struct TireReading: Equatable {
     let position: TirePosition
     let pressurePSI: Double?
     let temperatureC: Double?
+}
+
+struct WindowPosition: Identifiable, Equatable {
+    enum Position: String, CaseIterable {
+        case frontLeft, frontRight, rearLeft, rearRight
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .frontLeft: return "Sol ön"
+            case .frontRight: return "Sağ ön"
+            case .rearLeft: return "Sol arka"
+            case .rearRight: return "Sağ arka"
+            }
+        }
+    }
+
+    let position: Position
+    let percent: Double
+    let isApproximate: Bool
+
+    var id: String { position.id }
 }
 
 struct VehicleTelemetry {
@@ -325,6 +353,61 @@ struct VehicleTelemetry {
         tirePressureAvailable = readings.contains { $0.pressurePSI != nil }
     }
 
+    fileprivate static func windowPositions(root: [String: Any]) -> [WindowPosition] {
+        let rootKeys = [
+            "windowPosition", "windowPositions", "windowStatus", "windowStatusContent",
+            "windows", "windowsContent", "camPosition", "camPositions",
+            "vehicleInfo", "vehicleStatus", "vehicleStatusContent",
+            "bodyStatus", "bodyStatusContent"
+        ]
+        let positionKeys: [WindowPosition.Position: [String]] = [
+            .frontLeft: ["frontLeft", "frontLeftWindow", "frontLeftWindowPosition", "leftFront", "leftFrontWindow"],
+            .frontRight: ["frontRight", "frontRightWindow", "frontRightWindowPosition", "rightFront", "rightFrontWindow"],
+            .rearLeft: ["rearLeft", "rearLeftWindow", "rearLeftWindowPosition", "leftRear", "leftRearWindow"],
+            .rearRight: ["rearRight", "rearRightWindow", "rearRightWindowPosition", "rightRear", "rightRearWindow"]
+        ]
+        let valueKeys = ["percent", "percentage", "positionPercent", "windowPositionPercent", "value", "position"]
+
+        func value(at path: [String]) -> Any? {
+            var current: Any = root
+            for key in path {
+                guard let dictionary = current as? [String: Any],
+                      let next = dictionary[key]
+                        ?? dictionary.first(where: { $0.key.caseInsensitiveCompare(key) == .orderedSame })?.value
+                else { return nil }
+                current = next
+            }
+            return current
+        }
+
+        func percent(_ raw: Any?) -> Double? {
+            if let number = raw as? NSNumber,
+               CFGetTypeID(number) != CFBooleanGetTypeID() {
+                let value = number.doubleValue
+                return value.isFinite && (0...100).contains(value) ? value : nil
+            }
+            if let text = raw as? String,
+               let value = Double(text.replacingOccurrences(of: ",", with: ".")) {
+                return value.isFinite && (0...100).contains(value) ? value : nil
+            }
+            return nil
+        }
+
+        return WindowPosition.Position.allCases.compactMap { position in
+            var paths: [[String]] = []
+            for rootKey in rootKeys {
+                for positionKey in positionKeys[position] ?? [] {
+                    paths.append([rootKey, positionKey])
+                    paths.append(contentsOf: valueKeys.map { [rootKey, positionKey, $0] })
+                    paths.append(["telemetry", rootKey, positionKey])
+                    paths.append(contentsOf: valueKeys.map { ["telemetry", rootKey, positionKey, $0] })
+                }
+            }
+            guard let value = paths.compactMap({ percent(value(at: $0)) }).first else { return nil }
+            return WindowPosition(position: position, percent: value, isApproximate: true)
+        }
+    }
+
     private static func date(from string: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -404,6 +487,8 @@ struct VehicleExtras {
         let avgSpeed: Double?
         let avgConsumption: Double?
         let durationMinutes: Int?
+        /// Sunucunun yolculuk kaydını güncellediği an (`updatedOn`).
+        var updatedAt: Date? = nil
     }
 
     let currentTrip: Trip?
@@ -413,6 +498,8 @@ struct VehicleExtras {
     let batteryTemperature: Double?
     /// Sıra: ön sol, ön sağ, arka sol, arka sağ.
     let tireTemperatures: [Double?]
+    let windowPositions: [WindowPosition]
+    let manufacture: String?
     let model: String?
     let year: String?
     let color: String?
@@ -440,20 +527,71 @@ struct VehicleExtras {
             guard let value = current as? String, !value.isEmpty else { return nil }
             return value
         }
+        func tripUpdatedAt(_ key: String) -> Date? {
+            guard let raw = ((root["lastTripInfo"] as? [String: Any])?[key] as? [String: Any])?["updatedOn"] as? String else {
+                return nil
+            }
+            let fractional = ISO8601DateFormatter()
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            return fractional.date(from: raw) ?? ISO8601DateFormatter().date(from: raw)
+        }
         func trip(_ key: String) -> Trip? {
             let base = ["lastTripInfo", key]
             // Mesafe API'de metre cinsinden (103164 = 103,2 km; doğrulandı).
-            let distance = number(base + ["distance"]).map { $0 / 1000 }
+            let rawDistance = number(base + ["distance"])
             let speed = number(base + ["avgSpeed"])
             let consumption = number(base + ["avgConsumptions"])
             let hours = number(base + ["duration", "hours"])
             let minutes = number(base + ["duration", "minutes"])
-            guard distance != nil || speed != nil || consumption != nil || hours != nil || minutes != nil else { return nil }
+            guard rawDistance != nil || speed != nil || consumption != nil || hours != nil || minutes != nil else {
+                return nil
+            }
             let total = hours.map { Int($0) * 60 + Int(minutes ?? 0) } ?? minutes.map { Int($0) }
-            return Trip(distance: distance, avgSpeed: speed, avgConsumption: consumption, durationMinutes: total)
+            let normalizedDistance = rawDistance.map { $0 / 1000 }
+
+            // Güncel sürüşte mesafe, aynı API kaydındaki süre ve ortalama hızla
+            // birlikte doğrulanmadan gösterilmez. Bu alan bazen geçmiş/kümülatif
+            // değere dönebildiği için tek başına mesafe güvenilir kabul edilmez.
+            if key == "myTrip" {
+                // Mesafe yalnız süre ve ortalama hızla tutarlıysa gösterilir. Hız 0 ya da
+                // eksikse (araç yeni çalıştı / durdu) mesafe gizlenir, süre ve tüketim
+                // yine de gösterilir; tüm kart boşalmaz.
+                let validatedDistance: Double?
+                if let normalizedDistance, let speed, let total, total > 0, speed > 0 {
+                    let expected = speed * Double(total) / 60
+                    let lowerBound = max(0.5, expected * 0.1)
+                    let upperBound = max(20, expected * 2.5)
+                    validatedDistance = normalizedDistance >= lowerBound
+                        && normalizedDistance <= upperBound
+                        && normalizedDistance <= 1_000
+                        ? normalizedDistance
+                        : nil
+                } else {
+                    validatedDistance = nil
+                }
+
+                let hasAnything = validatedDistance != nil || speed != nil
+                    || consumption != nil || total != nil
+                guard hasAnything else { return nil }
+                return Trip(
+                    distance: validatedDistance,
+                    avgSpeed: speed,
+                    avgConsumption: consumption,
+                    durationMinutes: total,
+                    updatedAt: tripUpdatedAt(key)
+                )
+            }
+            return Trip(
+                distance: normalizedDistance,
+                avgSpeed: speed,
+                avgConsumption: consumption,
+                durationMinutes: total
+            )
         }
 
-        currentTrip = trip("currentTrip")
+        // "Güncel sürüş" = API'deki myTrip. lastTripInfo.currentTrip bu araçta
+        // birikmiş toplamdır (ör. 3 365 km / 103 sa) ve güncel yolculuğu temsil etmez.
+        currentTrip = trip("myTrip")
         lastChargeTrip = trip("lastChargeTrip")
         batteryTotalEnergy = number(["telemetry", "battery", "content", "batteryTotalEnergy", "batteryTotalEnergyValue"])
         batteryCycle = number(["telemetry", "battery", "content", "cycle"])
@@ -465,6 +603,8 @@ struct VehicleExtras {
             number(tireTemp + ["rearLeftTireTemp", "rearLeftTireTempValue"]),
             number(tireTemp + ["rearRightTireTemp", "rearRightTireTempValue"])
         ]
+        windowPositions = VehicleTelemetry.windowPositions(root: root)
+        manufacture = text(["manufacture"])
         model = text(["model"])
         year = text(["year"])
         color = text(["color"])

@@ -10,7 +10,10 @@ struct DashboardHeader: View {
     let vehicle: Vehicle
     let badge: String
     let connected: Bool
+    /// Araç telemetrisi içindeki zaman.
     let updatedAt: Date?
+    /// Telefonun API yanıtını aldığı zaman.
+    let receivedAt: Date?
     let location: String?
     let busy: Bool
     let vehicles: [Vehicle]
@@ -52,6 +55,16 @@ struct DashboardHeader: View {
         return "• \(updatedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))"
     }
 
+    private var receivedText: String? {
+        guard let receivedAt else { return nil }
+        return "Alındı \(receivedAt.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private var telemetryStatusText: String {
+        let receivedSuffix = receivedText.map { " · \($0)" } ?? ""
+        return telemetryLabel + " " + updatedText + receivedSuffix
+    }
+
     var body: some View {
         VStack(spacing: DSSpace.sm) {
             HStack(alignment: .center, spacing: DSSpace.sm) {
@@ -72,14 +85,15 @@ struct DashboardHeader: View {
                     Text(vehicle.title)
                         .font(ToggTheme.text(.title, weight: .bold))
                         .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 4) {
                         Text(vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate)
                             .font(ToggTheme.text(.micro, weight: .semibold))
                             .foregroundStyle(DSColor.muted)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         if vehicle.isShared {
                             Text("• Paylaşılan")
                                 .font(ToggTheme.text(.micro, weight: .semibold))
@@ -92,7 +106,7 @@ struct DashboardHeader: View {
 
                 Button(action: onOpenVoice) {
                     Image(systemName: "mic.fill")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(ToggTheme.text(.lead, weight: .semibold))
                         .foregroundStyle(DSColor.accent)
                         .frame(width: 40, height: 40)
                         .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surfaceVariant))
@@ -103,7 +117,7 @@ struct DashboardHeader: View {
 
                 Button(action: onOpenSettings) {
                     Image(systemName: "gearshape.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(ToggTheme.text(.headline, weight: .semibold))
                         .foregroundStyle(DSColor.accent)
                         .frame(width: 40, height: 40)
                         .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surfaceVariant))
@@ -125,10 +139,11 @@ struct DashboardHeader: View {
                             .foregroundStyle(.white)
                         Text("•")
                             .foregroundStyle(DSColor.muted)
-                        Text(telemetryLabel + " " + updatedText)
+                        Text(telemetryStatusText)
                             .font(ToggTheme.text(.micro))
                             .foregroundStyle(DSColor.muted)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: DSSpace.xs)
                     if busy {
@@ -136,13 +151,13 @@ struct DashboardHeader: View {
                     } else {
                         HStack(spacing: 4) {
                             Image(systemName: "location.fill")
-                                .font(.system(size: 10))
+                                .font(ToggTheme.text(.micro))
                                 .foregroundStyle(DSColor.accent)
                             Text(location ?? "Konum yok")
                                 .font(ToggTheme.text(.micro, weight: .medium))
                                 .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

@@ -20,7 +20,7 @@ struct LoginView: View {
                         .tracking(3)
 
                     Text("SÜRÜŞ\nKOKPİTİ")
-                        .font(.system(size: 44, weight: .black))
+                        .font(ToggTheme.text(.display, weight: .black))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -82,7 +82,7 @@ struct LoginView: View {
 
     private func cockpitBadge(_ title: String, icon: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Image(systemName: icon).font(ToggTheme.text(.caption, weight: .semibold))
             Text(title).font(ToggTheme.text(.micro, weight: .semibold))
         }
         .foregroundStyle(DSColor.accent)

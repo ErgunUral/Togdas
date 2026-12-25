@@ -92,7 +92,7 @@ struct VehicleHealthCard: View {
 
             HStack(spacing: 12) {
                 statBox(title: "12 V Akü", value: auxiliaryBattery.flatMap { AuxiliaryBatteryPolicy.percentText($0) } ?? "—",
-                        icon: "car.battery", color: DSColor.accent)
+                        icon: "battery.75percent", color: DSColor.accent)
                 statBox(title: "Şarj Durumu", value: chargingState,
                         icon: "bolt.circle", color: DSColor.info)
             }
@@ -246,7 +246,7 @@ struct VehicleHealthCard: View {
     private func statBox(title: String, value: String, icon: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                Image(systemName: icon).font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(color)
                 Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             }
             Text(value).font(ToggTheme.text(.headline, weight: .bold).monospacedDigit()).foregroundStyle(.white)
@@ -266,7 +266,7 @@ struct VehicleHealthCard: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: active ? "exclamationmark.triangle.fill" : (warning == nil ? "questionmark.circle" : "checkmark.circle.fill"))
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                    .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(color)
                 Text(title).font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.muted)
             }
             Text(warning == nil ? "—" : (active ? "Uyarı var" : "Yok"))

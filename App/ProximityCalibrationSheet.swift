@@ -57,7 +57,7 @@ struct ProximityCalibrationSheet: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(currentRSSI.map { "\($0)" } ?? "—")
-                    .font(.system(size: 38, weight: .black, design: .rounded))
+                    .font(ToggTheme.text(.display, weight: .black))
                     .foregroundStyle(isRSSIFresh ? DSColor.accent : DSColor.muted)
                 Text("dBm")
                     .font(ToggTheme.text(.caption, weight: .semibold))
@@ -155,7 +155,7 @@ struct ProximityCalibrationSheet: View {
 
             if nearSample != nil || farSample != nil {
                 Button("Ölçümleri sıfırla", role: .destructive, action: onReset)
-                    .font(.system(size: 12))
+                    .font(ToggTheme.text(.caption))
             }
         }
         .padding(DSSpace.md)
@@ -177,11 +177,11 @@ struct ProximityCalibrationSheet: View {
                     .frame(width: 26, height: 26)
                 if done {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(.black)
                 } else {
                     Text("\(number)")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(.white)
                 }
             }
@@ -220,7 +220,7 @@ struct ProximityCalibrationSheet: View {
     private func tip(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
-                .font(.system(size: 11))
+                .font(ToggTheme.text(.caption))
                 .foregroundStyle(DSColor.accent)
             Text(text)
                 .font(ToggTheme.text(.micro))

@@ -113,16 +113,19 @@ struct ClimateCard: View {
             }
 
             HStack {
-                circleButton("minus") { temperature = max(16, temperature - 0.5) }
+                circleButton("minus") { temperature = ClimateTargetScale.clamped(temperature - 1) }
                     .disabled(busy)
                 Spacer()
                 VStack(spacing: 2) {
                     // Klima açıkken büyük değer aracın bildirdiği sıcaklıktır; seçili hedef altta.
-                    Text("\(TurkishFormat.decimal(heroValue, digits: 1))°C")
+                    // Hedef tam derece; araçtan okunan değer ondalıklı kalır (araç 0,5 adım bildirir).
+                    Text(showsVehicle
+                         ? "\(TurkishFormat.decimal(heroValue, digits: 1))°C"
+                         : "\(Int(heroValue.rounded()))°C")
                         .font(.system(size: heroTemperatureSize, weight: .black))
                         .foregroundStyle(showsVehicle ? DSColor.info : (isOn ? DSColor.info : DSColor.muted))
                     if showsVehicle {
-                        Text("Seçili hedef \(TurkishFormat.decimal(temperature, digits: 1))°C")
+                        Text("Seçili hedef \(Int(temperature.rounded()))°C")
                             .font(ToggTheme.text(.caption, weight: mismatch ? .bold : .regular))
                             .foregroundStyle(mismatch ? DSColor.warning : DSColor.muted)
                     } else if let lastTemp = lastTemperature {
@@ -133,7 +136,7 @@ struct ClimateCard: View {
                         .font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
-                circleButton("plus") { temperature = min(30, temperature + 0.5) }
+                circleButton("plus") { temperature = ClimateTargetScale.clamped(temperature + 1) }
                     .disabled(busy)
             }
 

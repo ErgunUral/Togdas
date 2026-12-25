@@ -33,6 +33,8 @@ final class GarageModel: ObservableObject {
     private var watchSnapshotThrottle = WatchSnapshotThrottle()
     let cloudStore = CloudSnapshotStore()
     let cloud = CloudTelemetryStore()
+    /// Telefonun API yanıtını aldığı son an; araç telemetrisi zamanından ayrıdır.
+    var cloudReceivedAt: Date?
     private var lastWidgetReloadAt = Date.distantPast
     /// Canlı şarj gözlemi: yalnız uygulama açıkken ve telemetri gelirken ölçülür.
     @Published private(set) var chargingLive: ChargingLiveState?
@@ -269,9 +271,12 @@ final class GarageModel: ObservableObject {
         }
 
         watch.refreshHandler = { [weak self] in
-            // Saat açıkça veri istedi: değişmemiş olsa bile tazelik damgasıyla
-            // gönderilir (aksi halde kısma yutar, saat "eski" sanır — W6).
-            Task { @MainActor in self?.publishWatchSnapshot(force: true) }
+            // Saat açıkça istediğinde BLE yanıtını beklemeden eski snapshot yayınlama.
+            Task { @MainActor in
+                guard let self else { return }
+                await self.refreshVehicleTelemetryForWatch()
+                await self.refreshCloudNowForWatch()
+            }
         }
 
         ble.$telemetry
@@ -487,7 +492,7 @@ final class GarageModel: ObservableObject {
 
     /// Pano yenilemesi bulut telemetrisini saate de yazar. Eksik alan nil kalır.
     @MainActor
-    func noteCloudTelemetry(_ telemetry: VehicleTelemetry) {
+    func noteCloudTelemetry(_ telemetry: VehicleTelemetry, receivedAt: Date? = nil) {
         cloud.batteryPercent = telemetry.batteryPercent
         cloud.rangeKM = telemetry.rangeKM
         cloud.dataRemainingPercent = telemetry.dataRemainingPercent
@@ -503,6 +508,7 @@ final class GarageModel: ObservableObject {
         cloud.chargingState = telemetry.chargingState
         cloud.tires = telemetry.tirePressureAvailable ? telemetry.tires : []
         cloud.updatedAt = telemetry.vehicleUpdatedAt ?? Date()
+        if let receivedAt { cloudReceivedAt = receivedAt }
         evaluateTireLeak(tires: cloud.tires)
         evaluateColdMorning()
         recordDrivingLog(telemetry)
@@ -693,11 +699,47 @@ final class GarageModel: ObservableObject {
             do {
                 let response = try await self.api.details(for: vehicle)
                 let parsed = try VehicleTelemetry(data: Data(response.utf8))
-                self.noteCloudTelemetry(parsed)
+                self.noteCloudTelemetry(parsed, receivedAt: Date())
             } catch {
                 return
             }
         }
+    }
+
+    /// Saat yenilemesini araçtan gelen yeni BLE paketiyle tamamlar.
+    @MainActor
+    private func refreshVehicleTelemetryForWatch() async {
+        guard ble.state.isReady else {
+            link.handleForeground()
+            link.startIfDesired()
+            return
+        }
+        let previousReceivedAt = ble.telemetry?.receivedAt
+        guard ble.requestFreshTelemetry() else { return }
+        for _ in 0..<12 {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if ble.telemetry?.receivedAt != previousReceivedAt { return }
+        }
+        ble.recordDiagnostic("telemetry_refresh_timeout · araçtan yeni paket gelmedi")
+    }
+
+    /// Saatten gelen yenileme isteği önbellek yaşını beklemez.
+    /// İstek tamamlandıktan sonra aynı değerler dönse bile snapshot zorla gönderilir.
+    @MainActor
+    private func refreshCloudNowForWatch() async {
+        guard signedIn, selectedVin != nil else {
+            publishWatchSnapshot(force: true)
+            return
+        }
+
+        cloud.updatedAt = nil
+        refreshCloudIfStale()
+
+        if let fetchTask = cloud.fetchTask {
+            await fetchTask.value
+        }
+
+        publishWatchSnapshot(force: true)
     }
 
     var selectedVehicle: Vehicle? {
@@ -779,21 +821,128 @@ final class GarageModel: ObservableObject {
             publishWatchSnapshot()
             return
         }
+
+        if request.action == "climateOn"
+            || request.action == "climateOff"
+            || request.action == "climateSet" {
+            let desired = request.action != "climateOff"
+            let vin = request.vin
+            Task { @MainActor in
+                let settings = ClimateSettings(store: UserDefaults.standard)
+                let requestedTemperature = request.temperature
+                    .flatMap { (16...30).contains($0) ? $0 : nil }
+                guard request.action != "climateSet" || requestedTemperature != nil else {
+                    reply(WatchCommandResult(id: request.id, status: "rejected",
+                                             message: "Klima derecesi 16–30°C arasında olmalı.",
+                                             at: Date().timeIntervalSince1970))
+                    return
+                }
+                let targetTemperature = requestedTemperature
+                    ?? settings.lastTargetTemperature(vin: vin)
+                        .flatMap { (16...30).contains($0) ? $0 : nil }
+                    ?? 22.0
+                if let requestedTemperature {
+                    settings.saveLastTargetTemperature(requestedTemperature, vin: vin)
+                    settings.setTarget(requestedTemperature, vin: vin)
+                }
+                let actionLabel = request.action == "climateSet"
+                    ? "Klima derece"
+                    : (desired ? "Klima açma" : "Klima kapatma")
+                do {
+                    ble.recordDiagnostic("watch_command · \(actionLabel) uzaktan kontrol servisine gönderiliyor")
+                    let result = try await api.setClimate(
+                        vin: vin,
+                        active: desired,
+                        temperature: targetTemperature
+                    )
+                    guard result.status == "COMPLETED" else {
+                        let status = result.status.isEmpty ? "YANITSIZ" : result.status
+                        let code = result.code.isEmpty ? "" : " · \(result.code)"
+                        let message = "Klima komutu \(status)\(code)"
+                        ble.recordDiagnostic("watch_command_rejected · \(message)")
+                        reply(WatchCommandResult(id: request.id, status: "rejected",
+                                                 message: message,
+                                                 at: Date().timeIntervalSince1970))
+                        return
+                    }
+
+                    do {
+                        let confirmed = try await api.climateStatus(vin: vin)
+                        noteClimateVerified(vin: vin, on: confirmed.active)
+                        VehicleCommandStatusStore.save(
+                            VehicleCommandStatus(
+                                actionLabel: actionLabel,
+                                sentAt: Date(),
+                                verified: confirmed.active == desired
+                            )
+                        )
+                        let message: String
+                        if request.action == "climateSet" {
+                            message = confirmed.active
+                                ? "Klima \(Int(targetTemperature.rounded()))°C olarak ayarlandı; araç durumu doğrulandı."
+                                : "Derece komutu iletildi; klima kapalı olduğu için doğrulanamadı."
+                        } else {
+                            message = confirmed.active == desired
+                                ? (desired
+                                    ? "Klima \(Int(targetTemperature.rounded()))°C açıldı; araç durumu doğrulandı."
+                                    : "Klima kapatıldı; araç durumu doğrulandı.")
+                                : "Klima komutu iletildi; araç farklı durum bildirdi."
+                        }
+                        ble.recordDiagnostic("watch_command_forwarded · klima sonucu doğrulandı")
+                        reply(WatchCommandResult(id: request.id, status: "forwarded",
+                                                 message: message,
+                                                 at: Date().timeIntervalSince1970))
+                        publishWatchSnapshot()
+                    } catch {
+                        VehicleCommandStatusStore.save(
+                            VehicleCommandStatus(
+                                actionLabel: actionLabel,
+                                sentAt: Date(),
+                                verified: nil
+                            )
+                        )
+                        let message = "Klima komutu iletildi; araç durumu doğrulanamadı."
+                        ble.recordDiagnostic("watch_command_forwarded · klima doğrulama başarısız")
+                        reply(WatchCommandResult(id: request.id, status: "forwarded",
+                                                 message: message,
+                                                 at: Date().timeIntervalSince1970))
+                        publishWatchSnapshot()
+                    }
+                } catch is CancellationError {
+                    return
+                } catch {
+                    let message = "Klima komutu gönderilemedi: \(error.localizedDescription)"
+                    ble.recordDiagnostic("watch_command_rejected · \(message)")
+                    reply(WatchCommandResult(id: request.id, status: "rejected",
+                                             message: message,
+                                             at: Date().timeIntervalSince1970))
+                }
+            }
+            return
+        }
+
         let labels: [String: String] = ["lock": "Kilit", "unlock": "Açma",
-                                       "trunkOpen": "Bagaj açma", "trunkClose": "Bagaj kapama"]
+                                       "trunkOpen": "Bagaj açma", "trunkClose": "Bagaj kapama",
+                                       "windowsOpen": "Cam açma", "windowsClose": "Cam kapama"]
         guard let label = labels[request.action] else {
             return reject("Bagaj/cam komutları Watch'tan doğrulanana kadar kapalı.")
         }
-        // Kapı kontrolü bilerek `sendCommand`a bırakıldı: oradaki tipli ret
-        // nedeni gerçek sebebi söyler (bağlantı yok / telemetri yok / eski /
-        // kilit durumu bilinmiyor). Buradaki tek metin, bağlantı koptuğunda
-        // "telemetri eski" diyerek yanıltıyordu.
-        let accepted: Bool
+        Task { @MainActor in
+            // Komut gelmeden önce araçtan yeni telemetriyi bekle; eski veriyle
+            // komut denemesi yapılmasın.
+            await refreshVehicleTelemetryForWatch()
+
+            // Kapı kontrolü bilerek `sendCommand`a bırakıldı: oradaki tipli ret
+            // nedeni gerçek sebebi söyler (bağlantı yok / telemetri yok / eski /
+            // kilit durumu bilinmiyor).
+            let accepted: Bool
         switch request.action {
         case "lock": ble.nextCommandSource = "saat"; accepted = ble.lock()
         case "unlock": ble.nextCommandSource = "saat"; accepted = ble.unlock()
         case "trunkOpen": accepted = ble.trunkOpen()
         case "trunkClose": accepted = ble.trunkClose()
+        case "windowsOpen": accepted = ble.windowsOpen()
+        case "windowsClose": accepted = ble.windowsClose()
         default: accepted = false
         }
         guard accepted else {
@@ -808,7 +957,8 @@ final class GarageModel: ObservableObject {
         // saatte "aracın kilitlendiğini görememe" olur. Etiketler widget
         // kaydındaki adlarla aynı: markVerified yön eşleşmesi bunlara bakar.
         let storeLabels: [String: String] = ["lock": "Kilitleme", "unlock": "Kilit açma",
-                                             "trunkOpen": "Bagaj açma", "trunkClose": "Bagaj kapatma"]
+                                             "trunkOpen": "Bagaj açma", "trunkClose": "Bagaj kapatma",
+                                             "windowsOpen": "Cam açma", "windowsClose": "Cam kapatma"]
         VehicleCommandStatusStore.save(
             VehicleCommandStatus(actionLabel: storeLabels[request.action] ?? label,
                                  sentAt: Date(),
@@ -819,6 +969,7 @@ final class GarageModel: ObservableObject {
                                  message: "\(label) isteği araca iletildi; taze telemetriyle doğrulama bekleniyor.",
                                  at: now))
         publishWatchSnapshot()
+        }
     }
 
     @MainActor
@@ -990,6 +1141,9 @@ final class GarageModel: ObservableObject {
         let tire = watchLowestTire()
         let maintenance = watchNextMaintenance(vin: vin)
         let climate = climateVerified.flatMap { $0.vin == vin ? (on: $0.on, at: $0.at) : nil }
+        let proximitySettings = ProximitySettings(store: UserDefaults.standard)
+        let proximityCalibrated = proximitySettings.nearSample(vin: vin) != nil
+            && proximitySettings.farSample(vin: vin) != nil
         publishSnapshotIfChanged(WatchSnapshot(
             vin: vin,
             vehicleName: vehicle.title,
@@ -1001,6 +1155,7 @@ final class GarageModel: ObservableObject {
             ready: ble.state.isReady,
             bleState: ble.state.description,
             updatedAt: Date().timeIntervalSince1970,
+            cloudReceivedAt: cloudReceivedAt?.timeIntervalSince1970,
             telemetryAge: age,
             batteryPercent: cloud.batteryPercent,
             rangeKM: cloud.rangeKM,
@@ -1010,6 +1165,7 @@ final class GarageModel: ObservableObject {
             odometerKM: cloud.odometerKM,
             chargingState: cloud.chargingState,
             proximityEnabled: preferences.proximityEnabled(for: vin),
+            proximityCalibrated: proximityCalibrated,
             recovering: link.silentRecovery,
             lastCommandText: lastCommandText,
             lastSeenText: watchLastSeenText(vin: vin),
@@ -1111,13 +1267,15 @@ final class GarageModel: ObservableObject {
             bleReady: ble.state.isReady,
             bleUpdatedAt: ble.telemetry?.receivedAt,
             cloudUpdatedAt: cloud.updatedAt,
+            cloudReceivedAt: cloudReceivedAt,
             savedAt: Date(),
             odometerKM: cloud.odometerKM,
             outsideTemperatureC: cloud.outsideTemperatureC,
             insideTemperatureC: cloud.insideTemperatureC,
             auxiliaryBatteryPercent: cloud.auxiliaryBatteryPercent,
             vehicleCount: vehicles.count,
-            auxiliaryHistoryPercents: auxiliaryHistory
+            auxiliaryHistoryPercents: auxiliaryHistory,
+            chargingActive: chargingLive?.charging == true
         )
         if let estimate = currentChargingEstimate() {
             snapshot.chargingAdded = estimate.addedText
@@ -1125,8 +1283,12 @@ final class GarageModel: ObservableObject {
             snapshot.chargingPower = estimate.powerText
         }
         snapshot.monthlyChargeText = monthlyChargeText(vin: vin)
+        let chargingStateChanged = previous?.chargingActive != snapshot.chargingActive
         VehicleWidgetSnapshotStore.save(snapshot)
-        requestWidgetReload(contentChanged: Self.widgetContentChanged(previous: previous, current: snapshot))
+        requestWidgetReload(
+            contentChanged: Self.widgetContentChanged(previous: previous, current: snapshot),
+            force: chargingStateChanged
+        )
     }
 
     /// Widget'ta görünen alanlar değişti mi? `savedAt`/`cloudUpdatedAt` her
@@ -1181,9 +1343,9 @@ final class GarageModel: ObservableObject {
 
     /// WidgetKit yenilemelerini uygulama içi BLE telemetrisinden daha seyrek
     /// ister; iOS yine de kendi pil/yenileme politikasını uygular.
-    private func requestWidgetReload(contentChanged: Bool) {
+    private func requestWidgetReload(contentChanged: Bool, force: Bool = false) {
         let now = Date()
-        guard WidgetRefreshPolicy.shouldReload(
+        guard force || WidgetRefreshPolicy.shouldReload(
             isFirstPublish: lastWidgetReloadAt == .distantPast,
             contentChanged: contentChanged,
             lastReloadAt: lastWidgetReloadAt == .distantPast ? nil : lastWidgetReloadAt,
@@ -1273,6 +1435,9 @@ struct GarageView: View {
                 #endif
             }
         }
+        // Oturum değişiminde Ayarlar/alt sayfa geçmişinin eski kullanıcı
+        // yüzeyini göstermemesi için NavigationStack baştan kurulur.
+        .id(model.signedIn)
         .preferredColorScheme(.dark)
         .tint(ToggTheme.teal)
         // Tip ölçeği (ToggTheme.text) Dynamic Type'a uyumlu; kart düzgünü
@@ -1286,7 +1451,7 @@ struct GarageView: View {
             ToggTheme.background.ignoresSafeArea()
             VStack(spacing: 16) {
                 Image(systemName: "car.side.fill")
-                    .font(.system(size: 60)).foregroundStyle(ToggTheme.teal)
+                    .font(ToggTheme.text(.display)).foregroundStyle(ToggTheme.teal)
                 Text("Araç listesi boş")
                     .font(.title3.bold()).foregroundStyle(.white)
                 Text("Araçlarınız yüklendiğinde burada görünecek.")
@@ -1317,7 +1482,7 @@ struct VehicleDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Image(systemName: "car.side.fill")
-                    .font(.system(size: 90)).foregroundStyle(.teal)
+                    .font(ToggTheme.text(.display)).foregroundStyle(.teal)
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
                 Text(vehicle.title).font(.largeTitle.bold())
                 Text(vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate).foregroundStyle(.secondary)

@@ -74,9 +74,14 @@ enum ChargingStateClassifier {
     static func isCharging(_ raw: String?) -> Bool {
         guard let raw else { return false }
         let lower = raw.lowercased()
-        if lower.contains("not") { return false }
-        if lower.contains("finish") || lower.contains("complete") { return false }
-        if lower.contains("schedule") { return false }
+        // Bazı API durumları "CHARGE_MODE_FULL" gibi şarj kökünü taşır;
+        // yalnızca "charg" aramak bu durumları yanlışlıkla aktif sayar.
+        let inactiveMarkers = [
+            "not", "finish", "finished", "complete", "completed",
+            "schedule", "scheduled", "full", "stop", "stopped",
+            "idle", "ready", "disconnect", "fault", "error", "none"
+        ]
+        if inactiveMarkers.contains(where: lower.contains) { return false }
         return lower.contains("charg")
     }
 }

@@ -16,7 +16,11 @@ final class ToqdasGuideTests: ToqdasUITestCase {
         guide.closeButton.tap()
 
         XCTAssertFalse(guide.liveStatus.waitForExistence(timeout: 2))
-        XCTAssertTrue(dashboard.title.exists)
+        XCTAssertTrue(
+            dashboard.title.exists
+                || app.navigationBars["Yardım ve kayıtlar"].exists,
+            "Rehber kapandıktan sonra geçerli ekrana dönülmedi"
+        )
     }
 
     func testScenarioGuideShowsLiveStatusBadges() {

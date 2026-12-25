@@ -44,9 +44,9 @@ extension XCUIApplication {
             .firstMatch
     }
 
-    /// Panonun yüklendiğini doğrular (başlık "TRUMORE" görünür).
+    /// Panonun yüklendiğini doğrular.
     func waitForDashboard(timeout: TimeInterval = 10) {
-        XCTAssertTrue(staticTexts["TRUMORE"].waitForExistence(timeout: timeout),
+        XCTAssertTrue(staticTexts["TOQDAS"].waitForExistence(timeout: timeout),
                       "Pano başlığı görünmedi")
     }
 }
@@ -57,11 +57,19 @@ extension XCUIElement {
     /// Öğe görünmüyorsa kaydırarak arar; bulunamazsa `false` döner.
     @discardableResult
     func scrollIntoView(_ app: XCUIApplication, maxSwipes: Int = 8) -> Bool {
-        if exists { return true }
+        if exists && isHittable { return true }
+
+        // Önce aşağıdaki içerik için yukarı, sonra üstte kalan içerik için
+        // aşağı kaydır. XCUI öğeyi hiyerarşide görse bile ekran dışında
+        // bırakabildiği için yalnız "exists" yeterli değildir.
         for _ in 0..<maxSwipes {
             app.swipeUp()
-            if waitForExistence(timeout: 1) { return true }
+            if exists && isHittable { return true }
         }
-        return exists
+        for _ in 0..<maxSwipes {
+            app.swipeDown()
+            if exists && isHittable { return true }
+        }
+        return exists && isHittable
     }
 }

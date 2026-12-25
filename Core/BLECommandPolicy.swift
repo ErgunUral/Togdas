@@ -15,7 +15,7 @@ enum BLECommandRejection: Equatable, Sendable {
         case .telemetryMissing:
             return "İmzalı araç durumu yok; komut gönderilmedi."
         case .telemetryStale:
-            return "Araç durumu 15 saniyeden eski; komut gönderilmedi."
+            return "Veri eski; komut göndermeden önce yenileyin."
         case .lockStateUnknown:
             return "Kilit durumu bilinmiyor; kilit komutu gönderilmedi."
         }

@@ -116,7 +116,7 @@ final class ClimateViewModel: ObservableObject {
         }
     }
 
-    var temperatureText: String { "\(TurkishFormat.decimal(targetTemperature, digits: 1))°C" }
+    var temperatureText: String { ClimateTemperatureDisplay.text(targetTemperature) }
     var displayOn: Bool { pending ?? isOn }
     var statusFresh: Bool {
         guard isKnown, let measuredAt = statusAt else { return false }
@@ -127,7 +127,7 @@ final class ClimateViewModel: ObservableObject {
         // 1. Önce: Kullanıcının son seçtiği sıcaklık hafızasını kontrol et
         if let lastTemp = climateSettings.lastTargetTemperature(vin: vehicle.vin),
            (16...30).contains(lastTemp) {
-            targetTemperature = lastTemp
+            targetTemperature = ClimateTargetScale.clamped(lastTemp)
             return
         }
         // 2. Sonra: Kaydedilmiş varsayılan hedefi kontrol et
@@ -136,7 +136,7 @@ final class ClimateViewModel: ObservableObject {
             return
         }
         if (16...30).contains(stored) {
-            targetTemperature = stored
+            targetTemperature = ClimateTargetScale.clamped(stored)
         }
     }
 
@@ -163,7 +163,7 @@ final class ClimateViewModel: ObservableObject {
             if !climateSettings.hasSavedTarget(vin: vin),
                let temperature = status.temperature,
                (16...30).contains(temperature) {
-                targetTemperature = temperature
+                targetTemperature = ClimateTargetScale.clamped(temperature)
             }
             // ✅ YENİ: Sadece hafızada yoksa hedefi kaydet (ön tekrar yükleme önlemesi)
             if !climateSettings.hasSavedTarget(vin: vin) {

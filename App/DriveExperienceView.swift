@@ -1,26 +1,12 @@
 import SwiftUI
 
-private struct ExperienceDetailTarget: Identifiable {
-    let id: String
-    let kind: ExperienceKind
-    let detailID: String
-
-    init(kind: ExperienceKind, detailID: String) {
-        self.kind = kind
-        self.detailID = detailID
-        self.id = kind.rawValue + ":" + detailID
-    }
-}
-
-/// Togg Drive Experience: dönem özeti, topluluk karşılaştırması,
-/// yolculuk ve şarj geçmişi ile kayıt ayrıntıları.
 struct DriveExperienceView: View {
     let vehicle: Vehicle
     let api: ToggAPI
 
-    @State private var kind = ProcessInfo.processInfo.arguments.contains("-experienceCharges")
+    @State var kind = ProcessInfo.processInfo.arguments.contains("-experienceCharges")
         ? ExperienceKind.charges : ExperienceKind.journeys
-    @State private var chartMetric = ExperienceChartMetric.distance
+    @State var chartMetric = ExperienceChartMetric.distance
     @State private var showPeriodPicker = false
     @State private var period: String = {
         #if DEBUG
@@ -43,12 +29,12 @@ struct DriveExperienceView: View {
         return nil
     }()
     @State private var dashboard: ExperienceDashboard?
-    @State private var selectedSummaryID: String?
-    @State private var metrics: [ExperienceMetric] = []
-    @State private var bars: [ExperienceBar] = []
-    @State private var chargeTypeStats: [ChargeTypeStat] = []
-    @State private var chargeTypesLoading = false
-    @State private var chargeTypesIncomplete = false
+    @State var selectedSummaryID: String?
+    @State var metrics: [ExperienceMetric] = []
+    @State var bars: [ExperienceBar] = []
+    @State var chargeTypeStats: [ChargeTypeStat] = []
+    @State var chargeTypesLoading = false
+    @State var chargeTypesIncomplete = false
     @State private var costComparison: ChargeCostComparison?
     @State private var exportFile: ExperienceExportFile?
     @State private var records: [ExperienceRecord] = []
@@ -59,12 +45,12 @@ struct DriveExperienceView: View {
     @State private var error: String?
     @State private var summaryError: String?
     @State private var loadedSummary = false
-    @State private var raw = ""
-    @State private var rawSummary = ""
-    @State private var detailTarget: ExperienceDetailTarget?
+    @State var raw = ""
+    @State var rawSummary = ""
+    @State var detailTarget: ExperienceDetailTarget?
     @State private var requestGeneration = 0
     @State private var summaryGeneration = 0
-    @AppStorage(EnergyPricing.storageKey) private var pricePerKWh = EnergyPricing.defaultPricePerKWh
+    @AppStorage(EnergyPricing.storageKey) var pricePerKWh = EnergyPricing.defaultPricePerKWh
 
     private let periods: [(String, String)] = [
         ("Weekly", "Haftalık"), ("Monthly", "Aylık"), ("Annual", "Yıllık")
@@ -78,6 +64,7 @@ struct DriveExperienceView: View {
                 VStack(spacing: 16) {
                     titleCard
                     priceCard
+                    DriveInsightCard(vin: vehicle.vin)
 
                     if summaryBusy && dashboard == nil {
                         ProgressView().tint(DSColor.accent).padding(24)
@@ -122,14 +109,14 @@ struct DriveExperienceView: View {
                     if !records.isEmpty {
                         HStack {
                             Text("Kayıtlar")
-                                .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                                .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(.white)
                             Spacer()
                             Text("\(records.count)")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(ToggTheme.text(.caption, weight: .semibold))
                                 .foregroundStyle(DSColor.muted)
                             Button { prepareExport() } label: {
                                 Label("Dışa aktar", systemImage: "square.and.arrow.up")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(ToggTheme.text(.micro, weight: .semibold))
                                     .foregroundStyle(DSColor.accent)
                             }
                             .buttonStyle(.plain)
@@ -144,7 +131,7 @@ struct DriveExperienceView: View {
                     if hasMore {
                         Button { Task { await load(reset: false) } } label: {
                             Label("Daha fazla yükle", systemImage: "arrow.down.circle")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(ToggTheme.text(.body, weight: .bold))
                                 .foregroundStyle(.black)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.accent))
@@ -199,6 +186,22 @@ struct DriveExperienceView: View {
                 .disabled(busy || summaryBusy)
                 .accessibilityLabel("Analizi yenile")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    prepareReport()
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Raporu paylaş")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    toggleDriveActivity()
+                } label: {
+                    Image(systemName: DriveLiveActivityController.isActive ? "stop.circle" : "car.circle")
+                }
+                .accessibilityLabel(DriveLiveActivityController.isActive ? "Canlı sürüşü durdur" : "Canlı sürüşü göster")
+            }
         }
         .task {
             guard !loadedSummary else { return }
@@ -225,340 +228,6 @@ struct DriveExperienceView: View {
         }
     }
 
-    // MARK: - Başlık
-
-    private var titleCard: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(DSColor.accent.opacity(0.2)).frame(width: 40, height: 40)
-                Image(systemName: "chart.xyaxis.line")
-                    .font(.system(size: 18)).foregroundStyle(DSColor.accent)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Seyahatname")
-                    .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                Text(vehicle.title + " • " + (vehicle.plate.isEmpty ? vehicle.vin : vehicle.plate))
-                    .font(.system(size: 12)).foregroundStyle(DSColor.muted)
-                    .lineLimit(1)
-            }
-            Spacer()
-        }
-        .padding(16)
-        .dsCard()
-    }
-
-    private func errorBanner(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12)).foregroundStyle(DSColor.negative)
-            Text(text).font(.footnote).foregroundStyle(DSColor.negative)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.negative.opacity(0.08)))
-    }
-
-    // MARK: - Özet
-
-    private func summaryView(_ dashboard: ExperienceDashboard) -> some View {
-        VStack(spacing: 12) {
-            if dashboard.sections.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(dashboard.sections) { section in
-                            Button {
-                                selectedSummaryID = section.id
-                            } label: {
-                                Text(section.title)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(selectedSummaryID == section.id ? .black : .white)
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 32)
-                                    .background(
-                                        Capsule().fill(selectedSummaryID == section.id
-                                                       ? DSColor.accent : DSColor.surfaceVariant)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if let section = selectedSection(in: dashboard) {
-                summarySectionCard(section)
-            }
-
-            if !dashboard.comparisons.isEmpty {
-                comparisonCard(dashboard.comparisons)
-            }
-
-            if dashboard.lastJourney != nil || dashboard.lastCharge != nil {
-                highlightsRow(dashboard)
-            }
-        }
-    }
-
-    private func selectedSection(in dashboard: ExperienceDashboard) -> ExperienceSummarySection? {
-        if let selectedSummaryID,
-           let section = dashboard.sections.first(where: { $0.id == selectedSummaryID }) {
-            return section
-        }
-        return dashboard.sections.first
-    }
-
-    private func summarySectionCard(_ section: ExperienceSummarySection) -> some View {
-        let hero = hero(for: section)
-        let stats = summaryStats(section, heroLabel: hero?.label)
-        let extras = summaryExtras(section, heroLabel: hero?.label, stats: stats)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(section.title)
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(DSColor.muted)
-                Spacer()
-                if let score = section.economyScore {
-                    Text("Verim \(ExperienceFormat.whole(score))/100")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(DSColor.accent)
-                }
-            }
-
-            if let hero {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(hero.value)
-                            .font(.system(size: 38, weight: .bold))
-                            .foregroundStyle(.white)
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                        Text(hero.unit)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(DSColor.muted)
-                    }
-                    Text(hero.label)
-                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                }
-            }
-
-            if !stats.isEmpty {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    ForEach(stats) { metric in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(metric.label)
-                                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                                .lineLimit(1)
-                            Text(metric.value)
-                                .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                                .lineLimit(1).minimumScaleFactor(0.65)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-
-            if !extras.isEmpty {
-                Divider().overlay(DSColor.outline.opacity(0.5))
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    ForEach(extras) { metric in
-                        HStack(spacing: 6) {
-                            Text(metric.label)
-                                .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
-                            Text(metric.value)
-                                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                    }
-                }
-            }
-
-            let notes = summaryNotes(section)
-            if !notes.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(notes, id: \.0) { item in
-                        HStack(alignment: .top, spacing: 4) {
-                            Text(item.0 + ":").font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                            Text(item.1).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(18)
-        .dsCard()
-    }
-
-    private func hero(for section: ExperienceSummarySection) -> (value: String, unit: String, label: String)? {
-        if let distance = section.distanceKM {
-            return (ExperienceFormat.oneDecimal(distance), "km", "Mesafe")
-        }
-        if let added = section.addedEnergyKWh {
-            return (ExperienceFormat.oneDecimal(added), "kWh", "Eklenen enerji")
-        }
-        if let count = section.journeyCount {
-            return (ExperienceFormat.whole(count), "yolculuk", "Yolculuk")
-        }
-        if let count = section.chargeCount {
-            return (ExperienceFormat.whole(count), "şarj", "Şarj")
-        }
-        if let energy = section.totalConsumptionKWh {
-            return (ExperienceFormat.oneDecimal(energy), "kWh", "Tüketim")
-        }
-        return nil
-    }
-
-    private func summaryStats(_ section: ExperienceSummarySection, heroLabel: String?) -> [ExperienceMetric] {
-        var result: [ExperienceMetric] = []
-        func add(_ label: String, _ value: String?) {
-            guard label != heroLabel, let value, result.count < 3,
-                  !result.contains(where: { $0.label == label }) else { return }
-            result.append(ExperienceMetric(label: label, value: value))
-        }
-        add("Mesafe", ExperienceFormat.distance(section.distanceKM))
-        add("Yolculuk", section.journeyCount.map { ExperienceFormat.whole($0) })
-        add("Süre", ExperienceFormat.duration(minutes: section.durationMinutes))
-        add("Ort. tüketim", ExperienceFormat.consumption(section.averageConsumption))
-        add("Tüketim", ExperienceFormat.energy(section.totalConsumptionKWh))
-        add("Ort. hız", section.averageSpeedKMH.map { "\(ExperienceFormat.oneDecimal($0)) km/sa" })
-        add("Şarj", section.chargeCount.map { ExperienceFormat.whole($0) })
-        add("Eklenen enerji", ExperienceFormat.energy(section.addedEnergyKWh))
-        return result
-    }
-
-    private func summaryExtras(_ section: ExperienceSummarySection, heroLabel: String?, stats: [ExperienceMetric]) -> [ExperienceMetric] {
-        let used = Set(stats.map(\.label) + [heroLabel].compactMap { $0 })
-        var result: [ExperienceMetric] = []
-        func add(_ label: String, _ value: String?) {
-            guard !used.contains(label), let value, result.count < 6,
-                  !result.contains(where: { $0.label == label }) else { return }
-            result.append(ExperienceMetric(label: label, value: value))
-        }
-        add("Mesafe", ExperienceFormat.distance(section.distanceKM))
-        add("Yolculuk", section.journeyCount.map { ExperienceFormat.whole($0) })
-        add("Süre", ExperienceFormat.duration(minutes: section.durationMinutes))
-        add("Ort. tüketim", ExperienceFormat.consumption(section.averageConsumption))
-        add("Tüketim", ExperienceFormat.energy(section.totalConsumptionKWh))
-        add("Ort. hız", section.averageSpeedKMH.map { "\(ExperienceFormat.oneDecimal($0)) km/sa" })
-        add("Şarj", section.chargeCount.map { ExperienceFormat.whole($0) })
-        add("Eklenen enerji", ExperienceFormat.energy(section.addedEnergyKWh))
-        return result
-    }
-
-    private func summaryNotes(_ section: ExperienceSummarySection) -> [(String, String)] {
-        var result: [(String, String)] = []
-        if let value = section.preferredMode { result.append(("Tercih edilen sürüş modu", value)) }
-        if let value = section.airCondition { result.append(("Klima kullanımı", value)) }
-        if let value = section.chargingType { result.append(("Şarj türü", value)) }
-        return result
-    }
-
-    private func comparisonCard(_ comparisons: [ExperienceComparison]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Toplulukla karşılaştırma")
-                .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-            ForEach(comparisons) { comparison in
-                let maximum = max(comparison.you ?? 0, comparison.community ?? 0, 1)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(comparison.label)
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                        Spacer()
-                        Text(comparison.unit)
-                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                    }
-                    comparisonRow("Sen", value: comparison.you, unit: comparison.unit,
-                                  maximum: maximum, color: DSColor.accent)
-                    comparisonRow("Topluluk", value: comparison.community, unit: comparison.unit,
-                                  maximum: maximum, color: DSColor.muted)
-                    if comparison.id == "avg_consumption_per_100km",
-                       let you = comparison.you, let community = comparison.community, community > 0 {
-                        let difference = abs(you - community) / community * 100
-                        let text = you < community ? "daha düşük tüketim"
-                            : (you > community ? "daha yüksek tüketim" : "aynı tüketim")
-                        let amount = difference < 1 ? "<1" : ExperienceFormat.whole(difference)
-                        Text("\(amount)% \(text)")
-                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                    }
-                }
-            }
-        }
-        .padding(18)
-        .dsCard()
-    }
-
-    private func comparisonRow(_ title: String, value: Double?, unit: String,
-                               maximum: Double, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(title).font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                Spacer()
-                Text(comparisonValue(value, unit: unit))
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
-            }
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(DSColor.outline.opacity(0.35))
-                    Capsule().fill(color)
-                        .frame(width: geometry.size.width * (value.map { min(1, max(0, $0 / maximum)) } ?? 0))
-                }
-            }
-            .frame(height: 6)
-        }
-    }
-
-    private func comparisonValue(_ value: Double?, unit: String) -> String {
-        guard let value else { return "Veri yok" }
-        if unit == "adet" { return ExperienceFormat.whole(value) }
-        return ExperienceFormat.oneDecimal(value)
-    }
-
-    private func highlightsRow(_ dashboard: ExperienceDashboard) -> some View {
-        HStack(spacing: 10) {
-            if let journey = dashboard.lastJourney { highlightCard(journey) }
-            if let charge = dashboard.lastCharge { highlightCard(charge) }
-        }
-    }
-
-    private func highlightCard(_ highlight: ExperienceHighlight) -> some View {
-        Button {
-            if let detailID = highlight.detailID {
-                detailTarget = ExperienceDetailTarget(kind: highlight.kind, detailID: detailID)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(highlight.title)
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                    Spacer()
-                    if highlight.detailID != nil {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold)).foregroundStyle(DSColor.muted)
-                    }
-                }
-                if !highlight.dateText.isEmpty {
-                    Text(highlight.dateText)
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                        .lineLimit(1)
-                }
-                if !highlight.detailText.isEmpty {
-                    Text(highlight.detailText)
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(DSColor.accent)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                } else {
-                    Text("Ayrıntı için dokun")
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .dsCard()
-        }
-        .buttonStyle(.plain)
-        .disabled(highlight.detailID == nil)
-    }
-
     // MARK: - Seçim
 
     private var selector: some View {
@@ -572,7 +241,7 @@ struct DriveExperienceView: View {
                         Task { await load(reset: true) }
                     } label: {
                         Text(item.title)
-                            .font(.system(size: 13, weight: .bold))
+                            .font(ToggTheme.text(.body, weight: .bold))
                             .foregroundStyle(kind == item ? .black : .white)
                             .frame(maxWidth: .infinity).frame(height: 40)
                             .background(
@@ -593,7 +262,7 @@ struct DriveExperienceView: View {
                         Task { await load(reset: true) }
                     } label: {
                         Text(item.1)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(ToggTheme.text(.caption, weight: .semibold))
                             .foregroundStyle(period == item.0 ? .black : .white)
                             .frame(maxWidth: .infinity).frame(height: 34)
                             .background(
@@ -608,7 +277,7 @@ struct DriveExperienceView: View {
             HStack(spacing: 8) {
                 Button { movePeriod(-1) } label: {
                     Label("Önceki", systemImage: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(ToggTheme.text(.caption, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 32)
                         .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
@@ -619,10 +288,10 @@ struct DriveExperienceView: View {
                 Button { showPeriodPicker = true } label: {
                     HStack(spacing: 4) {
                         Text(anchorLabel)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ToggTheme.text(.caption, weight: .bold))
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Image(systemName: "calendar")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(ToggTheme.text(.micro, weight: .semibold))
                     }
                     .foregroundStyle(DSColor.accent)
                     .frame(minWidth: 92)
@@ -632,7 +301,7 @@ struct DriveExperienceView: View {
 
                 Button { movePeriod(1) } label: {
                     Label("Sonraki", systemImage: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(ToggTheme.text(.caption, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 32)
                         .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))
@@ -710,6 +379,29 @@ struct DriveExperienceView: View {
         #endif
     }
 
+    /// Bugünkü sürüşü Dynamic Island ve kilit ekranında açar ya da kapatır.
+    private func toggleDriveActivity() {
+        if DriveLiveActivityController.isActive {
+            DriveLiveActivityController.end()
+        } else if !DriveLiveActivityController.start(vehicleName: vehicle.title, vin: vehicle.vin) {
+            self.error = "Bugün için sürüş verisi yok ya da canlı etkinlikler kapalı."
+        }
+    }
+
+    /// Seyahatname görselini (PNG) üretir ve paylaşım sayfasını açar.
+    private func prepareReport() {
+        let days = DrivingStatsStore(vin: vehicle.vin).dailySummaries()
+        guard !days.isEmpty else {
+            self.error = "Paylaşılacak sürüş verisi yok."
+            return
+        }
+        guard let url = DriveReportImage.writePNG(days: days) else {
+            self.error = "Rapor görseli oluşturulamadı."
+            return
+        }
+        exportFile = ExperienceExportFile(url: url)
+    }
+
     /// Yüklenen kayıtları CSV dosyasına yazar ve paylaşım sayfasını açar.
     /// Henüz yüklenmemiş sayfalar dışa aktarılmaz; dosya adı dönemi taşır.
     private func prepareExport() {
@@ -774,7 +466,7 @@ struct DriveExperienceView: View {
         Task { await load(reset: true) }
     }
 
-    private var anchorLabel: String {
+    var anchorLabel: String {
         guard let anchor else {
             switch period {
             case "Annual": return "Bu yıl"
@@ -800,41 +492,6 @@ struct DriveExperienceView: View {
             let names = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
                          "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
             return "\(names[month - 1]) \(parts[0])"
-        }
-    }
-
-    private var priceCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "bolt.badge.clock")
-                    .font(.system(size: 16)).foregroundStyle(DSColor.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Elektrik birim fiyatı")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                    Text("Sunucu gerçek tutarı döndürürse o gösterilir; dönmezse maliyet bu fiyatla tahmin edilir. Fatura değildir.")
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    TextField("10", value: $pricePerKWh,
-                              format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 64)
-                    Text("₺/kWh")
-                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                }
-            }
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant))
-        .onChange(of: pricePerKWh) { _, value in
-            let clamped = EnergyPricing(pricePerKWh: value).pricePerKWh
-            if clamped != value { pricePerKWh = clamped }
-            recomputeMetricsFromLastResponse()
         }
     }
 
@@ -887,7 +544,7 @@ struct DriveExperienceView: View {
     #endif
 
     /// Fiyat değişince yeniden istek atmadan son yanıttan maliyet satırlarını günceller.
-    private func recomputeMetricsFromLastResponse() {
+    func recomputeMetricsFromLastResponse() {
         guard error == nil, !raw.isEmpty,
               let page = ExperienceFormat.period(from: Data(raw.utf8), kind: kind, offset: 0,
                                                  pricePerKWh: pricePerKWh) else { return }
@@ -898,244 +555,6 @@ struct DriveExperienceView: View {
                                                                   pricePerKWh: pricePerKWh)
         }
     }
-
-    private var periodMetricsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Dönem Özeti")
-                    .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                Spacer()
-                Text(anchorLabel)
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(DSColor.muted)
-                    .lineLimit(1)
-            }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(metrics) { metric in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(metric.label)
-                            .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                            .lineLimit(1)
-                        Text(metric.value)
-                            .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                            .lineLimit(1).minimumScaleFactor(0.65)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
-                }
-            }
-            if kind == .charges {
-                Text("Harcama, dönemin eklenen enerjisi × birim fiyat ile tahmin edilir; servis tutarı varsa kayıt detayında gösterilir.")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(16)
-        .dsCard()
-    }
-
-    /// Seçilen ölçüye göre çubukları dönüştürür; ölçüsü olmayan dönem atlanır.
-    private var displayedBars: [ExperienceBar] {
-        bars.compactMap { bar in
-            guard let value = bar.value(for: chartMetric) else { return nil }
-            return ExperienceBar(id: bar.id, label: bar.label, value: value,
-                                 unit: chartMetric.unit, values: bar.values)
-        }
-    }
-
-    private func costComparisonCard(_ comparison: ChargeCostComparison) -> some View {
-        let difference = comparison.differenceTRY
-        let tint = difference > 0 ? DSColor.warning : DSColor.accent
-        let percent = comparison.differenceRatio.map { "\(Int((abs($0) * 100).rounded()))%" }
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Gerçek / tahmin", systemImage: "equal.circle")
-                    .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                Spacer()
-                Text("≈ tahmin").font(.system(size: 9)).foregroundStyle(DSColor.muted)
-            }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Gerçek (sunucu)")
-                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                    Text("\(ExperienceFormat.twoDecimals(comparison.actualTRY)) ₺")
-                        .font(.system(size: 20, weight: .bold)).foregroundStyle(DSColor.accent)
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Tahmin (\(ExperienceFormat.oneDecimal(comparison.assumedPricePerKWh)) ₺/kWh)")
-                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                    Text("≈ \(ExperienceFormat.twoDecimals(comparison.estimatedTRY)) ₺")
-                        .font(.system(size: 16, weight: .bold)).foregroundStyle(DSColor.muted)
-                        .monospacedDigit()
-                }
-            }
-            HStack(spacing: 6) {
-                Text(difference > 0 ? "Gerçek tutar daha yüksek"
-                     : (difference < 0 ? "Gerçek tutar daha düşük" : "Tutarlar aynı"))
-                Spacer(minLength: 4)
-                Text("\(difference >= 0 ? "+" : "−")\(ExperienceFormat.twoDecimals(abs(difference))) ₺\(percent.map { " (%\($0))" } ?? "")")
-                    .foregroundStyle(tint)
-                    .monospacedDigit()
-            }
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-            if let unit = comparison.actualPricePerKWh {
-                Text("Gerçek birim \(ExperienceFormat.twoDecimals(unit)) ₺/kWh · varsayım \(ExperienceFormat.oneDecimal(comparison.assumedPricePerKWh)) ₺/kWh · \(ExperienceFormat.twoDecimals(comparison.energyKWh)) kWh")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text("Tahmin, dönemin enerjisi × seçtiğiniz birim fiyattır; fatura değildir. Gerçek tutar sunucudan gelir ve tahminle değiştirilmez.")
-                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .dsCard()
-        .accessibilityElement(children: .combine)
-    }
-
-    private var chargeTypeCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Türlere göre maliyet", systemImage: "bolt.horizontal.circle")
-                    .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                Spacer()
-                if chargeTypesLoading {
-                    ProgressView().controlSize(.mini).tint(DSColor.accent)
-                }
-            }
-            if chargeTypeStats.isEmpty {
-                Text("Dönemdeki şarjlar taranıyor…")
-                    .font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-            } else {
-                ForEach(chargeTypeStats) { stat in
-                    HStack(alignment: .top, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(stat.type)
-                                .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                            Text("\(stat.sessions) seans · \(ExperienceFormat.twoDecimals(stat.energyKWh)) kWh")
-                                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                            if let unitCost = stat.averageCostPerKWh,
-                               let perSession = stat.averageCostPerSession {
-                                Text("\(ExperienceFormat.twoDecimals(unitCost)) ₺/kWh · seans \(ExperienceFormat.twoDecimals(perSession)) ₺")
-                                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        Text(stat.hasCost
-                             ? "\(stat.hasEstimatedCost ? "≈ " : "")\(ExperienceFormat.twoDecimals(stat.costTRY)) ₺"
-                             : "—")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(stat.hasCost ? DSColor.accent : DSColor.muted)
-                            .monospacedDigit()
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            Text(chargeTypesIncomplete
-                 ? "Dönemin tüm kayıtları taranamadı; özet yüklenen şarjlardan. Tutar sunucunun seans toplamıdır."
-                 : "Dönemdeki tüm şarj kayıtlarından. Tutar sunucunun seans toplamıdır; eksik tutar varsa birim fiyatla tahmin edilir (≈).")
-                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .dsCard()
-    }
-
-    private var chartCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Dönem grafiği")
-                    .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                Spacer()
-                Picker("Grafik ölçüsü", selection: $chartMetric) {
-                    ForEach(ExperienceChartMetric.available(for: kind)) { metric in
-                        Text(metric.title).tag(metric)
-                    }
-                }
-                .pickerStyle(.menu)
-                .tint(DSColor.accent)
-                .accessibilityLabel("Grafik ölçüsü")
-            }
-            if displayedBars.isEmpty {
-                Text("Bu ölçü için dönem verisi yok.")
-                    .font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-            } else {
-                ExperienceBarChart(bars: displayedBars)
-            }
-            Text("Her çubuk bir dönemi gösterir; yalnız sunucu değeri bulunan dönemler kullanılır. Ölçü: \(chartMetric.title.lowercased()).")
-                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-        }
-        .padding(16)
-        .dsCard()
-    }
-
-    // MARK: - Kayıtlar
-
-    private func recordCard(_ record: ExperienceRecord) -> some View {
-        Button {
-            if let detailID = record.detailID {
-                detailTarget = ExperienceDetailTarget(kind: record.kind, detailID: detailID)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(record.dateText.isEmpty ? "Tarih belirtilmemiş" : record.dateText)
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                        .lineLimit(1)
-                    Spacer()
-                    if record.detailID != nil {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold)).foregroundStyle(DSColor.muted)
-                    }
-                }
-                if !record.subtitle.isEmpty {
-                    Text(record.subtitle)
-                        .font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                        .lineLimit(2)
-                }
-                if !record.metrics.isEmpty {
-                    Divider().overlay(DSColor.outline.opacity(0.5))
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        ForEach(record.metrics) { field in
-                            HStack(spacing: 4) {
-                                Text(field.label)
-                                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text(field.value)
-                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                                    .lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(16)
-            .dsCard()
-        }
-        .buttonStyle(.plain)
-        .disabled(record.detailID == nil)
-    }
-
-    private var technicalResponse: some View {
-        DisclosureGroup("Teknik yanıt") {
-            Text(raw.isEmpty ? rawSummary : raw)
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(DSColor.muted)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .font(.caption)
-        .foregroundStyle(DSColor.muted)
-    }
-
-    // MARK: - Veri
 
     @MainActor
     private func loadSummary() async {
@@ -1237,358 +656,4 @@ struct DriveExperienceView: View {
             if reset { hasMore = false }
         }
     }
-}
-
-// MARK: - Grafik
-
-private struct ExperienceBarChart: View {
-    let bars: [ExperienceBar]
-
-    private func barValueText(_ bar: ExperienceBar) -> String {
-        let number = bar.unit == "adet" ? ExperienceFormat.whole(bar.value) : ExperienceFormat.oneDecimal(bar.value)
-        return "\(number) \(bar.unit)"
-    }
-
-    var body: some View {
-        let maximum = max(bars.map(\.value).max() ?? 0, 1)
-        VStack(spacing: 7) {
-            ForEach(bars) { bar in
-                HStack(spacing: 8) {
-                    Text(bar.label.isEmpty ? "—" : bar.label)
-                        .font(.system(size: 9)).foregroundStyle(DSColor.muted)
-                        .frame(width: 62, alignment: .leading).lineLimit(1)
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(DSColor.outline.opacity(0.35))
-                            Capsule().fill(DSColor.accent)
-                                .frame(width: max(2, geometry.size.width * min(1, bar.value / maximum)))
-                        }
-                    }
-                    .frame(height: 7)
-                    Text(barValueText(bar))
-                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 62, alignment: .trailing).lineLimit(1)
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Dönem seçici
-
-/// Takvimden dönem atlama. Haftalık için tarih, aylık için yıl+ay,
-/// yıllık için yıl seçilir; gelecek dönem seçilemez.
-private struct PeriodPickerSheet: View {
-    let period: String
-    let onSelect: (String) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var year: Int
-    @State private var month: Int
-    @State private var weekDate: Date
-
-    private let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-                          "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-
-    init(period: String, initialAnchor: String?, onSelect: @escaping (String) -> Void) {
-        self.period = period
-        self.onSelect = onSelect
-        let now = Date()
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let components = calendar.dateComponents([.year, .month], from: now)
-        _year = State(initialValue: components.year ?? 2026)
-        _month = State(initialValue: components.month ?? 1)
-        _weekDate = State(initialValue: now)
-        if let initialAnchor {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = TimeZone(secondsFromGMT: 0)
-            formatter.dateFormat = period == "Annual" ? "yyyy"
-                : (period == "Weekly" ? "yyyy-MM-dd" : "yyyy-MM")
-            if let date = formatter.date(from: initialAnchor) {
-                let parts = calendar.dateComponents([.year, .month], from: date)
-                _year = State(initialValue: parts.year ?? _year.wrappedValue)
-                _month = State(initialValue: parts.month ?? _month.wrappedValue)
-                _weekDate = State(initialValue: date)
-            }
-        }
-    }
-
-    private var currentYear: Int {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        return calendar.component(.year, from: Date())
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    switch period {
-                    case "Annual":
-                        yearGrid
-                    case "Weekly":
-                        DatePicker("Hafta", selection: $weekDate, in: weekRange,
-                                   displayedComponents: .date)
-                            .datePickerStyle(.graphical)
-                            .tint(DSColor.accent)
-                    default:
-                        yearStepper
-                        monthGrid
-                    }
-                }
-                .padding(20)
-            }
-            .background(DSColor.background.ignoresSafeArea())
-            .navigationTitle("Dönem seç")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private var weekRange: ClosedRange<Date> {
-        let start = Calendar(identifier: .gregorian).date(byAdding: .year, value: -3, to: Date()) ?? Date()
-        return start...Date()
-    }
-
-    private var yearStepper: some View {
-        HStack {
-            Button { if year > 2023 { year -= 1 } } label: {
-                Image(systemName: "chevron.left").frame(width: 44, height: 36)
-            }
-            .disabled(year <= 2023)
-            Spacer()
-            Text(String(year)).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
-            Spacer()
-            Button { if year < currentYear { year += 1 } } label: {
-                Image(systemName: "chevron.right").frame(width: 44, height: 36)
-            }
-            .disabled(year >= currentYear)
-        }
-        .foregroundStyle(DSColor.accent)
-        .padding(.horizontal, 8)
-    }
-
-    private var monthGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
-            ForEach(1...12, id: \.self) { value in
-                let disabled = year == currentYear && value > currentMonth
-                Button {
-                    choose(String(format: "%04d-%02d", year, value))
-                } label: {
-                    Text(months[value - 1])
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(disabled ? DSColor.muted : .white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12)
-                            .fill(disabled ? DSColor.surfaceVariant.opacity(0.4) : DSColor.surfaceVariant))
-                }
-                .buttonStyle(.plain)
-                .disabled(disabled)
-            }
-        }
-    }
-
-    private var currentMonth: Int {
-        Calendar(identifier: .gregorian).component(.month, from: Date())
-    }
-
-    private var yearGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
-            ForEach(2023...currentYear, id: \.self) { value in
-                Button {
-                    choose(String(value))
-                } label: {
-                    Text(String(value))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(DSColor.surfaceVariant))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func choose(_ anchor: String) {
-        onSelect(anchor)
-        dismiss()
-    }
-}
-
-// MARK: - Ayrıntı
-
-private struct ExperienceDetailSheet: View {
-    let api: ToggAPI
-    let vin: String
-    let target: ExperienceDetailTarget
-    let pricePerKWh: Double
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var detail: ExperienceDetail?
-    @State private var error: String?
-    @State private var busy = false
-    @State private var raw = ""
-    @State private var generation = 0
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                DSColor.background.ignoresSafeArea()
-                ScrollView {
-                    VStack(spacing: 16) {
-                        if busy && detail == nil {
-                            ProgressView().tint(DSColor.accent).padding(32)
-                        }
-                        if let error {
-                            HStack(alignment: .top, spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: 12)).foregroundStyle(DSColor.negative)
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(error).font(.footnote).foregroundStyle(DSColor.negative)
-                                    Button("Tekrar dene") { Task { await load() } }
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(.black)
-                                        .padding(.horizontal, 12).frame(height: 32)
-                                        .background(Capsule().fill(DSColor.accent))
-                                }
-                                Spacer()
-                            }
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.negative.opacity(0.08)))
-                        }
-                        if let detail {
-                            detailHeader(detail)
-                            if !detail.metrics.isEmpty {
-                                metricsGrid(detail.metrics)
-                            }
-                            if !detail.notes.isEmpty {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    ForEach(detail.notes, id: \.self) { note in
-                                        Text(note).font(.system(size: 11)).foregroundStyle(DSColor.muted)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(DSColor.surfaceVariant.opacity(0.6)))
-                            }
-                            ForEach(detail.sections) { section in
-                                detailSection(section)
-                            }
-                        }
-                        if !raw.isEmpty {
-                            DisclosureGroup("Teknik yanıt") {
-                                Text(raw)
-                                    .font(.system(size: 9, design: .monospaced))
-                                    .foregroundStyle(DSColor.muted)
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .font(.caption)
-                            .foregroundStyle(DSColor.muted)
-                        }
-                    }
-                    .padding(20)
-                }
-            }
-            .navigationTitle(target.kind == .charges ? "Şarj ayrıntısı" : "Yolculuk ayrıntısı")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel("Kapat")
-                }
-            }
-            .task { await load() }
-        }
-    }
-
-    private func detailHeader(_ detail: ExperienceDetail) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(detail.dateText.isEmpty ? "Tarih belirtilmemiş" : detail.dateText)
-                .font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-            if !detail.subtitle.isEmpty {
-                Text(detail.subtitle)
-                    .font(.system(size: 12)).foregroundStyle(DSColor.muted)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .dsCard()
-    }
-
-    private func metricsGrid(_ metrics: [ExperienceMetric]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-            ForEach(metrics) { metric in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(metric.label)
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                        .lineLimit(1)
-                    Text(metric.value)
-                        .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                        .lineLimit(1).minimumScaleFactor(0.65)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14).fill(DSColor.surfaceVariant))
-            }
-        }
-    }
-
-    private func detailSection(_ section: ExperienceDetailSection) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(section.title)
-                .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-            ForEach(section.metrics) { metric in
-                HStack(spacing: 6) {
-                    Text(metric.label)
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
-                    Spacer(minLength: 6)
-                    Text(metric.value)
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                }
-            }
-        }
-        .padding(16)
-        .dsCard()
-    }
-
-    @MainActor
-    private func load() async {
-        generation += 1
-        let token = generation
-        busy = true
-        error = nil
-        defer { if token == generation { busy = false } }
-        do {
-            let data = try await api.driveExperience(
-                vin: vin, kind: target.kind.detailKind, id: target.detailID
-            )
-            guard token == generation else { return }
-            raw = String(decoding: data, as: UTF8.self)
-            guard let parsed = ExperienceFormat.detail(from: data, kind: target.kind,
-                                                      pricePerKWh: pricePerKWh) else {
-                error = "Kayıt ayrıntısı beklenen biçimde değil."
-                return
-            }
-            detail = parsed
-        } catch {
-            guard token == generation else { return }
-            self.error = error.localizedDescription
-        }
-    }
-}
-
-/// Paylaşım sayfası için dosya kimliği.
-private struct ExperienceExportFile: Identifiable {
-    let id = UUID()
-    let url: URL
 }

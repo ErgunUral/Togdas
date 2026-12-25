@@ -171,7 +171,7 @@ struct KeyDiscoveryView: View {
                                 Text("Cihazları Tara")
                             }
                         }
-                        .font(.system(size: 13, weight: .bold))
+                        .font(ToggTheme.text(.body, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12).fill(scanner.isScanning ? DSColor.muted : DSColor.accent))
@@ -226,7 +226,7 @@ struct KeyDiscoveryView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(candidate.name ?? "İsimsiz cihaz")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(.white)
                     Text(candidate.reason)
                         .font(.caption2).foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -248,7 +248,7 @@ struct KeyDiscoveryView: View {
                         if connecting { ProgressView().tint(.white).scaleEffect(0.7) }
                         Text("Bağlan ve anahtar öğren")
                     }
-                    .font(.system(size: 12, weight: .bold))
+                    .font(ToggTheme.text(.caption, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.positive))
@@ -260,7 +260,7 @@ struct KeyDiscoveryView: View {
                     selectedID = candidate.id
                 } label: {
                     Text("Seç")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(DSColor.accent)
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background(RoundedRectangle(cornerRadius: 10).fill(DSColor.surfaceVariant))

@@ -73,7 +73,7 @@ struct VoiceSheet: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(ToggTheme.text(.body, weight: .bold))
                     .foregroundStyle(DSColor.muted)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(DSColor.surfaceVariant))
@@ -111,7 +111,7 @@ struct VoiceSheet: View {
                     .shadow(color: (voice.isListening ? DSColor.negative : DSColor.accent).opacity(0.35), radius: 18)
 
                 Image(systemName: voice.isListening ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 34, weight: .bold))
+                    .font(ToggTheme.text(.display, weight: .bold))
                     .foregroundStyle(.white)
             }
             .frame(height: 140)
@@ -134,7 +134,7 @@ struct VoiceSheet: View {
     private var status: some View {
         VStack(spacing: 8) {
             Text(voice.phase.message)
-                .font(.system(size: 13, weight: .semibold))
+                .font(ToggTheme.text(.body, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(voice.phase.isProblem ? DSColor.warning : DSColor.muted)
 
@@ -144,13 +144,13 @@ struct VoiceSheet: View {
                         UIApplication.shared.open(url)
                     }
                 }
-                .font(.system(size: 12, weight: .bold))
+                .font(ToggTheme.text(.caption, weight: .bold))
                 .foregroundStyle(DSColor.accent)
             }
 
             if voice.phase == .idle || voice.phase == .listening {
                 Text("İpucu: “Evet” veya “tamam” deme; doğrudan komutunu söyle.")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(ToggTheme.text(.micro, weight: .medium))
                     .foregroundStyle(DSColor.muted)
                     .multilineTextAlignment(.center)
             }
@@ -176,7 +176,7 @@ struct VoiceSheet: View {
                     isTestingMic ? "Kaydediliyor… 5 sn konuş" : "Mikrofon kayıt testi (5 sn)",
                     systemImage: "waveform"
                 )
-                .font(.system(size: 12, weight: .bold))
+                .font(ToggTheme.text(.caption, weight: .bold))
                 .foregroundStyle(isTestingMic ? DSColor.warning : DSColor.accent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -187,7 +187,7 @@ struct VoiceSheet: View {
 
             if let micTestResult {
                 Text(micTestResult)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(ToggTheme.text(.micro, weight: .medium))
                     .foregroundStyle(DSColor.muted)
                     .multilineTextAlignment(.center)
             }
@@ -199,7 +199,7 @@ struct VoiceSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             label("SÖYLEDİĞİN", icon: "waveform")
             Text(voice.transcript)
-                .font(.system(size: 16, weight: .semibold))
+                .font(ToggTheme.text(.lead, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -211,7 +211,7 @@ struct VoiceSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             label("YANIT", icon: "speaker.wave.2.fill")
             Text(voice.reply)
-                .font(.system(size: 15, weight: .medium))
+                .font(ToggTheme.text(.lead, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -226,7 +226,7 @@ struct VoiceSheet: View {
     private var exampleGrid: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Örnek komutlar")
-                .font(.system(size: 12, weight: .bold))
+                .font(ToggTheme.text(.caption, weight: .bold))
                 .foregroundStyle(DSColor.muted)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 148), spacing: 8)], spacing: 8) {
@@ -235,7 +235,7 @@ struct VoiceSheet: View {
                         voice.submit(example)
                     } label: {
                         Text(example)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(ToggTheme.text(.caption, weight: .semibold))
                             .foregroundStyle(DSColor.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12)
@@ -250,7 +250,7 @@ struct VoiceSheet: View {
 
     private var footnote: some View {
         Text("Ses kaydı saklanmaz. Kilit, bagaj ve cam komutları onay ister; kilit açma Face ID ile doğrulanır. Bagaj ve cam araçta doğrulanmadı (önizleme); klima durumu sesli sorulabilir, komutu panodaki klima kartından verilir.")
-            .font(.system(size: 10))
+            .font(ToggTheme.text(.micro))
             .foregroundStyle(DSColor.muted)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -258,8 +258,8 @@ struct VoiceSheet: View {
 
     private func label(_ text: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 10, weight: .bold))
-            Text(text).font(.system(size: 10, weight: .bold)).tracking(0.8)
+            Image(systemName: icon).font(ToggTheme.text(.micro, weight: .bold))
+            Text(text).font(ToggTheme.text(.micro, weight: .bold)).tracking(0.8)
         }
         .foregroundStyle(DSColor.accent)
     }

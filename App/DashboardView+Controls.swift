@@ -15,7 +15,7 @@ extension DashboardView {
     var climateTileSubtitle: String {
         guard climate.isKnown else { return "Bilinmiyor" }
         return climate.displayOn
-            ? "Açık · \(TurkishFormat.decimal(climate.targetTemperature, digits: 1))°C"
+            ? "Açık · \(Int(climate.targetTemperature.rounded()))°C"
             : "Kapalı"
     }
 
@@ -36,7 +36,8 @@ extension DashboardView {
     /// karo yerine tek eylem kartı gösterilir: "Bilinmiyor" tekrarı yerine
     /// "bağlan ve oku" çıkışı.
     var hasAnyVehicleState: Bool {
-        effectiveLocked != nil || effectiveTrunkAjar != nil
+        ble.state.isReady
+            || effectiveLocked != nil || effectiveTrunkAjar != nil
             || effectivePowerState != nil || climate.isKnown
     }
 
@@ -67,7 +68,10 @@ extension DashboardView {
                     subtitle: lockTileSubtitle,
                     icon: effectiveLocked == false ? "lock.open.fill" : "lock.fill",
                     active: effectiveLocked == false,
-                    tint: DSColor.warning
+                    tint: DSColor.warning,
+                    statusColor: ble.state.isReady
+                        ? ble.telemetry?.isLocked.map { $0 ? DSColor.positive : DSColor.warning }
+                        : nil
                 ) {
                     if ble.state.isReady, let locked = ble.telemetry?.isLocked {
                         alert = .confirm(locked ? .unlock : .lock)
@@ -81,7 +85,10 @@ extension DashboardView {
                     subtitle: climateTileSubtitle,
                     icon: "snowflake",
                     active: climate.isKnown && climate.displayOn,
-                    tint: DSColor.info
+                    tint: DSColor.info,
+                    statusColor: ble.state.isReady && climate.isKnown
+                        ? (climate.displayOn ? DSColor.info : DSColor.muted)
+                        : nil
                 ) {
                     if ble.state.isReady {
                         Task { await climate.toggle() }
@@ -95,7 +102,10 @@ extension DashboardView {
                     subtitle: trunkTileSubtitle,
                     icon: "car.side.rear.open",
                     active: effectiveTrunkAjar == true,
-                    tint: DSColor.accent
+                    tint: DSColor.accent,
+                    statusColor: ble.state.isReady
+                        ? ble.telemetry.map { $0.trunkAjar == 1 ? DSColor.warning : DSColor.positive }
+                        : nil
                 ) {
                     if ble.state.isReady, let trunk = ble.telemetry?.trunkAjar {
                         alert = .confirm(trunk == 1 ? .trunkClose : .trunkOpen)
@@ -109,13 +119,18 @@ extension DashboardView {
                     subtitle: driveTileSubtitle,
                     icon: "steeringwheel",
                     active: effectivePowerState == 4,
-                    tint: DSColor.accent
+                    tint: DSColor.accent,
+                    statusColor: ble.state.isReady
+                        ? ble.telemetry.map { $0.powerState == 4 ? DSColor.positive : DSColor.warning }
+                        : nil
                 ) {
                     showQuickStart = true
                 }
             }
+            // Renk, araç bağlantısı ve mevcut telemetri durumunu yansıtır.
+            // Komut güvenliği ayrı kalır: taze telemetri yoksa düğmeler yine pasiftir.
             .disabled(!commandsReady)
-            .opacity(commandsReady ? 1 : 0.55)
+            .opacity(ble.state.isReady ? 1 : 0.55)
             .id("quickActions")
             if !commandsReady {
                 VStack(alignment: .leading, spacing: 6) {

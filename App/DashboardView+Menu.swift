@@ -10,7 +10,7 @@ extension DashboardView {
                 Button { vm.tab = item } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 17, weight: vm.tab == item ? .semibold : .regular))
+                            .font(ToggTheme.text(.headline, weight: vm.tab == item ? .semibold : .regular))
                         Text(item.title)
                             .font(ToggTheme.text(.micro, weight: vm.tab == item ? .bold : .regular))
                             .lineLimit(1).minimumScaleFactor(0.7)

@@ -20,11 +20,11 @@ struct MaintenanceCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Bakım Hatırlatıcıları", systemImage: "wrench.and.screwdriver")
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                 Spacer()
                 if let odometer {
                     Text("\(Int(odometer.rounded())) km")
-                        .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                        .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 }
             }
 
@@ -37,7 +37,7 @@ struct MaintenanceCard: View {
                 HStack(spacing: 8) {
                     Image(systemName: item.done ? "checkmark.circle.fill"
                           : (isOverdue(item) ? "exclamationmark.triangle.fill" : "circle"))
-                        .font(.system(size: 13))
+                        .font(ToggTheme.text(.body))
                         .foregroundStyle(item.done ? DSColor.positive
                                          : (isOverdue(item) ? DSColor.warning : DSColor.muted))
                     VStack(alignment: .leading, spacing: 1) {
@@ -45,18 +45,18 @@ struct MaintenanceCard: View {
                             .font(.caption).strikethrough(item.done)
                             .foregroundStyle(item.done ? DSColor.muted : .white)
                         Text(subtitle(for: item))
-                            .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                            .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     }
                     Spacer()
                     if !item.done {
                         Button("Tamam") { complete(item) }
-                            .font(.system(size: 10, weight: .semibold)).buttonStyle(.bordered)
+                            .font(ToggTheme.text(.micro, weight: .semibold)).buttonStyle(.bordered)
                             .accessibilityLabel("\(item.title) bakımını tamamlandı olarak işaretle")
                     }
                     Button {
                         delete(item)
                     } label: {
-                        Image(systemName: "trash").font(.system(size: 10))
+                        Image(systemName: "trash").font(ToggTheme.text(.micro))
                     }
                     .buttonStyle(.plain).foregroundStyle(DSColor.muted)
                     .accessibilityLabel("\(item.title) bakımını sil")
@@ -78,7 +78,7 @@ struct MaintenanceCard: View {
                 Button {
                     add()
                 } label: {
-                    Image(systemName: "plus.circle.fill").font(.system(size: 20))
+                    Image(systemName: "plus.circle.fill").font(ToggTheme.text(.title))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(DSColor.accent)
@@ -87,11 +87,11 @@ struct MaintenanceCard: View {
             }
 
             if let error {
-                Text(error).font(.system(size: 9)).foregroundStyle(DSColor.negative)
+                Text(error).font(ToggTheme.text(.micro)).foregroundStyle(DSColor.negative)
                     .accessibilityLabel("Hata: \(error)")
             } else {
                 Text("Bakım km'sine 500 km kalınca uygulama açıkken bildirim gönderilir.")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             }
         }
         .padding(18).dsCard()

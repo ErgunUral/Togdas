@@ -14,10 +14,10 @@ struct DashboardScreen {
     var title: XCUIElement { app.staticTexts["TOQDAS"] }
     var menuButton: XCUIElement { app.element(identifiedBy: "header.menu") }
 
-    var vehicleName: XCUIElement { app.staticTexts["UI Test Aracı • UI 0001"] }
+    var vehicleName: XCUIElement { app.staticTexts["UI Test Aracı"] }
     var batteryPercent: XCUIElement { app.staticTexts["%79"] }
     var range: XCUIElement { app.staticTexts["365 km"] }
-    var healthHeading: XCUIElement { app.staticTexts["Araç Sağlığı & Lastik Basınçları"] }
+    var healthHeading: XCUIElement { app.staticTexts["Araç sağlığı"] }
 
     var allControls: XCUIElement { app.buttons["vehicle.allControls"] }
 
@@ -41,9 +41,22 @@ struct DashboardScreen {
     /// yakınlık ve Bluetooth kartları bu katmanda yaşar.
     @discardableResult
     func openAllControls(timeout: TimeInterval = 5) -> Bool {
-        guard allControls.waitForExistence(timeout: timeout) else { return false }
-        if !allControls.isHittable { allControls.scrollIntoView(app) }
-        allControls.tap()
+        if allControls.waitForExistence(timeout: timeout) {
+            if !allControls.isHittable { allControls.scrollIntoView(app) }
+            allControls.tap()
+            if proximityScenarios.waitForExistence(timeout: timeout) {
+                return true
+            }
+        }
+
+        // Ayrıntılı Bluetooth/yakınlık kontrolleri Ayarlar → Dijital anahtar
+        // ve otomasyon sayfasına taşındı; eski test akışını aynı yüzeye yönlendir.
+        let menu = app.buttons["header.menu"]
+        guard menu.waitForExistence(timeout: timeout) else { return false }
+        menu.tap()
+        let automation = app.buttons["settings.automation"]
+        guard automation.waitForExistence(timeout: timeout) else { return false }
+        automation.tap()
         return proximityScenarios.waitForExistence(timeout: timeout)
     }
 
@@ -76,11 +89,15 @@ struct MenuSheet {
 
     func item(_ item: Item) -> XCUIElement { app.buttons[item.rawValue] }
 
-    /// Tema/yoğunluk artık Ayarlar → Görünüm sayfasında. Sayfa açık değilse açar,
-    /// tema seçici açılır menü olduğundan önce onu açar.
+    /// Tema/yoğunluk Ayarlar → Görünüm sayfasında tutulur.
     func theme(_ title: String) -> XCUIElement {
         openAppearance()
-        if !app.buttons[title].exists { app.buttons["Renk teması"].tap() }
+        let picker = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Renk teması")
+        ).firstMatch
+        if !app.buttons[title].exists, picker.waitForExistence(timeout: 3) {
+            picker.tap()
+        }
         return app.buttons[title]
     }
 
@@ -92,7 +109,10 @@ struct MenuSheet {
     private func openAppearance() {
         if app.buttons["Renk teması"].exists || app.buttons["Yoğunluk"].exists { return }
         let row = app.buttons["settings.appearance"]
-        if row.waitForExistence(timeout: 3) { row.tap() }
+        if row.waitForExistence(timeout: 5) {
+            row.tap()
+            _ = app.buttons["Yoğunluk"].waitForExistence(timeout: 5)
+        }
     }
 
     func openSubmenu(_ title: String) {
@@ -102,10 +122,24 @@ struct MenuSheet {
 
     func tap(_ item: Item) {
         switch item {
-        case .bluetoothCommands, .bluetoothScan: openSubmenu("Bluetooth")
-        default: break
+        case .bluetoothCommands, .bluetoothScan:
+            openSettingsPage("settings.automation")
+            tap(app.buttons[item.rawValue])
+        case .scenarioGuide, .vehicleDetail, .serviceCard, .driveExperience:
+            openSettingsPage("settings.help")
+            tap(app.buttons[item.rawValue])
+        case .accountCenter:
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            tap(app.buttons["Hesap sekmesi"])
+        case .logout:
+            tap(app.buttons[item.rawValue])
         }
-        tap(app.buttons[item.rawValue])
+    }
+
+    private func openSettingsPage(_ identifier: String) {
+        let row = app.buttons[identifier]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Ayarlar sayfası bulunamadı: \(identifier)")
+        row.tap()
     }
 
     func selectTheme(_ title: String) {
@@ -207,5 +241,5 @@ struct LoginScreen {
     var title: XCUIElement { app.staticTexts["TOQDAS"] }
     var toggButton: XCUIElement { app.buttons["login.toggButton"] }
     var signInCopy: XCUIElement { app.staticTexts["Togg ID ile giriş yap"] }
-    var subtitle: XCUIElement { app.staticTexts["Togg dijital anahtar ve araç kontrolü"] }
+    var subtitle: XCUIElement { app.staticTexts["Araç durumu, şarj ve dijital anahtar. Tek panel."] }
 }

@@ -43,6 +43,10 @@ struct ComplicationPresentation: Equatable {
 
     static let empty = make(snapshot: nil, now: Date(timeIntervalSince1970: 0))
 
+    /// Şarj kararı için en fazla yaş. `ChargingActivityState.staleAfter` ile
+    /// aynı; saat hedefi Core'un tamamını almadığı için burada sabit tutulur.
+    static let chargingFreshness: TimeInterval = 900
+
     static func make(snapshot: WatchSnapshot?, now: Date) -> ComplicationPresentation {
         guard let snapshot else {
             return ComplicationPresentation(
@@ -55,7 +59,10 @@ struct ComplicationPresentation: Equatable {
         }
         let updated = Date(timeIntervalSince1970: snapshot.updatedAt)
         let stale = WatchSnapshot.isStale(updatedAt: snapshot.updatedAt, now: now)
-        let charging = isCharging(active: snapshot.chargingActive, state: snapshot.chargingState)
+        // Şarj kararı yalnızca taze veriye dayanır: "şarj" telemetrisi son
+        // görüntüde kalıp "bitti" gelmezse widget sonsuza kadar şarj gösterirdi.
+        let charging = !(now.timeIntervalSince(updated) > chargingFreshness)
+            && isCharging(active: snapshot.chargingActive, state: snapshot.chargingState)
         let battery = valid(snapshot.batteryPercent)
         let lockText: String
         switch snapshot.locked {

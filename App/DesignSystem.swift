@@ -25,9 +25,9 @@ enum DSSpace {
 }
 
 enum DSRadius {
-    static let row: CGFloat = 12
-    static let card: CGFloat = 16
-    static let sheet: CGFloat = 20
+    static let row: CGFloat = 14
+    static let card: CGFloat = 22
+    static let sheet: CGFloat = 26
 }
 
 enum DSElevation {
@@ -165,7 +165,7 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: DSSpace.xxs) {
             Image(systemName: status.icon)
-                .font(.system(size: 10, weight: .semibold))
+                .font(ToggTheme.text(.micro, weight: .semibold))
                 .accessibilityHidden(true)
             Text(detail ?? status.text)
                 .font(ToggTheme.text(.micro, weight: .bold))
@@ -404,38 +404,61 @@ struct ActionTile: View {
     let icon: String
     var active: Bool = false
     var tint: Color = DSColor.accent
+    /// Anlık araç durumu biliniyorsa, eylem aktif olmasa da durum rengini gösterir.
+    var statusColor: Color?
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: DSSpace.xs) {
-                HStack {
+        let displayActive = active || statusColor != nil
+        let displayTint = statusColor ?? tint
+
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: DSSpace.sm) {
+                HStack(alignment: .top) {
                     ZStack {
-                        Circle()
-                            .fill(active ? tint.opacity(0.18) : DSColor.surfaceVariant)
-                            .frame(width: 36, height: 36)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(displayActive ? displayTint.opacity(0.18) : DSColor.surfaceVariant)
+                            .frame(width: 42, height: 42)
                         Image(systemName: icon)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(active ? tint : .white)
+                            .font(ToggTheme.text(.lead, weight: .semibold))
+                            .foregroundStyle(displayActive ? displayTint : .white)
                     }
                     Spacer(minLength: 0)
-                    if active {
-                        Circle().fill(tint).frame(width: 6, height: 6)
-                    }
+                    Image(systemName: displayActive ? "checkmark.circle.fill" : "arrow.up.right")
+                        .font(ToggTheme.text(.caption, weight: .bold))
+                        .foregroundStyle(displayActive ? displayTint : DSColor.muted)
                 }
-                Text(title)
-                    .font(ToggTheme.text(.body, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text(subtitle)
-                    .font(ToggTheme.text(.micro))
-                    .foregroundStyle(DSColor.muted)
-                    .lineLimit(1)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(ToggTheme.text(.body, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text(subtitle)
+                        .font(ToggTheme.text(.micro))
+                        .foregroundStyle(active ? tint : DSColor.muted)
+                        .lineLimit(1)
+                }
             }
-            .padding(DSSpace.sm)
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
-            .dsCard()
+            .padding(DSSpace.md)
+            .frame(maxWidth: .infinity, minHeight: 122, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: DSRadius.card, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: displayActive
+                                ? [displayTint.opacity(0.20), DSColor.surface]
+                                : [DSColor.surfaceVariant, DSColor.surface],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DSRadius.card, style: .continuous)
+                            .stroke(displayActive ? displayTint.opacity(0.42) : DSColor.outline.opacity(0.72), lineWidth: 1)
+                    )
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(subtitle): \(title)")
@@ -455,7 +478,7 @@ struct MetricCell: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: DSSpace.xxs) {
                 Image(systemName: icon)
-                    .font(.system(size: 10))
+                    .font(ToggTheme.text(.micro))
                     .foregroundStyle(tint)
                     .accessibilityHidden(true)
                 Text(label)
@@ -529,67 +552,123 @@ struct StatusHero: View {
     var primaryTitle: String?
     var primaryIcon: String = "arrow.clockwise"
     var primaryDisabled: Bool = false
+    /// Yalnızca ikon: başlığın yanında küçük bir düğme; alttaki geniş düğme kalkar.
+    var primaryIconOnly: Bool = false
     var primaryAction: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DSSpace.md) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(eyebrow.uppercased())
-                        .font(ToggTheme.text(.micro, weight: .bold))
-                        .foregroundStyle(DSColor.accent)
-                        .tracking(1.4)
+        VStack(alignment: .leading, spacing: DSSpace.lg) {
+            HStack(alignment: .top, spacing: DSSpace.sm) {
+                VStack(alignment: .leading, spacing: DSSpace.xs) {
+                    HStack(spacing: DSSpace.xs) {
+                        Circle()
+                            .fill(status.color)
+                            .frame(width: 8, height: 8)
+                        Text(eyebrow.uppercased())
+                            .font(ToggTheme.text(.micro, weight: .bold))
+                            .foregroundStyle(DSColor.accent)
+                            .tracking(1.4)
+                    }
+
                     Text(title)
-                        .font(.system(size: 34, weight: .black))
+                        .font(ToggTheme.text(.display, weight: .black))
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
+
                     Text(subtitle)
                         .font(ToggTheme.text(.caption))
                         .foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
                 Spacer(minLength: DSSpace.xs)
                 StatusPill(status: status, detail: statusDetail)
+                if primaryIconOnly, let primaryTitle, let primaryAction {
+                    Button(action: primaryAction) {
+                        Image(systemName: primaryIcon)
+                            .font(ToggTheme.text(.body, weight: .bold))
+                            .foregroundStyle(primaryDisabled ? DSColor.muted : DSColor.accent)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(primaryDisabled)
+                    .accessibilityLabel(primaryTitle)
+                }
             }
 
             if !metrics.isEmpty {
-                HStack(alignment: .top, spacing: DSSpace.sm) {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: DSSpace.sm),
+                        GridItem(.flexible(), spacing: DSSpace.sm)
+                    ],
+                    spacing: DSSpace.sm
+                ) {
                     ForEach(metrics) { metric in
-                        VStack(alignment: .leading, spacing: 4) {
-                            MetricCell(label: metric.label, value: metric.value,
-                                       icon: metric.icon, tint: metric.tint)
-                        }
-                        .padding(DSSpace.sm)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).fill(DSColor.surface.opacity(0.55)))
-                        .overlay(RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous).stroke(DSColor.outline.opacity(0.5), lineWidth: 1))
+                        MetricCell(label: metric.label, value: metric.value,
+                                   icon: metric.icon, tint: metric.tint)
+                            .padding(DSSpace.sm)
+                            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                                    .fill(DSColor.surface.opacity(0.62))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: DSRadius.row, style: .continuous)
+                                    .stroke(metric.tint.opacity(0.22), lineWidth: 1)
+                            )
                     }
                 }
             }
 
-            if let primaryTitle, let primaryAction {
+            if let primaryTitle, let primaryAction, !primaryIconOnly {
                 Button(action: primaryAction) {
                     HStack(spacing: DSSpace.xs) {
                         Image(systemName: primaryIcon)
                         Text(primaryTitle)
+                        Spacer()
+                        Image(systemName: "arrow.right")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(tint: primaryDisabled ? DSColor.surfaceVariant : DSColor.accent,
-                                                  foreground: primaryDisabled ? DSColor.muted : .black))
+                .buttonStyle(DSPrimaryButtonStyle(
+                    tint: primaryDisabled ? DSColor.surfaceVariant : DSColor.accent,
+                    foreground: primaryDisabled ? DSColor.muted : .black
+                ))
                 .disabled(primaryDisabled)
                 .accessibilityLabel(primaryTitle)
             }
 
             if let footer {
-                Text(footer)
-                    .font(ToggTheme.text(.caption))
-                    .foregroundStyle(DSColor.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Label {
+                    Text(footer)
+                        .font(ToggTheme.text(.caption))
+                        .foregroundStyle(DSColor.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(DSColor.muted)
+                }
             }
         }
-        .padding(DSSpace.md)
-        .dsCard(.raised)
+        .padding(DSSpace.lg)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [DSColor.surfaceVariant, DSColor.surface],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(status.color.opacity(0.28), lineWidth: 1)
+                )
+        )
+        .shadow(color: status.color.opacity(0.08), radius: 24, y: 12)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -610,7 +689,7 @@ struct PriorityCard: View {
                     .fill(severity.color.opacity(0.14))
                     .frame(width: 34, height: 34)
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(ToggTheme.text(.lead, weight: .semibold))
                     .foregroundStyle(severity.color)
                     .accessibilityHidden(true)
             }
@@ -652,7 +731,7 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: DSSpace.xs) {
             Image(systemName: icon)
-                .font(.system(size: 26, weight: .semibold))
+                .font(ToggTheme.text(.display, weight: .semibold))
                 .foregroundStyle(DSColor.muted)
                 .accessibilityHidden(true)
             Text(title)
@@ -725,7 +804,7 @@ struct ToastBanner: View {
             if let onClose {
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(DSColor.muted)
                 }
                 .buttonStyle(.plain)

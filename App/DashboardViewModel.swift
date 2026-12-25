@@ -11,7 +11,10 @@ final class DashboardViewModel: ObservableObject {
     @Published var tab: DashboardTab = .vehicle
     @Published var telemetry: VehicleTelemetry?
     @Published var extras: VehicleExtras?
+    /// Araç telemetrisi içindeki `updatedOn` zamanı.
     @Published var updatedAt: Date?
+    /// Telefonun API yanıtını aldığı an; araç zamanından ayrıdır.
+    @Published var cloudReceivedAt: Date?
     @Published var isBusy = false
     @Published var errorText: String?
     @Published var facingError: UserFacingError?

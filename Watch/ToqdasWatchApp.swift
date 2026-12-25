@@ -3,11 +3,32 @@ import WatchKit
 import AVFoundation
 import UserNotifications
 
+@MainActor
+private enum WatchCommandVoice {
+    private static let synthesizer = AVSpeechSynthesizer()
+
+    static func speak(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        synthesizer.stopSpeaking(at: .immediate)
+
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setActive(true)
+
+        let utterance = AVSpeechUtterance(string: trimmed)
+        utterance.voice = AVSpeechSynthesisVoice(language: "tr-TR")
+        utterance.rate = 0.47
+        synthesizer.speak(utterance)
+    }
+}
+
 @main
 struct ToqdasWatchApp: App {
     @StateObject private var link = WatchLink()
     /// Kurumsal vurgu — iPhone paletiyle aynı (0x00D2C8).
-    private let accent = Color(red: 0, green: 0xD2 / 255, blue: 0xC8 / 255)
+    private let accent = WatchTheme.accent
 
     var body: some Scene {
         WindowGroup {
@@ -21,6 +42,7 @@ struct ToqdasWatchApp: App {
 struct WatchGarageView: View {
     @ObservedObject var link: WatchLink
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pendingCommand: String?
     @State private var showCommandConfirmation = false
     @State private var pendingAutomation: WatchProximityAutomationAction?
@@ -32,6 +54,17 @@ struct WatchGarageView: View {
     @State private var notificationAllowed: Bool?
     @State private var showSoundSettings = false
     @State private var showWatchFace = false
+    @State private var showSecondaryDetails = false
+    @State private var showSiriHelp = false
+    @State private var showCalibrationGuide = false
+    @State private var lastCommandAction: String?
+    @State private var commandInFlight = false
+    @State private var activeCommandID: UUID?
+    @State private var pendingClimateTemperature: Double?
+    @State private var showClimateTemperaturePicker = false
+    /// Kapalıyken "Klima aç" karosu: seçici açılır, seçilen dereceyle klima açılır.
+    @State private var climateOpenPending = false
+    @ObservedObject private var siriInbox = WatchSiriCommandInbox.shared
     private let watchPoster = SystemNotificationPoster()
 
     private var snapshot: WatchSnapshot? { link.snapshot }
@@ -88,10 +121,10 @@ struct WatchGarageView: View {
         // U2 ton sözlüğü: karar Core'da (LockVisual), renk saat paletinden.
         let tone = LockVisual.tone(locked: snapshot?.locked, isStale: !telemetryFresh(at: now))
         switch tone {
-        case .positive: return .green
-        case .warning: return .orange
-        case .negative: return .red
-        case .neutral: return .secondary
+        case .positive: return WatchTheme.positive
+        case .warning: return WatchTheme.warning
+        case .negative: return WatchTheme.negative
+        case .neutral: return WatchTheme.muted
         }
     }
 
@@ -118,86 +151,195 @@ struct WatchGarageView: View {
         return "\(Int(age / 3600)) sa önce"
     }
 
+    private var apiReceivedText: String? {
+        guard let receivedAt = snapshot?.cloudReceivedAt else { return nil }
+        let date = Date(timeIntervalSince1970: receivedAt)
+        return "API alındı: \(date.formatted(date: .omitted, time: .shortened))"
+    }
+
     private func needsRefresh(at now: Date) -> Bool {
         snapshot != nil && !telemetryFresh(at: now) && link.reachable
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 5)) { timeline in
+        // Telemetri ve komut sonuçları gözlemci üzerinden anında yenilenir;
+        // zamanlayıcı yalnızca veri yaşını güncel tutar.
+        TimelineView(.periodic(from: .now, by: 10)) { timeline in
             let now = timeline.date
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: WatchTheme.lg) {
                     heroCard(at: now)
 
-                    Button {
-                        showWatchFace = true
-                    } label: {
-                        Label("Toq Kadran", systemImage: "circle.hexagongrid.fill")
-                            .font(.caption2.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.teal)
-                    .accessibilityLabel("Toq Kadran'ı aç")
-
-                    statusBand(at: now)
-
-                    if needsRefresh(at: now) {
-                        Button {
-                            link.requestRefresh()
-                        } label: {
-                            Label("Veriyi yenile", systemImage: "arrow.clockwise")
-                                .font(.caption2.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.orange)
-                        .accessibilityLabel("Veriyi yenile")
+                    if snapshot == nil || snapshot?.recovering == true {
+                        WatchConnectionRecoveryCard(
+                            isRecovering: snapshot?.recovering == true,
+                            onRefresh: { link.requestRefresh() }
+                        )
                     }
 
+                    watchFaceButton
+
+                    sectionHeader("Araç Komutları", systemImage: "lock.shield")
+                    commandSection(at: now)
+
+                    if commandInFlight || link.lastResult != nil {
+                        let result = link.lastResult
+                        WatchCommandStatusBanner(
+                            isPending: commandInFlight,
+                            isSuccessful: result?.status == "forwarded" || result?.status == "acknowledged",
+                            message: commandInFlight
+                                ? "iPhone üzerinden araç servisine iletiliyor."
+                                : (result?.message ?? "Komut sonucu bekleniyor."),
+                            tint: commandInFlight
+                                ? WatchTheme.accent
+                                : commandResultTint(result?.status)
+                        )
+                    }
+
+                    automationSection
+
+                    sectionHeader("Araç Verisi", systemImage: "gauge.with.needle")
                     if isCharging {
                         infoCard(title: "Şarj", systemImage: "battery.100percent.bolt") {
                             Text(chargingLine(at: now))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .font(WatchTheme.fontDetail)
+                                .foregroundStyle(WatchTheme.muted)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-
                     metricGrid(at: now)
-                    commandSection(at: now)
-                    automationSection
 
-                    if let lastCommand = snapshot?.lastCommandText {
-                        infoCard(title: "Son komut", systemImage: "clock.arrow.circlepath") {
-                            Text(lastCommand)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                    if showSecondaryDetails {
+                        VStack(alignment: .leading, spacing: WatchTheme.lg) {
+                        if snapshot?.maintenanceTitle != nil || snapshot?.maintenanceDueKM != nil
+                            || snapshot?.tireMinPSI != nil {
+                            sectionHeader("Araç Sağlığı", systemImage: "cross.case")
+                            WatchVehicleHealthSection(
+                                maintenanceTitle: snapshot?.maintenanceTitle,
+                                maintenanceDueKM: snapshot?.maintenanceDueKM,
+                                odometerKM: snapshot?.odometerKM,
+                                tireMinPSI: snapshot?.tireMinPSI,
+                                tireMinPosition: snapshot?.tireMinPosition,
+                                tireMinSeverity: snapshot?.tireMinSeverity
+                            )
+                        }
+
+                        sectionHeader("Bağlantı", systemImage: "antenna.radiowaves.left.and.right")
+                        statusBand(at: now)
+
+                        // Bağlantı sağlığı kartı (BleSessionQualitySummary özeti).
+                        if snapshot?.sessionQualityText != nil || snapshot?.lastSeenText != nil {
+                            infoCard(title: "Bağlantı sağlığı",
+                                     systemImage: "antenna.radiowaves.left.and.right") {
+                                if let qualityText = snapshot?.sessionQualityText {
+                                    Text(qualityText)
+                                        .font(WatchTheme.fontDetail)
+                                        .foregroundStyle(WatchTheme.muted)
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                if let lastSeen = snapshot?.lastSeenText {
+                                    Text(lastSeen)
+                                        .font(WatchTheme.fontDetail)
+                                        .foregroundStyle(WatchTheme.muted)
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                if let apiReceivedText {
+                                    Text(apiReceivedText)
+                                        .font(WatchTheme.fontDetail)
+                                        .foregroundStyle(WatchTheme.muted)
+                                        .multilineTextAlignment(.leading)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                        }
+
+                        // Son komut + durum tek panelde birleştirildi.
+                        VStack(alignment: .leading, spacing: WatchTheme.xs) {
+                            HStack(spacing: WatchTheme.sm) {
+                                Image(systemName: "clock.arrow.circlepath")
+                                    .font(WatchTheme.fontDetail)
+                                    .foregroundStyle(WatchTheme.muted)
+                                    .accessibilityHidden(true)
+                                Text("Son komut / Durum")
+                                    .font(WatchTheme.fontSection)
+                                    .foregroundStyle(WatchTheme.primary)
+                            }
+                            if let lastCommand = snapshot?.lastCommandText {
+                                Text(lastCommand)
+                                    .font(WatchTheme.fontDetail)
+                                    .foregroundStyle(WatchTheme.muted)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            Text(!link.reachable
+                                ? "iPhone arka planda; komut iletilir ama sonuç birkaç saniye gecikebilir."
+                                : (link.lastResult?.message ?? "İstek iPhone üzerinden iletilir. Kilit onayı araç telemetrisinden gelir."))
+                                .font(WatchTheme.fontDetail)
+                                .foregroundStyle(WatchTheme.muted)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .padding(WatchTheme.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: WatchTheme.row, style: .continuous)
+                                .fill(WatchTheme.surfaceVariant)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: WatchTheme.row, style: .continuous)
+                                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
+                        )
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Son komut ve durum")
+
+                        soundSettingsSection
+
+                        Text("Bagaj ve cam komutları iPhone üzerinden iletilir; klima sonucu araç durumundan doğrulanır.")
+                            .font(WatchTheme.fontDetail)
+                            .foregroundStyle(WatchTheme.muted)
+                            .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .top).combined(with: .opacity)
+                        )
                     }
 
-                    infoCard(title: "Durum", systemImage: "info.circle") {
-                        Text(!link.reachable
-                            ? "iPhone arka planda; komut iletilir ama sonuç birkaç saniye gecikebilir."
-                            : (link.lastResult?.message ?? "İstek iPhone üzerinden iletilir. Kilit onayı araç telemetrisinden gelir."))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            showSecondaryDetails.toggle()
+                        }
+                    } label: {
+                        Label(
+                            showSecondaryDetails ? "Detayları gizle" : "Araç detayları",
+                            systemImage: showSecondaryDetails ? "chevron.up" : "chevron.down"
+                        )
+                        .font(WatchTheme.fontCaptionSemibold)
+                        .frame(maxWidth: .infinity)
                     }
-
-                    soundSettingsSection
-
-                    Text("Bagaj komutu iPhone üzerinden iletilir; cam komutları kapalı.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                    .buttonStyle(.bordered)
+                    .tint(WatchTheme.accent)
+                    .accessibilityLabel(showSecondaryDetails ? "Araç detaylarını gizle" : "Araç detaylarını göster")
+                    .accessibilityHint("Sağlık, bağlantı, otomasyon ve ses ayarlarını açar.")
                 }
-                .padding(.horizontal, 6)
-                .padding(.bottom, 10)
+                .padding(.horizontal, WatchTheme.sm)
+                .padding(.bottom, WatchTheme.lg)
+            }
+            .background(WatchTheme.background.ignoresSafeArea())
+        }
+        .onReceive(siriInbox.$pendingAction.compactMap { $0 }) { action in
+            // Siri/Kısayol niyeti komutu doğrudan göndermez: mevcut onay
+            // diyaloğunu açar. Tüketim bir sonraki döngüde yapılır; view
+            // güncellemesi sırasında yayıncı değiştirilmez.
+            DispatchQueue.main.async {
+                siriInbox.consume()
+                guard action == "lock" || action == "unlock" else { return }
+                pendingCommand = action
+                showCommandConfirmation = true
             }
         }
         .confirmationDialog("Yakınlık otomasyonu",
@@ -215,6 +357,25 @@ struct WatchGarageView: View {
         } message: {
             Text(pendingAutomation?.confirmationText ?? "")
         }
+        .confirmationDialog("Klima derecesi", isPresented: $showClimateTemperaturePicker,
+                            titleVisibility: .visible) {
+            ForEach(ClimateTargetScale.values, id: \.self) { temperature in
+                Button("\(temperature)°C") {
+                    pendingClimateTemperature = Double(temperature)
+                    if climateOpenPending {
+                        climateOpenPending = false
+                        pendingCommand = "climateOn"
+                        request("climateOn")
+                    } else {
+                        pendingCommand = "climateSet"
+                        showCommandConfirmation = true
+                    }
+                }
+            }
+            Button("Vazgeç", role: .cancel) { climateOpenPending = false }
+        } message: {
+            Text("Saatten seçilen hedef derece klima açıkken uygulanır.")
+        }
         .confirmationDialog("Araç komutu gönderilsin mi?", isPresented: $showCommandConfirmation,
                             titleVisibility: .visible) {
             Button(confirmationTitle, role: .destructive) {
@@ -222,10 +383,26 @@ struct WatchGarageView: View {
             }
             Button("Vazgeç", role: .cancel) { pendingCommand = nil }
         } message: {
-            Text("Komut iPhone üzerinden iletilir. İşlemden önce dijital anahtarın hazır ve imzalı araç durumu güncel olmalı.")
+            Text(commandConfirmationMessage)
+        }
+        .alert("Siri ile Toqdas", isPresented: $showSiriHelp) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Siri'ye “Arabamı kilitle”, “Arabamı aç” veya “Toqdas'a sor” diyebilirsin. Araç komutları Watch'ta onaylanır; sonuç telemetriyle doğrulanır.")
+        }
+        .alert("Yakınlık kalibrasyonu", isPresented: $showCalibrationGuide) {
+            Button("Veriyi yenile") {
+                link.requestRefresh()
+            }
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("iPhone’da Toqdas’ı açın → Ayarlar → Dijital anahtar ve otomasyon → Yakınlık kalibrasyonu. Önce araçtan uzakta ‘Uzak ölçümü’, sonra araca yakınken ‘Yakın ölçümü’ tamamlayın. Watch bu ölçümleri yalnızca görüntüler; araç anahtarı taşımaz.")
         }
         .onChange(of: link.lastResult?.id) { _, _ in
             guard let result = link.lastResult else { return }
+            commandInFlight = false
+            activeCommandID = nil
+            speakCommandResult(result)
             // Ses/haptik `announce` içinde; tanınmayan durumlarda eski haptik.
             if !announceCommandResult(result) {
                 Self.playHaptic(for: result)
@@ -277,6 +454,10 @@ struct WatchGarageView: View {
                 ToqdasWatchFaceView(snapshot: snapshot) {
                     showWatchFace = false
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Toq Kadran açık. Çıkmak için dokunun.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: "Kapat") { showWatchFace = false }
             }
         }
     }
@@ -481,40 +662,89 @@ struct WatchGarageView: View {
     /// uygulama içi geçiş isteği iletir. Durum snapshot'tan gelir.
     private var automationSection: some View {
         let state = snapshot?.proximityEnabled
+        let calibrationReady = snapshot?.proximityCalibrated == true
+        let stateText = state == true
+            ? (calibrationReady ? "Hazır" : "Kalibrasyon gerekli")
+            : (state == false ? "Kapalı" : "—")
         let canToggle = link.reachable && snapshot?.vin.isEmpty == false
             && pendingAutomation == nil && !stateIsLoading
-        return VStack(spacing: 6) {
-            HStack {
+        return VStack(alignment: .leading, spacing: WatchTheme.sm) {
+            HStack(spacing: WatchTheme.xs) {
+                Image(systemName: "location.north.circle")
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.accent)
+                    .accessibilityHidden(true)
                 Text("Yakınlık otomasyonu")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(state == true ? "Açık" : state == false ? "Kapalı" : "—")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(state == true ? Color.green : Color.secondary)
+                    .font(WatchTheme.fontSection)
+                    .foregroundStyle(WatchTheme.primary)
+                Spacer(minLength: WatchTheme.xs)
+                Text(stateText)
+                    .font(WatchTheme.fontMicro)
+                    .foregroundStyle(
+                        state == true
+                            ? (calibrationReady ? WatchTheme.positive : WatchTheme.warning)
+                            : WatchTheme.muted
+                    )
+                    .animation(
+                        reduceMotion ? nil : .easeInOut(duration: 0.22),
+                        value: stateText
+                    )
             }
-            HStack(spacing: 8) {
+            if state == true && !calibrationReady {
+                Text("Önce iPhone’da yakın ve uzak ölçümlerini tamamlayın. Watch yalnızca bu güvenli akışı etkinleştirir.")
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    showCalibrationGuide = true
+                } label: {
+                    Label("Kalibrasyon yolunu göster", systemImage: "iphone.and.arrow.forward")
+                        .font(WatchTheme.fontCaption)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .tint(WatchTheme.warning)
+                .accessibilityLabel("iPhone kalibrasyon yolunu göster")
+                .accessibilityHint("iPhone’da Ayarlar, Dijital anahtar ve otomasyon, Yakınlık kalibrasyonu yolunu açıklar.")
+            }
+            HStack(spacing: WatchTheme.md) {
                 Button {
                     pendingAutomation = .enable
                 } label: {
                     Label("Aç", systemImage: "location.north.circle")
-                        .font(.caption)
+                        .font(WatchTheme.fontCaption)
                 }
                 .disabled(!canToggle || state == true)
+                .accessibilityLabel("Yakınlık otomasyonunu aç")
+                .accessibilityHint("iPhone üzerindeki güvenli yakınlık akışını etkinleştirir; Watch araç anahtarı taşımaz.")
                 Button {
                     pendingAutomation = .disable
                 } label: {
                     Label("Kapat", systemImage: "location.slash")
-                        .font(.caption)
+                        .font(WatchTheme.fontCaption)
                 }
                 .disabled(!canToggle || state == false)
+                .accessibilityLabel("Yakınlık otomasyonunu kapat")
+                .accessibilityHint("iPhone üzerindeki yakınlık akışını devre dışı bırakır.")
             }
             .buttonStyle(.bordered)
             if !link.reachable {
-                Text("Aç/kapat için iPhone erişilebilir olmalı.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                Text("Watch araçla doğrudan konuşmaz; güvenli Bluetooth işlemi iPhone üzerinden yürür.")
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 2)
+        .padding(WatchTheme.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .fill(WatchTheme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
+        )
     }
 
     /// Uygulama anahtarı, araç komutlarının READY/telemetri şartına
@@ -526,95 +756,78 @@ struct WatchGarageView: View {
     /// tipi kullanılır ve kesin onay tıklaması çalınmaz.
     // MARK: - Görsel bileşenler (EPIC-WUI-01)
 
-    private func heroCard(at now: Date) -> some View {
-        let stale = displayStale(at: now)
-        let ready = canCommand(at: now)
-        return VStack(spacing: 6) {
-            HStack {
-                Text(snapshot?.vehicleName ?? "Toqdas")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                statusPill(at: now)
-            }
-
-            ZStack {
-                Circle()
-                    .fill(lockColor(at: now).opacity(0.18))
-                    .frame(width: 64, height: 64)
-                Image(systemName: lockSymbol(at: now))
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(lockColor(at: now))
-            }
-            .accessibilityHidden(true)
-
-            Text(lockText(at: now))
-                .font(.headline.weight(.bold))
-                .foregroundStyle(lockColor(at: now))
-                .multilineTextAlignment(.center)
-
-            if telemetryFresh(at: now), let detailLine {
-                Text(detailLine)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            } else if stale {
-                Text("Veri eski; komut göndermeden önce yenileyin.")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
-                    .multilineTextAlignment(.center)
-            } else if !ready, snapshot != nil {
-                Text("Komut için taze telemetri ve hazır anahtar gerekir.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+    /// Bölüm başlığı: mikro, büyük harf, accent ikon — kart grupları arasında
+    /// görsel hiyerarşi kurar. VoiceOver'da başlık olarak duyurulur.
+    private func sectionHeader(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: WatchTheme.xs) {
+            Image(systemName: systemImage)
+                .font(WatchTheme.fontLabel)
+                .foregroundStyle(WatchTheme.accent)
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: WatchTheme.xs, style: .continuous)
+                        .fill(WatchTheme.accent.opacity(0.14))
+                )
+                .accessibilityHidden(true)
+            Text(title)
+                .font(WatchTheme.fontLabel)
+                .foregroundStyle(WatchTheme.muted)
+                .textCase(.uppercase)
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(lockColor(at: now).opacity(0.25), lineWidth: 1)
-        )
+        .padding(.horizontal, WatchTheme.xs)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(snapshot?.vehicleName ?? "Araç"), \(lockText(at: now)), \(connectionText(at: now))")
+        .accessibilityAddTraits(.isHeader)
     }
 
-    private func statusPill(at now: Date) -> some View {
-        let ready = canCommand(at: now)
-        let stale = displayStale(at: now)
-        let text: String
-        let color: Color
-        if ready {
-            text = "Hazır"
-            color = .green
-        } else if stale {
-            text = "Eski"
-            color = .orange
-        } else if snapshot == nil {
-            text = "Bekliyor"
-            color = .secondary
-        } else {
-            text = "Sınırlı"
-            color = .orange
+    /// Toq Kadran girişi: birincil, accent dolgulu, yüksek kontrastlı buton.
+    private var watchFaceButton: some View {
+        Button {
+            showWatchFace = true
+        } label: {
+            HStack(spacing: WatchTheme.xs) {
+                Image(systemName: "circle.hexagongrid.fill")
+                    .accessibilityHidden(true)
+                Text("Toq Kadran")
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(WatchTheme.fontLabel)
+                    .accessibilityHidden(true)
+            }
+            .font(WatchTheme.fontCaptionSemibold)
+            .foregroundStyle(WatchTheme.background)
+            .padding(.horizontal, WatchTheme.md)
+            .frame(maxWidth: .infinity, minHeight: WatchTheme.primaryButtonHeight)
+            .background(
+                RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                    .fill(WatchTheme.accent)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous))
         }
-        return Text(text)
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(color.opacity(0.16)))
-            .accessibilityLabel("Durum: \(text)")
+        .buttonStyle(WatchTileButtonStyle())
+        .accessibilityLabel("Toq Kadran'ı aç")
+        .accessibilityHint("Tam ekran araç kadranını gösterir.")
+    }
+
+    private func heroCard(at now: Date) -> some View {
+        WatchHeroCard(
+            vehicleName: snapshot?.vehicleName ?? "Toqdas",
+            lockText: lockText(at: now),
+            lockIcon: lockSymbol(at: now),
+            lockColor: lockColor(at: now),
+            connectionText: connectionText(at: now),
+            isStale: displayStale(at: now),
+            telemetryFresh: telemetryFresh(at: now),
+            hasSnapshot: snapshot != nil,
+            detailLine: detailLine,
+            ready: canCommand(at: now),
+            canRefresh: needsRefresh(at: now),
+            onRefresh: { link.requestRefresh() }
+        )
     }
 
     private func statusBand(at now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: WatchTheme.sm) {
             statusRow(
                 title: "Araç verisi",
                 value: vehicleDataStatusText(at: now),
@@ -630,32 +843,42 @@ struct WatchGarageView: View {
             statusRow(
                 title: "Son güncelleme",
                 value: lastUpdateDiagnosticText(at: now),
-                color: .secondary,
+                color: WatchTheme.muted,
                 systemImage: "clock.arrow.circlepath"
             )
         }
-        .padding(8)
+        .padding(WatchTheme.md)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [WatchTheme.surfaceVariant, WatchTheme.surface],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
         )
         .accessibilityElement(children: .contain)
     }
 
     private func statusRow(title: String, value: String, color: Color, systemImage: String) -> some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: WatchTheme.sm) {
             Image(systemName: systemImage)
-                .font(.caption2)
+                .font(WatchTheme.fontDetail)
                 .foregroundStyle(color)
-                .frame(width: 14)
+                .frame(width: WatchTheme.iconMedium)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: WatchTheme.xxs) {
                 Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(WatchTheme.fontSection)
+                    .foregroundStyle(WatchTheme.muted)
                 Text(value)
-                    .font(.caption2)
-                    .foregroundStyle(.primary)
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -674,10 +897,10 @@ struct WatchGarageView: View {
     }
 
     private func vehicleDataStatusColor(at now: Date) -> Color {
-        if snapshot == nil || displayStale(at: now) { return .orange }
-        if snapshot?.recovering == true { return .orange }
-        if telemetryFresh(at: now), snapshot?.ready == true { return .green }
-        return .orange
+        if snapshot == nil || displayStale(at: now) { return WatchTheme.warning }
+        if snapshot?.recovering == true { return WatchTheme.warning }
+        if telemetryFresh(at: now), snapshot?.ready == true { return WatchTheme.positive }
+        return WatchTheme.warning
     }
 
     private func vehicleDataStatusIcon(at now: Date) -> String {
@@ -696,10 +919,10 @@ struct WatchGarageView: View {
     }
 
     private func phoneConnectivityColor(at now: Date) -> Color {
-        if link.reachable { return .green }
+        if link.reachable { return WatchTheme.positive }
         // Reachable olmaması normal arka plan durumu olabilir; veri tazeyse alarm verme.
-        if snapshot != nil, !displayStale(at: now) { return .secondary }
-        return .orange
+        if snapshot != nil, !displayStale(at: now) { return WatchTheme.muted }
+        return WatchTheme.warning
     }
 
     private func phoneConnectivityIcon(at now: Date) -> String {
@@ -729,83 +952,156 @@ struct WatchGarageView: View {
     }
 
     private func metricGrid(at now: Date) -> some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                metricTile(title: "Batarya", value: batteryText, systemImage: batteryIcon)
-                metricTile(title: "Menzil", value: rangeText, systemImage: "road.lanes")
-            }
-            HStack(spacing: 6) {
-                metricTile(title: "Dış sıcaklık", value: temperatureText, systemImage: "thermometer.medium")
-                metricTile(title: "Bagaj", value: telemetryFresh(at: now) ? trunkText : "Bagaj —", systemImage: "car.side")
-            }
-            HStack(spacing: 6) {
-                metricTile(title: "12V akü", value: auxBatteryText, systemImage: "bolt.batteryblock", tint: auxTint)
-                metricTile(title: "Kilometre", value: odometerText, systemImage: "speedometer")
-            }
-            HStack(spacing: 6) {
-                metricTile(title: "Son görülme", value: snapshot?.lastSeenText ?? "—", systemImage: "eye")
-                metricTile(title: "Oturum", value: snapshot?.sessionQualityText ?? "—", systemImage: "antenna.radiowaves.left.and.right")
-            }
-        }
-    }
-
-    private func metricTile(title: String, value: String, systemImage: String, tint: Color? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(tint ?? .secondary)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Text(value)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(tint ?? .primary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+        WatchMetricGrid(
+            batteryText: batteryText,
+            batteryIcon: batteryIcon,
+            batteryTint: isCharging ? WatchTheme.positive : nil,
+            rangeText: rangeText,
+            temperatureText: temperatureText,
+            trunkText: telemetryFresh(at: now) ? trunkText : "Bagaj —",
+            trunkTint: telemetryFresh(at: now) && snapshot?.trunkAjar == true ? WatchTheme.warning : nil,
+            auxBatteryText: auxBatteryText,
+            auxTint: auxTint,
+            odometerText: odometerText,
+            lastSeenText: snapshot?.lastSeenText,
+            sessionQualityText: snapshot?.sessionQualityText
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(value)")
     }
 
+    /// Komutlar küçük ekranlarda iki sütunlu, kolay dokunulur karolar halinde gösterilir.
     private func commandSection(at now: Date) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                commandButton("Kilitle", systemImage: "lock.fill", action: "lock", tint: .blue,
-                              enabled: canCommand(at: now))
-                commandButton("Aç", systemImage: "lock.open.fill", action: "unlock", tint: .orange,
-                              enabled: canCommand(at: now))
+        let enabled = canCommand(at: now) && !commandInFlight
+        let climateEnabled = link.reachable && snapshot?.vin.isEmpty == false && !commandInFlight
+        return VStack(alignment: .leading, spacing: WatchTheme.sm) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: WatchTheme.sm),
+                    GridItem(.flexible(), spacing: WatchTheme.sm)
+                ],
+                spacing: WatchTheme.sm
+            ) {
+                commandButton("Kilitle", systemImage: "lock.fill", action: "lock",
+                              tint: WatchTheme.negative, enabled: enabled)
+                commandButton("Aç", systemImage: "lock.open.fill", action: "unlock",
+                              tint: WatchTheme.positive, enabled: enabled)
+                commandButton(trunkCommandTitle, systemImage: "car.side", action: trunkAction,
+                              tint: WatchTheme.accent, enabled: enabled)
+                if snapshot?.climateOn == true {
+                    commandButton(climateCommandTitle, systemImage: "snowflake", action: climateAction,
+                                  tint: WatchTheme.info, enabled: climateEnabled,
+                                  hint: "Komut iPhone üzerinden Togg uzaktan kontrol servisine gönderilir; araç durumu ile doğrulanır.")
+                } else {
+                    commandButton("Klima aç", systemImage: "snowflake", action: "climateOn",
+                                  tint: WatchTheme.info, enabled: climateEnabled,
+                                  hint: "Önce derece seçilir; klima seçilen dereceyle açılır.",
+                                  onTap: {
+                                      climateOpenPending = true
+                                      showClimateTemperaturePicker = true
+                                  })
+                }
+                commandButton("Cam aç", systemImage: "rectangle.topthird.inset.filled", action: "windowsOpen",
+                              tint: WatchTheme.warning, enabled: enabled)
+                commandButton("Cam kapat", systemImage: "rectangle.bottomthird.inset.filled", action: "windowsClose",
+                              tint: WatchTheme.warning, enabled: enabled)
             }
-            HStack(spacing: 6) {
-                commandButton(trunkCommandTitle, systemImage: "car.side", action: trunkAction, tint: .green,
-                              enabled: canCommand(at: now))
+
+            if let availability = commandAvailabilityText(at: now) {
+                Label(availability, systemImage: "info.circle")
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Komut durumu: \(availability)")
             }
+
+            Button {
+                showSiriHelp = true
+            } label: {
+                Label("Siri'den yardım al", systemImage: "waveform.and.mic")
+                    .font(WatchTheme.fontDetail)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(WatchTheme.accent)
+            .accessibilityHint("Siri ile Toqdas komutlarını nasıl kullanacağını açıklar.")
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Araç komutları")
+    }
+
+    private func climateTemperatureMenu(enabled: Bool) -> some View {
+        Button {
+            showClimateTemperaturePicker = true
+        } label: {
+            VStack(spacing: WatchTheme.xs) {
+                Image(systemName: "thermometer.medium")
+                    .font(WatchTheme.fontTitle2)
+                    .accessibilityHidden(true)
+                Text("Klima °C")
+                    .font(WatchTheme.fontSection)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(enabled ? WatchTheme.info : WatchTheme.muted)
+            .frame(maxWidth: .infinity, minHeight: WatchTheme.commandTileHeight)
+            .padding(.horizontal, WatchTheme.xxs)
+            .background(
+                RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                    .fill(WatchTheme.surfaceVariant)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                    .stroke(enabled ? WatchTheme.info.opacity(0.28) : WatchTheme.outlineSubtle, lineWidth: 0.75)
+            )
+            .opacity(enabled ? 1 : 0.55)
+        }
+        .buttonStyle(WatchTileButtonStyle())
+        .frame(maxWidth: .infinity)
+        .disabled(!enabled)
+        .accessibilityLabel("Klima derecesini değiştir")
+        .accessibilityHint("16 ile 30 derece arasında hızlı bir hedef seçer.")
+    }
+
+    private func commandResultTint(_ status: String?) -> Color {
+        switch status {
+        case "rejected", "unavailable", "expired":
+            return WatchTheme.negative
+        case "forwarded", "acknowledged":
+            return WatchTheme.positive
+        default:
+            return WatchTheme.muted
+        }
+    }
+
+    private func commandAvailabilityText(at now: Date) -> String? {
+        if commandInFlight { return "Komut gönderiliyor; yeni komut için sonucu bekleyin." }
+        if snapshot == nil { return "Komutlar için araç verisi bekleniyor." }
+        if !link.reachable { return "Kilit ve cam komutları için iPhone bağlantısı gerekli." }
+        if snapshot?.recovering == true { return "iPhone yeniden bağlanıyor." }
+        if !telemetryFresh(at: now) { return "Kilit ve cam komutları için taze telemetri bekleniyor." }
+        if snapshot?.ready != true { return "Dijital anahtar hazır değil." }
+        if snapshot?.locked == nil { return "Kilit durumu bilinmiyor." }
+        return nil
     }
 
     private func infoCard<Content: View>(title: String, systemImage: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: WatchTheme.xs) {
             Label(title, systemImage: systemImage)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(WatchTheme.fontSection)
+                .foregroundStyle(WatchTheme.accent)
             content()
         }
-        .padding(8)
+        .padding(WatchTheme.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .fill(WatchTheme.surface)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Ses ve bildirim ayarları
@@ -814,37 +1110,48 @@ struct WatchGarageView: View {
     /// (VIN yok); kararlar `WatchSoundPolicy`de olduğu için buradaki
     /// değişiklik bir sonraki olaydan itibaren geçerlidir.
     private var soundSettingsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: WatchTheme.sm) {
             // watchOS'ta DisclosureGroup yok; aç/kapa düğmesi.
             Button {
-                withAnimation(.easeInOut(duration: 0.18)) { showSoundSettings.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { showSoundSettings.toggle() }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: WatchTheme.xs) {
+                    Image(systemName: "speaker.wave.2")
+                        .font(WatchTheme.fontDetail)
+                        .foregroundStyle(WatchTheme.accent)
                     Text("Ses ve bildirimler")
-                        .font(.caption2.weight(.semibold))
+                        .font(WatchTheme.fontSection)
                     Spacer()
                     Image(systemName: showSoundSettings ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 10))
+                        .font(WatchTheme.fontDetail)
+                        .foregroundStyle(WatchTheme.muted)
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Ses ve bildirim ayarları")
+            .accessibilityHint(showSoundSettings ? "Ayarları gizle" : "Ayarları göster")
+            .accessibilityValue(showSoundSettings ? "Açık" : "Kapalı")
 
             if showSoundSettings {
                 ForEach(WatchSoundPolicy.Toggle.allCases, id: \.rawValue) { toggle in
                     Toggle(isOn: soundBinding(toggle)) {
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: WatchTheme.xxs) {
                             Text(toggle.title)
+                                .font(WatchTheme.fontSection)
                             Text(toggle.detail)
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
+                                .font(WatchTheme.fontDetail)
+                                .foregroundStyle(WatchTheme.muted)
                         }
                     }
-                    .font(.caption2)
+                    .font(WatchTheme.fontDetail)
+                    .tint(WatchTheme.accent)
                 }
 
+                Divider().overlay(WatchTheme.outline)
+
                 Text(notificationPermissionText)
-                    .font(.system(size: 10))
-                    .foregroundStyle(notificationAllowed == false ? .orange : .secondary)
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(notificationAllowed == false ? WatchTheme.warning : WatchTheme.muted)
                     .multilineTextAlignment(.leading)
 
                 Button("Sesi dene") {
@@ -853,21 +1160,31 @@ struct WatchGarageView: View {
                         : "Ton çalınamadı; ses oturumu açılamadı."
                 }
                 .buttonStyle(.bordered)
-                .font(.caption2)
+                .tint(WatchTheme.accent)
+                .font(WatchTheme.fontDetail)
 
                 if let toneTestNote {
                     Text(toneTestNote)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                        .font(WatchTheme.fontDetail)
+                        .foregroundStyle(WatchTheme.muted)
                 }
 
                 Text("Ses yalnız saatin ses düzeyi açıkken duyulur; arka planda "
                      + "kilit açılması iki bip, kilitlenme tek bip.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    .font(WatchTheme.fontDetail)
+                    .foregroundStyle(WatchTheme.muted)
             }
         }
-        .padding(.top, 2)
+        .padding(WatchTheme.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .fill(WatchTheme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
+        )
     }
 
     private func soundBinding(_ toggle: WatchSoundPolicy.Toggle) -> Binding<Bool> {
@@ -936,7 +1253,7 @@ struct WatchGarageView: View {
     /// yok" ≠ uyarı).
     private var auxTint: Color? {
         guard let assessment = AuxiliaryBatteryPolicy.assess(snapshot?.auxiliaryBatteryPercent) else { return nil }
-        return assessment.isCritical ? .red : .orange
+        return assessment.isCritical ? WatchTheme.negative : WatchTheme.warning
     }
 
     private var odometerText: String {
@@ -968,7 +1285,29 @@ struct WatchGarageView: View {
         case "unlock": return "Kilidi aç"
         case "trunkOpen": return "Bagajı aç"
         case "trunkClose": return "Bagajı kapat"
+        case "climateOn":
+            return "\(Int((pendingClimateTemperature ?? 22).rounded()))°C ile klimayı aç"
+        case "climateOff": return "Klimayı kapat"
+        case "climateSet":
+            return "\(Int((pendingClimateTemperature ?? 22).rounded()))°C yap"
+        case "windowsOpen": return "Camları aç"
+        case "windowsClose": return "Camları kapat"
         default: return "Kilitle"
+        }
+    }
+
+    private var commandConfirmationMessage: String {
+        switch pendingCommand {
+        case "climateOn", "climateOff":
+            return "Komut Togg uzaktan kontrol servisine gönderilir; sonuç araç durumundan doğrulanır."
+        case "climateSet":
+            return "Klima hedef derecesi Togg uzaktan kontrol servisine gönderilir; araç durumu tekrar okunur."
+        case "windowsOpen":
+            return "Yan camlar kademeli açılır. Park hâlinde açık cam bırakmayın."
+        case "windowsClose":
+            return "Yan camlar kademeli kapanır; tam kapanma araçtan ayrıca doğrulanamaz."
+        default:
+            return "Komut iPhone üzerinden iletilir. İşlemden önce dijital anahtarın hazır ve imzalı araç durumu güncel olmalı."
         }
     }
 
@@ -978,6 +1317,14 @@ struct WatchGarageView: View {
 
     private var trunkAction: String {
         snapshot?.trunkAjar == true ? "trunkClose" : "trunkOpen"
+    }
+
+    private var climateCommandTitle: String {
+        snapshot?.climateOn == true ? "Klima kapat" : "Klima aç"
+    }
+
+    private var climateAction: String {
+        snapshot?.climateOn == true ? "climateOff" : "climateOn"
     }
 
     private var rangeText: String {
@@ -1000,47 +1347,141 @@ struct WatchGarageView: View {
 
     private func metric(_ text: String, systemImage: String, tint: Color? = nil) -> some View {
         Label(text, systemImage: systemImage)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(tint ?? .primary)
+            .font(WatchTheme.fontSection)
+            .foregroundStyle(tint ?? WatchTheme.primary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Komut karosu: renkli ikon + etiket, tint'li yüzey ve ince kenarlık.
+    /// Taze imzalı telemetri yoksa soluk ve devre dışı görünür.
     private func commandButton(_ title: String, systemImage: String, action: String,
-                               tint: Color, enabled: Bool) -> some View {
-        Button {
-            pendingCommand = action
-            showCommandConfirmation = true
-        } label: {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.title2)
-                Text(title)
-                    .font(.caption.weight(.semibold))
+                               tint: Color, enabled: Bool,
+                               hint: String = "Komut iPhone üzerinden gönderilir; taze imzalı telemetri gerekir.",
+                               onTap: (() -> Void)? = nil) -> some View {
+        let activeTint = enabled ? tint : WatchTheme.muted
+        return Button {
+            if let onTap {
+                onTap()
+            } else {
+                pendingCommand = action
+                showCommandConfirmation = true
             }
-            .frame(maxWidth: .infinity, minHeight: 68)
+        } label: {
+            VStack(spacing: WatchTheme.xs) {
+                Image(systemName: systemImage)
+                    .font(WatchTheme.fontTitle2)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(WatchTheme.fontSection)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(activeTint)
+            .frame(maxWidth: .infinity, minHeight: WatchTheme.commandTileHeight)
+            .padding(.horizontal, WatchTheme.xxs)
+            .background(
+                RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                    .fill(WatchTheme.surfaceVariant)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                    .stroke(enabled ? tint.opacity(0.28) : WatchTheme.outlineSubtle, lineWidth: 0.75)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous))
+            .opacity(enabled ? 1 : 0.55)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(tint)
+        .buttonStyle(WatchTileButtonStyle())
+        .frame(maxWidth: .infinity)
         .disabled(!enabled)
         .accessibilityLabel(title)
-        .accessibilityHint("Komut iPhone üzerinden gönderilir; taze imzalı telemetri gerekir.")
+        .accessibilityHint(hint)
     }
 
     private func previewButton(_ title: String) -> some View {
         Button(title) {}
             .buttonStyle(.bordered)
-            .font(.caption2.weight(.semibold))
+            .font(WatchTheme.fontSection)
             .disabled(true)
     }
 
     private func request(_ action: String) {
         guard let vin = snapshot?.vin, !vin.isEmpty else { return }
-        link.request(action, vin: vin)
+        lastCommandAction = action
+        commandInFlight = true
+        let commandID = UUID()
+        activeCommandID = commandID
+        speakCommand("\(spokenCommandName(action)) komutu gönderiliyor.")
+        let carriesTemperature = action == "climateSet" || action == "climateOn"
+        link.request(action, vin: vin, temperature: carriesTemperature ? pendingClimateTemperature : nil)
+
+        // iPhone yanıt vermezse Watch sonsuza kadar kilitli kalmasın.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            guard activeCommandID == commandID else { return }
+            commandInFlight = false
+            activeCommandID = nil
+        }
+    }
+
+    private func spokenCommandName(_ action: String) -> String {
+        switch action {
+        case "lock": return "Kilitle"
+        case "unlock": return "Kilit aç"
+        case "trunkOpen": return "Bagaj aç"
+        case "trunkClose": return "Bagaj kapat"
+        case "climateOn":
+            if let temperature = pendingClimateTemperature {
+                return "Klima aç \(Int(temperature.rounded())) derece"
+            }
+            return "Klima aç"
+        case "climateOff": return "Klima kapat"
+        case "climateSet":
+            return "Klima \(Int((pendingClimateTemperature ?? 22).rounded())) derece"
+        case "windowsOpen": return "Cam aç"
+        case "windowsClose": return "Cam kapat"
+        default: return "Araç"
+        }
+    }
+
+    private func speakCommandResult(_ result: WatchCommandResult) {
+        let command = lastCommandAction.map(spokenCommandName) ?? "Araç"
+        let status: String
+        switch result.status {
+        case "forwarded", "acknowledged":
+            status = "iletildi"
+        case "rejected":
+            status = "reddedildi"
+        case "unavailable", "expired":
+            status = "iletilemedi"
+        default:
+            status = result.status
+        }
+        speakCommand("\(command) komutu \(status). \(result.message)")
+    }
+
+    private func speakCommand(_ text: String) {
+        Task { @MainActor in
+            WatchCommandVoice.speak(text)
+        }
     }
 }
 
+
+/// Komut karosu ve birincil buton için basma geri bildirimi.
+/// Reduce Motion açıkken yalnız opaklık değişir, ölçek uygulanmaz.
+private struct WatchTileButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
 
 /// Saatte uygulama içi kısa tonlar (ön plan geri bildirimi).
 ///
@@ -1160,5 +1601,104 @@ enum WatchChime {
             append16(UInt16(bitPattern: sample))
         }
         return data
+    }
+}
+
+private struct WatchVehicleHealthSection: View {
+    let maintenanceTitle: String?
+    let maintenanceDueKM: Double?
+    let odometerKM: Double?
+    let tireMinPSI: Double?
+    let tireMinPosition: String?
+    let tireMinSeverity: String?
+
+    var body: some View {
+        VStack(spacing: WatchTheme.sm) {
+            if maintenanceTitle != nil || maintenanceDueKM != nil {
+                healthCard(title: "Bakım", systemImage: "wrench.and.screwdriver") {
+                    Text(maintenanceText)
+                        .font(WatchTheme.fontDetail)
+                        .foregroundStyle(maintenanceColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if let tireMinPSI {
+                healthCard(title: "Lastik basıncı", systemImage: "circle.dotted") {
+                    Text(tireText(tireMinPSI))
+                        .font(WatchTheme.fontDetail)
+                        .foregroundStyle(tireColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Araç sağlığı")
+    }
+
+    private var maintenanceText: String {
+        let title = maintenanceTitle ?? "Bakım"
+        guard let due = maintenanceDueKM else {
+            return "\(title) · km bilinmiyor"
+        }
+        guard let odometerKM else {
+            return "\(title) · hedef \(distanceText(due))"
+        }
+
+        let remaining = due - odometerKM
+        if remaining <= 0 {
+            return "\(title) · \(distanceText(abs(remaining))) gecikti"
+        }
+        return "\(title) · \(distanceText(remaining)) kaldı"
+    }
+
+    private var maintenanceColor: Color {
+        guard let due = maintenanceDueKM, let odometerKM else {
+            return WatchTheme.muted
+        }
+        return due <= odometerKM ? WatchTheme.negative : WatchTheme.warning
+    }
+
+    private var tireColor: Color {
+        switch tireMinSeverity?.lowercased() {
+        case "critical": return WatchTheme.negative
+        case "low": return WatchTheme.warning
+        default: return WatchTheme.primary
+        }
+    }
+
+    private func tireText(_ psi: Double) -> String {
+        let position = tireMinPosition ?? "En düşük"
+        let value = psi.formatted(.number.precision(.fractionLength(0...1)))
+        return "\(position) · \(value) PSI"
+    }
+
+    private func distanceText(_ kilometers: Double) -> String {
+        Measurement(value: kilometers, unit: UnitLength.kilometers)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+
+    private func healthCard<Content: View>(
+        title: String,
+        systemImage: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: WatchTheme.xs) {
+            Label(title, systemImage: systemImage)
+                .font(WatchTheme.fontSection)
+                .foregroundStyle(WatchTheme.accent)
+            content()
+        }
+        .padding(WatchTheme.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .fill(WatchTheme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: WatchTheme.card, style: .continuous)
+                .stroke(WatchTheme.outlineSubtle, lineWidth: 0.5)
+        )
+        .accessibilityElement(children: .combine)
     }
 }

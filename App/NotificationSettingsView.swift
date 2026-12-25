@@ -7,6 +7,7 @@ struct NotificationSettingsView: View {
     @AppStorage(GarageModel.leftOpenEnabledKey) private var leftOpenEnabled = true
     @AppStorage(GarageModel.coldMorningEnabledKey) private var coldMorningEnabled = false
     @AppStorage(GarageModel.coldMorningDepartureKey) private var departureMinutes = ColdMorningPolicy.defaultDepartureMinutes
+    @AppStorage(WeeklyDigestNotifier.enabledKey) private var weeklyDigestEnabled = false
 
     private var departureBinding: Binding<Date> {
         Binding(
@@ -39,6 +40,11 @@ struct NotificationSettingsView: View {
                         }
                         note("Son bilinen dış sıcaklık \(Int(ColdMorningPolicy.thresholdC)) °C veya altındaysa kalkıştan \(ColdMorningPolicy.leadMinutes) dk önce bildirim gelir. Klima kendiliğinden açılmaz; bildirime dokunup uygulamadan onaylarsın.")
                     }
+                    card(title: "Haftalık sürüş özeti", icon: "calendar.badge.clock") {
+                        Toggle("Pazar 19:00'da özet bildir", isOn: $weeklyDigestEnabled)
+                            .tint(DSColor.accent)
+                        note("Son 7 günün sürüş ve şarj özeti cihazda hesaplanıp bildirilir. Yapay zeka anahtarı gerekmez. Özet, uygulama her açıldığında güncellenir.")
+                    }
                     card(title: "Park hatırlatıcısı", icon: "parkingsign.circle") {
                         Toggle("Park halinde bildirim", isOn: $model.parkReminderEnabled)
                             .tint(DSColor.accent)
@@ -63,6 +69,9 @@ struct NotificationSettingsView: View {
             GarageModel.shared.leftOpenEnabled = value
         }
         .onChange(of: coldMorningEnabled) { _, _ in GarageModel.shared.evaluateColdMorning() }
+        .onChange(of: weeklyDigestEnabled) { _, _ in
+            WeeklyDigestNotifier.refresh(vin: GarageModel.shared.vehicles.first?.vin)
+        }
         .onChange(of: departureMinutes) { _, _ in GarageModel.shared.evaluateColdMorning() }
     }
 

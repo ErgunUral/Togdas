@@ -9,7 +9,13 @@ final class ToqdasNavigationTests: ToqdasUITestCase {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         XCTAssertTrue(back.waitForExistence(timeout: 5), "Geri düğmesi yok")
         back.tap()
-        XCTAssertTrue(DashboardScreen(app: app).tab("Bakım").waitForExistence(timeout: 5),
+        let dashboard = DashboardScreen(app: app)
+        for _ in 0..<2 where !dashboard.title.exists {
+            let nextBack = app.navigationBars.buttons.element(boundBy: 0)
+            guard nextBack.waitForExistence(timeout: 3) else { break }
+            nextBack.tap()
+        }
+        XCTAssertTrue(dashboard.title.waitForExistence(timeout: 5),
                       "Panoya dönülmedi")
     }
 
@@ -102,9 +108,9 @@ final class ToqdasNavigationTests: ToqdasUITestCase {
         let dashboard = DashboardScreen(app: app)
         dashboard.waitForLoad()
 
-        // Hesap artık ayrı sekme: menüden açılan yüzey yerine sekme seçilir.
-        dashboard.openMenu().tap(.accountCenter)
-        XCTAssertTrue(app.staticTexts["Hesap Merkezi"].waitForExistence(timeout: 10),
+        // Hesap artık ayrı sekme: doğrudan alt sekmeden açılır.
+        dashboard.selectTab("Hesap")
+        XCTAssertTrue(app.staticTexts["HESAP MERKEZİ"].waitForExistence(timeout: 10),
                       "Hesap sekmesi açılmadı")
         XCTAssertEqual(dashboard.tab("Hesap").textValue, "Seçili",
                        "Hesap sekmesi seçili bildirilmeli")

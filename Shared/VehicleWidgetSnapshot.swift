@@ -13,6 +13,8 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
     let bleReady: Bool
     let bleUpdatedAt: Date?
     let cloudUpdatedAt: Date?
+    /// Telefonun API yanıtını aldığı an; araç verisinin `cloudUpdatedAt` zamanından ayrıdır.
+    var cloudReceivedAt: Date?
     let savedAt: Date
     /// Son bilinen toplam kilometre; önbellekte yoksa nil. Tahmin yazılmaz.
     var odometerKM: Double?
@@ -34,6 +36,9 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
     var chargingAdded: String?
     var chargingRemaining: String?
     var chargingPower: String?
+    /// Son API/BLE örneğinde şarjın gerçekten aktif olup olmadığı.
+    /// Widget'ın eski "şarj sürüyor" snapshot'ında takılı kalmaması için ayrı taşınır.
+    var chargingActive: Bool = false
     /// "Aralık: 1.240 ₺" (Togg kaydı) ya da "Aralık: ≈ 1.240 ₺ · 9 şarj" (tahmin).
     var monthlyChargeText: String?
 
@@ -137,6 +142,12 @@ struct VehicleWidgetSnapshot: Codable, Equatable {
         return formatter.string(from: date)
     }
 
+    /// API yanıtının telefonda alındığı an. Araç telemetrisi zamanını temsil etmez.
+    var displayAPIReceivedAt: String? {
+        guard let cloudReceivedAt else { return nil }
+        return cloudReceivedAt.formatted(date: .omitted, time: .shortened)
+    }
+
     /// Widget ailesine göre renk: yalnızca canlı BLE yeşildir; bulut verisi
     /// tazelik taslağı vermez, turuncu ile "canlı değil" sinyali korunur.
     var freshnessIsLive: Bool {
@@ -164,6 +175,7 @@ extension VehicleWidgetSnapshot {
         bleReady = try c.decodeIfPresent(Bool.self, forKey: .bleReady) ?? false
         bleUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .bleUpdatedAt)
         cloudUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .cloudUpdatedAt)
+        cloudReceivedAt = try c.decodeIfPresent(Date.self, forKey: .cloudReceivedAt)
         savedAt = try c.decodeIfPresent(Date.self, forKey: .savedAt) ?? Date()
         odometerKM = try c.decodeIfPresent(Double.self, forKey: .odometerKM)
         outsideTemperatureC = try c.decodeIfPresent(Double.self, forKey: .outsideTemperatureC)
@@ -174,6 +186,7 @@ extension VehicleWidgetSnapshot {
         chargingAdded = try c.decodeIfPresent(String.self, forKey: .chargingAdded)
         chargingRemaining = try c.decodeIfPresent(String.self, forKey: .chargingRemaining)
         chargingPower = try c.decodeIfPresent(String.self, forKey: .chargingPower)
+        chargingActive = try c.decodeIfPresent(Bool.self, forKey: .chargingActive) ?? false
         monthlyChargeText = try c.decodeIfPresent(String.self, forKey: .monthlyChargeText)
     }
 }

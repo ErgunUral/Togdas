@@ -28,24 +28,24 @@ struct ChargingBudgetCard: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Şarj Bütçesi", systemImage: "gauge.with.dots.needle.50percent")
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                 Spacer()
                 Text(monthTitle(ChargingSpendStore.monthString()))
-                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(hasSpend ? ChargingBudget.money(budget.spentTRY) : "—")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(ToggTheme.text(.display, weight: .bold))
                     .foregroundStyle(hasSpend ? tint : DSColor.muted)
                     .monospacedDigit()
                 if hasLimit {
                     Text("/ \(ChargingBudget.money(limit))")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(DSColor.muted)
+                        .font(ToggTheme.text(.caption, weight: .semibold)).foregroundStyle(DSColor.muted)
                 }
                 Spacer()
                 if hasLimit, hasSpend {
                     Text(budget.percentText)
-                        .font(.system(size: 13, weight: .bold)).foregroundStyle(tint)
+                        .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(tint)
                         .monospacedDigit()
                 }
             }
@@ -53,15 +53,15 @@ struct ChargingBudgetCard: View {
                 ProgressView(value: budget.ratio)
                     .tint(tint)
                 Text(budget.message)
-                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 4) {
                 HStack {
-                    Text("Aylık limit").font(.system(size: 11)).foregroundStyle(DSColor.muted)
+                    Text("Aylık limit").font(ToggTheme.text(.caption)).foregroundStyle(DSColor.muted)
                     Spacer()
                     Text(hasLimit ? ChargingBudget.money(limit) : "Kapalı")
-                        .font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.white)
                         .monospacedDigit()
                 }
                 Slider(value: limitBinding, in: 0...30_000, step: 500)
@@ -71,15 +71,15 @@ struct ChargingBudgetCard: View {
             }
             if !hasSpend {
                 Text("Bu ay harcama verisi yok. Seyahatname → Şarj → Bu ay görünümü açıldığında sunucudan gelen gerçek tutar buraya işlenir.")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let updatedAt {
                 Text("Son güncelleme: \(updatedText(updatedAt)). Harcama sunucunun gerçek şarj toplamıdır; tahmin değildir.")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text("Bütçe yalnız uyarı amaçlıdır; ödeme veya otomatik kesinti yapılmaz. %80 ve %100 eşiklerinde ayda bir bildirim gönderilir.")
-                .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18).dsCard()

@@ -80,11 +80,12 @@ struct WatchSnapshotProvider: TimelineProvider {
 /// Komplikasyon renkleri. Uygulamanın kurumsal paletiyle hizalı; widget
 /// hedefi `DashboardTheme`'i derlemediği için değerler burada.
 enum ComplicationPalette {
-    static let accent = Color(red: 0x31 / 255, green: 0xE6 / 255, blue: 0xD0 / 255)
+    // iPhone kurumsal paletiyle (ToggTheme / WatchTheme) birebir hizalı.
+    static let accent = Color(red: 0xD9 / 255, green: 0xB2 / 255, blue: 0x6F / 255)
     static let warning = Color(red: 1.0, green: 0x91 / 255, blue: 0.0)
     static let negative = Color(red: 1.0, green: 0x3D / 255, blue: 0.0)
-    static let neutral = Color(red: 0x7D / 255, green: 0x8A / 255, blue: 0x99 / 255)
-    static let dimText = Color(red: 0x9A / 255, green: 0xA6 / 255, blue: 0xB2 / 255)
+    static let neutral = Color(red: 0xA7 / 255, green: 0xB4 / 255, blue: 0xC6 / 255)
+    static let dimText = Color(red: 0xA7 / 255, green: 0xB4 / 255, blue: 0xC6 / 255)
     static let track = Color.white.opacity(0.18)
 
     static func color(_ tone: VisualTone) -> Color {
@@ -135,7 +136,7 @@ struct CarLockGlyph: View {
             CarTopShape()
                 .stroke(ComplicationPalette.neutral, lineWidth: 2)
             Image(systemName: lockSymbol(presentation))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(.footnote, weight: .bold))
                 .foregroundStyle(ComplicationPalette.color(presentation.lockTone))
                 .widgetAccentable()
         }
@@ -156,7 +157,7 @@ struct ComplicationRectangularView: View {
             CarLockGlyph(presentation: p)
             VStack(alignment: .leading, spacing: 0) {
                 Text("TOQDAS")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(.caption2, weight: .bold))
                     .foregroundStyle(ComplicationPalette.accent)
                     .widgetAccentable()
                 HStack(spacing: 4) {
@@ -165,13 +166,13 @@ struct ComplicationRectangularView: View {
                         .foregroundStyle(p.isLastKnown ? ComplicationPalette.dimText : .primary)
                     if p.isLastKnown {
                         Text("son bilinen")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(.caption2, weight: .semibold))
                             .foregroundStyle(.secondary)
                     }
                 }
                 .lineLimit(1)
                 Text("\(p.summaryText) · 12 V \(aux.valueText)")
-                    .font(.system(size: 11))
+                    .font(.system(.caption))
                     .foregroundStyle(aux.tone == .negative || aux.tone == .warning
                                      ? ComplicationPalette.color(aux.tone) : .secondary)
                     .lineLimit(1)
@@ -187,12 +188,12 @@ struct ComplicationRectangularView: View {
     @ViewBuilder private var statusLine: some View {
         if !p.statusText.isEmpty {
             Text(p.statusText)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(ComplicationPalette.color(p.isCharging && !p.isStale ? .positive : p.lockTone))
                 .lineLimit(1)
         } else if let updated = p.updatedAt {
             Text(updated, style: .relative)
-                .font(.system(size: 11))
+                .font(.system(.caption))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -212,18 +213,22 @@ struct ComplicationCircularView: View {
     let entry: WatchSnapshotEntry
     var body: some View {
         let p = entry.presentation
+        let battery = p.ring(.battery)
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Image(systemName: lockSymbol(p))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(.headline, weight: .semibold))
                     .foregroundStyle(ComplicationPalette.color(p.lockTone))
                     .widgetAccentable()
-                Text(p.ring(.battery).valueText)
-                    .font(.system(size: 11, weight: .semibold))
-                Text("Kilit")
-                    .font(.system(size: 8))
+                Text(battery.valueText)
+                    .font(.system(.caption, weight: .semibold))
+                    .foregroundStyle(ComplicationPalette.color(battery.tone))
+                Text(shortStatus(p))
+                    .font(.system(.caption2, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .widgetLabel { Text(shortStatus(p)) }
@@ -297,10 +302,10 @@ struct GaugeCircularView: View {
                 } currentValueLabel: {
                     VStack(spacing: -1) {
                         Text(tile.valueText)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(.footnote, weight: .semibold))
                             .minimumScaleFactor(0.6)
                         Text(tile.title)
-                            .font(.system(size: 8))
+                            .font(.system(.caption2))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -311,15 +316,15 @@ struct GaugeCircularView: View {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
                         Image(systemName: tile.symbol)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .foregroundStyle(ComplicationPalette.color(tile.tone))
                             .widgetAccentable()
                         Text(tile.valueText)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
                         Text(tile.title)
-                            .font(.system(size: 8))
+                            .font(.system(.caption2))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -338,7 +343,7 @@ struct GaugeCornerView: View {
 
     var body: some View {
         Text(tile.valueText)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.system(.subheadline, weight: .semibold))
             .foregroundStyle(ComplicationPalette.color(tile.tone))
             .widgetAccentable()
             .widgetLabel {
@@ -367,20 +372,20 @@ struct GaugeRectangularView: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: tile.symbol)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(ComplicationPalette.color(tile.tone))
                 .widgetAccentable()
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 0) {
                 Text("TOQDAS · \(tile.title.uppercased())")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(.caption2, weight: .bold))
                     .foregroundStyle(ComplicationPalette.accent)
                     .lineLimit(1)
                 Text(tile.valueText)
                     .font(.headline)
                     .lineLimit(1)
                 Text(tile.detailText)
-                    .font(.system(size: 11))
+                    .font(.system(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)

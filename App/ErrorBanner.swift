@@ -35,14 +35,14 @@ struct ErrorBanner: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 17))
+                    .font(ToggTheme.text(.headline))
                     .foregroundStyle(accent)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(error.title)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(ToggTheme.text(.body, weight: .bold))
                         .foregroundStyle(.white)
                     Text(error.message)
-                        .font(.system(size: 11))
+                        .font(ToggTheme.text(.caption))
                         .foregroundStyle(DSColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -50,7 +50,7 @@ struct ErrorBanner: View {
                 if let onDismiss {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ToggTheme.text(.caption, weight: .bold))
                             .foregroundStyle(DSColor.muted)
                     }
                     .buttonStyle(.plain)
@@ -60,7 +60,7 @@ struct ErrorBanner: View {
 
             if let recovery = error.recovery {
                 Text(recovery)
-                    .font(.system(size: 10))
+                    .font(ToggTheme.text(.micro))
                     .foregroundStyle(DSColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -68,7 +68,7 @@ struct ErrorBanner: View {
             HStack(spacing: 8) {
                 if error.isRetryable, let onRetry {
                     Button("Tekrar dene", action: onRetry)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(ToggTheme.text(.caption, weight: .semibold))
                         .buttonStyle(.bordered)
                         .tint(accent)
                 }
@@ -76,7 +76,7 @@ struct ErrorBanner: View {
                     Button(showDetail ? "Ayrıntıyı gizle" : "Ayrıntı") {
                         showDetail.toggle()
                     }
-                    .font(.system(size: 10))
+                    .font(ToggTheme.text(.micro))
                     .buttonStyle(.plain)
                     .foregroundStyle(DSColor.muted)
                 }

@@ -1,6 +1,6 @@
-# Playwright Kapsam Raporu — 2026-12-13 (koşum sonrası)
+# Playwright Kapsam Raporu — 2026-12-18 (güncel)
 
-> EPDK manuel koşusu 2026-12-13'te yapıldı: **7/7 passed**. Güncel `Docs/EPDK-schema-snapshot.md`
+> EPDK manuel koşusu en son 2026-12-13'te yapıldı: **7/7 passed**. Güncel `Docs/EPDK-schema-snapshot.md`
 > 17.375 istasyon içeriyor (2026-12-12 tarihli içerik, yalnız alan adları). Önceki 2026-11-12 raporu
 > EPDK kodunun henüz olmadığını söylüyordu; EPDK spec'i `b2528fb` ile eklenmişti.
 
@@ -32,7 +32,7 @@
 
 **Örtülü kritik yol sayısı:** **13 / 15**
 - EPDK: 6/7 (E1–E6 kodlu ve yeşil; E7 gözlemci, bilinçli kod dışı)
-- KeySharing: 9/11 (K1–K6, K5b, K8, K10 kodlu ve yeşil — 10/10, 2026-12-13; K7 saha; K9 saha kaydına bağlı)
+- KeySharing: 9/11 (K1–K6, K5b, K8, K10 kodlu ve yeşil — 2026-12-13; K7 saha; K9 saha kaydına bağlı)
 
 **Boşluklar (öncelik sırasıyla):**
 1. **EPDK CI'da değil** — `.github/workflows/ci.yml` yalnız `unit` + `ui` işleri içeriyor; plandaki `playwright-epdk` gece cron job'u henüz uygulanmadı. Koşum şu an manuel.
@@ -49,17 +49,14 @@
 
 - `playwright/tests/epdk-contract.spec.ts` — E1:68, E3:86, E5:94, E2:100, E2b:119, E4:134, E6:155
 - `playwright/tests/key-sharing.spec.ts` — K1:19, K2:35, K3:42, K4:49, K5:56, K5b:69, K6:80
-- `npx playwright test --list` (2026-12-05): **14 test / 2 dosya**, derleme hatası yok
-- `npx playwright test --project=chromium` (2026-12-05): **7/7 passed, 4,2 sn**
-- `EPDK_CONTRACT_RUN=1 npx playwright test --project=epdk` (2026-12-05): **7/7 passed, 1,9 sn**
-- `Docs/EPDK-schema-snapshot.md` (2026-12-05): numRows **17.349**, 20 kayıt örneklendi, yalnız alan adları
+- `npx playwright test --list` (2026-12-05): **17 test / 2 dosya**, derleme hatası yok
 - Planlar: `Docs/Playwright-EPDK-plan.md` (rev. 3), `Docs/Playwright-KeySharing-plan.md`
 
 ## İki yüzeyin toplam durumu
 
 | Yüzey | Araç | Fonksiyon | Son koşum | Not |
 |---|---|---|---|---|
-| iOS app (Swift) | `swift test` | **668** | **668/668, 0 failure** (2026-12-05) | bu oturumda koşuldu; yeşil taban |
-| Web (Playwright) | `playwright test` | **14** | **14/14 passed** (EPDK 7/7 + KeySharing 7/7, 2026-12-05) | EPDK manuel; CI job'u hâlâ yok |
+| iOS app (Swift) | `swift test` | **988** | **988/988, 0 failure** (2026-12-18) | bu oturumda koşuldu; yeşil taban |
+| Web (Playwright) | `playwright test` | **17** | **EPDK 7/7 + KeySharing 7/7 passed** (2026-12-05) | EPDK manuel; CI job'u hâlâ yok |
 
-*Rapor tarihi: 2026-12-05 · Playwright HEAD: `b2528fb` (EPDK), `e8b1c56` (KeySharing) · Swift test sayısı canlı koşumdan.*
+*Rapor tarihi: 2026-12-18 · Playwright HEAD: `b2528fb` (EPDK), `e8b1c56` (KeySharing) · Swift test sayısı canlı koşumdan.*

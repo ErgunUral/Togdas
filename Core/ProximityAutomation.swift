@@ -42,6 +42,13 @@ enum AutoUnlockReverifyPolicy {
         guard let elapsedSinceAutoUnlock else { return true }
         return elapsedSinceAutoUnlock >= lockGrace
     }
+
+    /// Grace dolana kadar beklenecek süre; uzaklaşma grace içinde olduysa
+    /// kilitleme bu süre sonunda yeniden değerlendirilir (atlanmaz).
+    static func remainingGrace(elapsedSinceAutoUnlock: TimeInterval?) -> TimeInterval {
+        guard let elapsedSinceAutoUnlock else { return 0 }
+        return max(0, lockGrace - elapsedSinceAutoUnlock)
+    }
 }
 
 enum ProximityProfile: String, CaseIterable, Identifiable, Hashable {
@@ -208,6 +215,7 @@ struct ProximityGate: Equatable {
     private var kalmanEstimate: Double?
     private var kalmanVariance = 8.0
     private var requiresFarBeforeApproach = false
+    private var departureOnBaseline = false
 
     var isAwaitingFarBaseline: Bool { requiresFarBeforeApproach }
 
@@ -274,7 +282,11 @@ struct ProximityGate: Equatable {
             presence = .far
             if requiresFarBeforeApproach {
                 requiresFarBeforeApproach = false
-                return nil
+                // Uzun kopma sonrası ilk uzak taban: kilitleme isteniyorsa
+                // bu uzaklaşma ayrılma olarak bildirilir (açma değil).
+                let lockOnBaseline = departureOnBaseline
+                departureOnBaseline = false
+                return lockOnBaseline ? .departed : nil
             }
             // Uygulama etkinleştirildiğinde ilk ölçüm uzaksa durum belirlenir,
             // ancak ayrılma eylemi yalnızca yakında görüldükten sonra tetiklenir.
@@ -323,8 +335,9 @@ struct ProximityGate: Equatable {
 
     /// New authenticated BLE session must establish a fresh far baseline before
     /// an approach can trigger automatic unlocking.
-    mutating func requireFreshCycle() {
+    mutating func requireFreshCycle(departureOnBaseline: Bool = false) {
         reset()
         requiresFarBeforeApproach = true
+        self.departureOnBaseline = departureOnBaseline
     }
 }

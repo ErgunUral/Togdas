@@ -83,6 +83,29 @@ final class ProximityAutomationTests: XCTestCase {
         XCTAssertEqual(invalidGate.presence, .unknown)
     }
 
+    func testLongSplitLockOnBaselineReportsDepartureWhenFarBaselineCompletes() {
+        let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
+        var gate = ProximityGate(calibration: calibration)
+        gate.requireFreshCycle(departureOnBaseline: true)
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 8))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 11))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 14))
+        // Taban tamamlanınca kilitleme için ayrılma bildirilir.
+        XCTAssertEqual(gate.update(rssi: -95, now: t0 + 17), .departed)
+        XCTAssertFalse(gate.isAwaitingFarBaseline)
+    }
+
+    func testDefaultFreshCycleBaselineDoesNotReportDeparture() {
+        let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
+        var gate = ProximityGate(calibration: calibration)
+        gate.requireFreshCycle()
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 8))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 11))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 14))
+        XCTAssertNil(gate.update(rssi: -95, now: t0 + 17))
+        XCTAssertFalse(gate.isAwaitingFarBaseline)
+    }
+
     func testNewBleSessionRequiresFarBaselineBeforeNewApproachCanUnlock() {
         let calibration = ProximityCalibration(nearSample: -75, farSample: -95)
         var gate = ProximityGate(calibration: calibration)
@@ -198,5 +221,12 @@ final class ProximityAutomationTests: XCTestCase {
         XCTAssertFalse(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 5))
         XCTAssertFalse(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 89))
         XCTAssertTrue(AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: 90))
+    }
+
+    func testGraceRemainingWaitsForTheRestOfNinetySeconds() {
+        XCTAssertEqual(AutoUnlockReverifyPolicy.remainingGrace(elapsedSinceAutoUnlock: 30), 60)
+        XCTAssertEqual(AutoUnlockReverifyPolicy.remainingGrace(elapsedSinceAutoUnlock: 90), 0)
+        XCTAssertEqual(AutoUnlockReverifyPolicy.remainingGrace(elapsedSinceAutoUnlock: 200), 0)
+        XCTAssertEqual(AutoUnlockReverifyPolicy.remainingGrace(elapsedSinceAutoUnlock: nil), 0)
     }
 }

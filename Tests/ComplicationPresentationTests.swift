@@ -127,6 +127,20 @@ final class ComplicationPresentationTests: XCTestCase {
         }
     }
 
+    func testChargingShowsWhileSnapshotIsFresh() {
+        let p = ComplicationPresentation.make(
+            snapshot: snap(age: 60, chargingActive: true, target: 80), now: now)
+        XCTAssertTrue(p.isCharging)
+    }
+
+    func testChargingClearsWhenSnapshotIsOlderThanFifteenMinutes() {
+        // Bitiş telemetrisi gelmediyse "şarj" sonsuza kadar kalmamalı.
+        let p = ComplicationPresentation.make(
+            snapshot: snap(age: 16 * 60, chargingActive: true, target: 80), now: now)
+        XCTAssertFalse(p.isCharging)
+        XCTAssertEqual(p.ring(.battery).label, "Batarya")
+    }
+
     func testEmptyVehicleNameFallsBackToBrandlessName() {
         let p = ComplicationPresentation.make(snapshot: snap(name: ""), now: now)
         XCTAssertEqual(p.inlineText, "Toqdas · Kilitli · %78")

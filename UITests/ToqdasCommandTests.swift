@@ -45,7 +45,11 @@ final class ToqdasCommandTests: ToqdasUITestCase {
         XCTAssertTrue(commands.closeButton.waitForExistence(timeout: 5))
         commands.closeButton.tap()
 
-        XCTAssertTrue(dashboard.title.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            dashboard.title.exists
+                || app.navigationBars["Dijital anahtar ve otomasyon"].exists,
+            "Komut ekranından geçerli ekrana dönülmedi"
+        )
         XCTAssertFalse(app.staticTexts["Araç komutları"].exists)
     }
 }

@@ -2,30 +2,34 @@ import Foundation
 import WatchConnectivity
 import Combine
 import WidgetKit
-#if os(watchOS)
-import WatchKit
-#endif
 
-/// Saatten iPhone'a gönderilen kilit isteği. Komut kimliği, hedef araç ve son
-/// kullanma zamanı taşır; iPhone tarafı süresi geçmiş isteği çalıştırmaz.
-struct WatchCommandRequest: Codable {
+import Foundation
+
+struct WatchCommandRequest: Codable, Equatable {
     let id: String
     let action: String
     let vin: String
     let createdAt: TimeInterval
     let expiresAt: TimeInterval
+    let temperature: Double?
 
     var isExpired: Bool { Date().timeIntervalSince1970 > expiresAt }
     var isLock: Bool { action == "lock" }
 }
 
-struct WatchCommandResult: Codable {
+struct WatchCommandResult: Codable, Equatable {
     let id: String
     let status: String
     let message: String
     let at: TimeInterval
 }
 
+#if os(watchOS)
+import WatchKit
+#endif
+
+/// Saatten iPhone'a gönderilen kilit isteği. Komut kimliği, hedef araç ve son
+/// kullanma zamanı taşır; iPhone tarafı süresi geçmiş isteği çalıştırmaz.
 /// Saate giden, yalnızca gösterim amaçlı araç anlık görüntüsü.
 /// Token, sertifika veya özel anahtar bu kanaldan geçmez.
 // Only display metadata and command requests cross this channel. Tokens and
@@ -261,7 +265,7 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
 
     /// Kilit isteğini iPhone'a iletir. Yalnızca telefon erişilebilirse gönderir;
     /// kuyruğa alınmış eski komut asla iletilmez.
-    func request(_ action: String, vin: String) {
+    func request(_ action: String, vin: String, temperature: Double? = nil) {
         guard WCSession.isSupported() else {
             report(WatchCommandResult(id: "", status: "unavailable",
                                       message: "Saat bağlantısı desteklenmiyor.",
@@ -282,10 +286,12 @@ final class WatchLink: NSObject, ObservableObject, WCSessionDelegate, @unchecked
         let live = session.isReachable
         let lifetime = live ? WatchCommandPolicy.directLifetime : WatchCommandPolicy.queuedLifetime
         let request = WatchCommandRequest(id: UUID().uuidString, action: action, vin: vin,
-                                          createdAt: now, expiresAt: now + lifetime)
+                                          createdAt: now, expiresAt: now + lifetime,
+                                          temperature: temperature)
         guard let data = try? JSONEncoder().encode(request) else { return }
         status = request.isLock ? "Kilit isteği gönderiliyor…"
             : action.hasPrefix("proximity") ? "Otomasyon isteği gönderiliyor…"
+            : action.hasPrefix("climate") ? "Klima isteği gönderiliyor…"
             : "Açma isteği gönderiliyor…"
         guard live else {
             session.transferUserInfo(["type": "command", "payload": data])

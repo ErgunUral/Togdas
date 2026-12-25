@@ -129,7 +129,7 @@ struct AccountCenterView: View {
                         .fill(DSColor.accentSoft)
                         .frame(width: 44, height: 44)
                     Image(systemName: "bell.badge.fill")
-                        .font(.system(size: 18)).foregroundStyle(DSColor.accent)
+                        .font(ToggTheme.text(.headline)).foregroundStyle(DSColor.accent)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -244,7 +244,7 @@ struct AccountCenterView: View {
                 Spacer(minLength: 4)
                 if item.ticketID != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(DSColor.muted)
+                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(DSColor.muted)
                         .accessibilityHidden(true)
                 }
             }

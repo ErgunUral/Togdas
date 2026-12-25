@@ -14,6 +14,7 @@ struct PremiumControlsSection: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Cam ve Güvenlik")
                 .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
+                .accessibilityIdentifier("windows.security")
 
             VStack(alignment: .leading, spacing: 12) {
                 // Kapatma birincil: güvenli ve sık. Açma ikincil ve onaylı:

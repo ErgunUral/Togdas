@@ -59,6 +59,11 @@ struct ToqdasWidgetBundle: WidgetBundle {
     var body: some Widget {
         ToqdasVehicleStatusWidget()
         ChargingLiveActivity()
+        DriveLiveActivity()
+        if #available(iOS 18.0, *) {
+            CarLockControl()
+            CarUnlockControl()
+        }
     }
 }
 
@@ -148,10 +153,17 @@ private struct VehicleStatusView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
-            Text("Son erişim: \(snapshot.displayLastAccess)")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            if let receivedAt = snapshot.displayAPIReceivedAt {
+                Text("API alındı: \(receivedAt)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else {
+                Text("Son erişim: \(snapshot.displayLastAccess)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -191,10 +203,17 @@ private struct VehicleStatusView: View {
                 metric("road.lanes", snapshot.displayRange, label: "Menzil")
             }
             freshness(snapshot)
-            Text("Son erişim: \(snapshot.displayLastAccess)")
-                .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(.white.opacity(0.5))
-                .lineLimit(1)
+            if let receivedAt = snapshot.displayAPIReceivedAt {
+                Text("API alındı: \(receivedAt)")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .lineLimit(1)
+            } else {
+                Text("Son erişim: \(snapshot.displayLastAccess)")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .lineLimit(1)
+            }
         }
         .accessibilityElement(children: .combine)
     }

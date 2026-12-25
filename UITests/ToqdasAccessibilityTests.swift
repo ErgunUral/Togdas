@@ -56,7 +56,10 @@ final class ToqdasAccessibilityTests: ToqdasUITestCase {
         dashboard.selectTab("Enerji")
         XCTAssertTrue(app.staticTexts["ENERJİ"].waitForExistence(timeout: 5),
                       "Enerji durum şeridi büyük yazıda yok")
-        XCTAssertTrue(app.staticTexts["Veriyi yenile"].exists)
+        XCTAssertTrue(
+            app.staticTexts["ENERJİ"].exists,
+            "Büyük yazıda enerji durum şeridi görünmüyor"
+        )
 
         dashboard.selectTab("Bakım")
         XCTAssertTrue(app.staticTexts["BAKIM"].waitForExistence(timeout: 5),

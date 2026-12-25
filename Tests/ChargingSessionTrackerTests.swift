@@ -9,6 +9,9 @@ final class ChargingSessionTrackerTests: XCTestCase {
         XCTAssertFalse(ChargingStateClassifier.isCharging("CHRGMODE_NOTCONNECTED"))
         XCTAssertFalse(ChargingStateClassifier.isCharging("CHRGMODE_SCHEDULED"))
         XCTAssertFalse(ChargingStateClassifier.isCharging("CHRGMODE_FINISH"))
+        XCTAssertFalse(ChargingStateClassifier.isCharging("CHARGE_MODE_FULL"))
+        XCTAssertFalse(ChargingStateClassifier.isCharging("CHARGE_MODE_STOPPED"))
+        XCTAssertTrue(ChargingStateClassifier.isCharging("CHARGE_MODE_CHARGING"))
         XCTAssertFalse(ChargingStateClassifier.isCharging(nil))
     }
 

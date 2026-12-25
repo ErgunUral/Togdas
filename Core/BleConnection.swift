@@ -1,10 +1,16 @@
 import CoreBluetooth
 import CryptoKit
 import Foundation
+import OSLog
 import Security
 
+private let bleLogger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "com.toqdas.ios.dev",
+    category: "BLE"
+)
+
 private func bleLog(_ message: String) {
-    NSLog("[ToqdasBLE] %@", message)
+    bleLogger.debug("\(message, privacy: .private(mask: .hash))")
 }
 
 /// BLE taşıma + dijital anahtar el sıkışması.
@@ -43,6 +49,8 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     @Published private(set) var lockConfirmationCount = 0
     @Published private(set) var diagnosticEvents = BLEDiagnosticStore.load()
     private var lastLoggedTelemetrySummary: String?
+    /// Son kaydedilen ham telemetri (sayaç hariç); yalnız değişimde yazılır.
+    private var lastRawTelemetry: [UInt8]?
     private var lastRSSIDiagnosticAt: Date?
     private var lastRSSIDiagnosticValue: Int?
 
@@ -193,6 +201,23 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         guard let telemetry else { return false }
         let age = Date().timeIntervalSince(telemetry.receivedAt)
         return age >= 0 && age < BLECommandPolicy.telemetryFreshness
+    }
+
+    /// Kullanıcı açıkça yenile istediğinde bağlı araçtan yeni telemetri paketi ister.
+    /// Okunabilir değilse bildirim akışı zaten tek güncelleme kaynağıdır.
+    @discardableResult
+    func requestFreshTelemetry() -> Bool {
+        guard state.isReady, let peripheral, let telemetryChar else {
+            recordDiagnostic("telemetry_refresh_skipped · BLE oturumu hazır değil")
+            return false
+        }
+        guard telemetryChar.properties.contains(.read) else {
+            recordDiagnostic("telemetry_refresh_waiting · telemetri bildirim akışı bekleniyor")
+            return false
+        }
+        recordDiagnostic("telemetry_refresh_requested · araçtan güncel telemetri isteniyor")
+        peripheral.readValue(for: telemetryChar)
+        return true
     }
 
     /// Common UI gate for lock/unlock and watch commands.
@@ -459,6 +484,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         carTimeAtRead = nil
         carTimeReadAt = nil
         lastLoggedTelemetrySummary = nil
+        lastRawTelemetry = nil
         pendingCommand = nil
         pendingCommandNonce = nil
         lastCommandReceipt = nil
@@ -513,7 +539,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         bleLog("bağlanılıyor: \(peripheral.name ?? "isimsiz") id=\(peripheral.identifier)")
         state = .connecting
         lastEvent = "Bağlanıyor…"
-        print("[BLE] connecting to \(peripheral.name ?? "?") id=\(peripheral.identifier)")
+        bleLog("[BLE] connecting to \(peripheral.name ?? "?") id=\(peripheral.identifier)")
     }
 
     // MARK: - Dijital anahtar / el sıkışma
@@ -574,7 +600,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         state = .certificate
         lastEvent = "Sertifika araca sunuluyor…"
         recordDiagnostic("cert_present · sertifika sunumu başladı; sunucu araç anahtarı \(trustedCarKey == nil ? "yok" : "var")")
-        print("[BLE] presenting certificate vin=…\(vin.suffix(4)) frames=\(certificateFrames.count) firstTime=\(trustedCarKey == nil) initialRequestSeen=\(initialKeyRequestSeen)")
+        bleLog("[BLE] presenting certificate vin=…\(vin.suffix(4)) frames=\(certificateFrames.count) firstTime=\(trustedCarKey == nil) initialRequestSeen=\(initialKeyRequestSeen)")
 
         // Resmî akış: araç önce 1000000001000000 ile sertifika isteğini gönderir,
         // ardından iki sertifika çerçevesi sırayla yazılır ve her çerçevenin
@@ -595,7 +621,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             guard !Task.isCancelled, let self else { return }
             await MainActor.run {
                 guard self.waitingForInitialKeyRequest else { return }
-                print("[BLE] initial certificate request not seen; presenting after fallback")
+                bleLog("[BLE] initial certificate request not seen; presenting after fallback")
                 self.lastEvent = "Araç sertifika isteği görülmedi; sertifika yine de sunuluyor"
                 self.startCertificateFrames()
             }
@@ -629,7 +655,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         let number = certificateFrameIndex + 1
         let frame = certificateFrames[certificateFrameIndex]
         certificateFrameIndex += 1
-        print("[BLE] certificate frame \(number)/\(certificateFrames.count) len=\(frame.count)")
+        bleLog("[BLE] certificate frame \(number)/\(certificateFrames.count) len=\(frame.count)")
         enqueue(frame, to: commandChar)
         if number == 1, certificateFrames.count > 1 {
             armFrameTwoFallback()
@@ -643,7 +669,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             guard !Task.isCancelled, let self else { return }
             await MainActor.run {
                 guard self.certificateFrameIndex == 1, !self.certificateFrame2AckReceived else { return }
-                print("[BLE] frame 1 ack not seen; sending frame 2 after fallback")
+                bleLog("[BLE] frame 1 ack not seen; sending frame 2 after fallback")
                 self.sendNextCertificateFrame()
             }
         }
@@ -654,7 +680,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
               !certificateWritesFinished,
               !certificateFrames.isEmpty else { return }
         certificateWritesFinished = true
-        print("[BLE] certificate frames written")
+        bleLog("[BLE] certificate frames written")
     }
 
     private func requestVehicleKey(force: Bool = false) {
@@ -663,7 +689,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         waitingForVehicleKey = true
         state = .certificate
         lastEvent = "Sertifika sunuldu; araç doğrulama anahtarı isteniyor"
-        print("[BLE] vehicle key request (force=\(force))")
+        bleLog("[BLE] vehicle key request (force=\(force))")
         enqueue(BLEProtocol.vehicleKeyRequest, to: commandChar)
         armPairingTimeout(10)
     }
@@ -851,7 +877,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         if pendingCommand?.isAuto != true {
             advanceCommandReceipt(.queued, detail: lastEvent)
         }
-        print("[BLE] command nonce request 1300000001000000")
+        bleLog("[BLE] command nonce request 1300000001000000")
         enqueue(BLEProtocol.commandNonce, to: commandChar)
         recordDiagnostic("nonce_requested · tek kullanımlık komut sorusu")
         armCommandTimeout(8, "Araç tek kullanımlık komut sorusu göndermedi.")
@@ -877,7 +903,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
                 challenge: nonce,
                 signature: signature
             )
-            print("[BLE] signed command action=\(pendingCommand.action) code=\(pendingCommand.code) len=\(packet.count)")
+            bleLog("[BLE] signed command action=\(pendingCommand.action) code=\(pendingCommand.code) len=\(packet.count)")
             recordDiagnostic("nonce_packet_prepared · imzalı komut gönderildi: \(pendingCommand.action) · kaynak=\(pendingCommand.source)")
             lastEvent = "İmzalı \(pendingCommand.action.lowercased()) komutu gönderiliyor"
             if !pendingCommand.isAuto {
@@ -906,6 +932,10 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     private func finishPendingCommand(error: String) {
         let hadPendingCommand = pendingCommand != nil
         let wasAuto = pendingCommand?.isAuto == true
+        let shouldCloseWindowsAfterProximityLockFailure =
+            pendingCommand?.code == 1 &&
+            !wasAuto &&
+            pendingCommand?.source.hasPrefix("yakınlık") == true
         let message = error
         commandTimeoutTask?.cancel()
         commandTimeoutTask = nil
@@ -918,6 +948,11 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             advanceCommandReceipt(.failed, detail: message, failureReason: .protocolTimeout)
         }
         recordDiagnostic("protocol_response_timeout · \(message)")
+        if shouldCloseWindowsAfterProximityLockFailure {
+            // Uzaklaşma kilidi onaylanmasa bile camlar açık kalmasın.
+            closeWindowsOnDeparture()
+            recordDiagnostic("auto_windows_close_timeout · uzaklaşma kilidi onaylanmadı; cam kapatma ayrıca denendi")
+        }
     }
 
     private func acceptCommandAck() {
@@ -965,7 +1000,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             lastEvent = narration.event
             advanceCommandReceipt(.verified, detail: narration.detail, note: narration.note)
             if targetLocked {
-                print("[BLE] lock state confirmed by fresh signed telemetry")
+                bleLog("[BLE] lock state confirmed by fresh signed telemetry")
                 recordDiagnostic(narration.note == nil
                     ? "Kilitli durum taze imzalı telemetriyle doğrulandı"
                     : "lock_noop · araç zaten kilitliydi; komut durum değiştirmedi")
@@ -1071,7 +1106,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         writing = true
         let type: CBCharacteristicWriteType = item.characteristic.properties.contains(.write) ? .withResponse : .withoutResponse
         if type == .withoutResponse {
-            print("[BLE] warning: \(item.characteristic.uuid.uuidString) has no write-with-response")
+            bleLog("[BLE] warning: \(item.characteristic.uuid.uuidString) has no write-with-response")
         }
         lastWrittenLength = item.data.count
         peripheral.writeValue(item.data, for: item.characteristic, type: type)
@@ -1103,7 +1138,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         if vehicleKeyFrameLength == 72 || vehicleKeyFrameLength == 73 {
             packet[2] = UInt8(vehicleKeyFrameLength - 8)
         }
-        print("[BLE] challenge request len=\(packet[2])")
+        bleLog("[BLE] challenge request len=\(packet[2])")
         enqueue(packet, to: commandChar)
         armTimeout(8, .handshakeTimeout("Araç kimlik doğrulama sorusu göndermedi."))
     }
@@ -1226,13 +1261,13 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard peripheral === self.peripheral else { return }
         guard error == nil, let services = peripheral.services else {
-            print("[BLE] service discovery error: \(String(describing: error))")
+            bleLog("[BLE] service discovery error: \(String(describing: error))")
             noteFailure(.serviceDiscovery)
             state = .failed(.serviceDiscoveryFailed)
             lastEvent = "Araç servisleri bulunamadı; yeniden denenecek"
             return
         }
-        print("[BLE] services: \(services.map { $0.uuid.uuidString })")
+        bleLog("[BLE] services: \(services.map { $0.uuid.uuidString })")
         discoveryPending = Set(services.map(\.uuid))
         for service in services {
             if service.uuid == serviceUUID {
@@ -1246,11 +1281,11 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard peripheral === self.peripheral else { return }
         guard error == nil else {
-            print("[BLE] characteristic discovery error: \(String(describing: error))")
+            bleLog("[BLE] characteristic discovery error: \(String(describing: error))")
             state = .failed(.characteristicDiscoveryFailed); return
         }
         for char in service.characteristics ?? [] {
-            print("[BLE] char \(char.uuid.uuidString) \(characteristicCaps(char))")
+            bleLog("[BLE] char \(char.uuid.uuidString) \(characteristicCaps(char))")
             switch char.uuid {
             case commandUUID: commandChar = char
             case telemetryUUID: telemetryChar = char
@@ -1263,9 +1298,9 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         guard discoveryPending.isEmpty else { return }
 
         let maxWrite = peripheral.maximumWriteValueLength(for: .withResponse)
-        print("[BLE] max write withResponse=\(maxWrite)B withoutResponse=\(peripheral.maximumWriteValueLength(for: .withoutResponse))B")
+        bleLog("[BLE] max write withResponse=\(maxWrite)B withoutResponse=\(peripheral.maximumWriteValueLength(for: .withoutResponse))B")
         if maxWrite < 247 {
-            print("[BLE] warning: MTU write limit \(maxWrite)B < certificate frame 247B")
+            bleLog("[BLE] warning: MTU write limit \(maxWrite)B < certificate frame 247B")
         }
         if let commandChar, commandChar.properties.contains(.notify) {
             peripheral.setNotifyValue(true, for: commandChar)
@@ -1285,7 +1320,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         guard peripheral === self.peripheral else { return }
         writing = false
         if let error {
-            print("[BLE] write error \(characteristic.uuid.uuidString) len=\(lastWrittenLength) \(error)")
+            bleLog("[BLE] write error \(characteristic.uuid.uuidString) len=\(lastWrittenLength) \(error)")
             if let guidance = pairingGuidance(error) {
                 needsRepair = true
                 state = .failed(.pairingLost)
@@ -1296,7 +1331,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             state = .failed(.writeFailed)
             return
         }
-        print("[BLE] wrote \(lastWrittenLength)B \(characteristic.uuid.uuidString)")
+        bleLog("[BLE] wrote \(lastWrittenLength)B \(characteristic.uuid.uuidString)")
         pump()
         if writeQueue.isEmpty {
             markCertificateWritesFinished()
@@ -1316,7 +1351,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             if let time = BLEProtocol.carTime(data) {
                 carTimeAtRead = time
                 carTimeReadAt = Date()
-                print("[BLE] vehicle time refreshed")
+                bleLog("[BLE] vehicle time refreshed")
                 if waitingForCommandTime { requestCommandNonce() }
             } else if waitingForCommandTime {
                 finishPendingCommand(error: "Araç saati okunamadı; komut gönderilmedi.")
@@ -1331,7 +1366,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         rssiUpdatedAt = Date()
         rssi = RSSI.intValue
         if sessionRSSISamples.count < 500 { sessionRSSISamples.append(RSSI.intValue) }
-        print("[BLE] connected RSSI=\(RSSI.intValue) dBm")
+        bleLog("[BLE] connected RSSI=\(RSSI.intValue) dBm")
         let now = Date()
         // Evde −87…−97 dBm zıplaması 5 dB eşiğini sürekli aşıp kaydı
         // dolduruyordu (14 dk'da 119 satır, 2026-12-11). 10 dB / 60 sn.
@@ -1347,34 +1382,34 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
     // MARK: - Gelen paketler
 
     private func handleIncoming(_ data: Data) {
-        print("[BLE] rx \(data.count)B")
+        bleLog("[BLE] rx \(data.count)B")
         if data == BLEProtocol.vehicleKeyRequest {
             if certificateFrames.isEmpty, !waitingForInitialKeyRequest {
                 initialKeyRequestSeen = true
-                print("[BLE] certificate request buffered until authentication")
+                bleLog("[BLE] certificate request buffered until authentication")
                 return
             }
             if waitingForInitialKeyRequest {
-                print("[BLE] initial certificate request received")
+                bleLog("[BLE] initial certificate request received")
                 startCertificateFrames()
             } else if certificateFrameIndex >= certificateFrames.count {
                 if !certificateWritesFinished {
                     keyRequestPending = true
-                    print("[BLE] vehicle key request pending until certificate writes finish")
+                    bleLog("[BLE] vehicle key request pending until certificate writes finish")
                 } else if !certificateFrame2AckReceived {
-                    print("[BLE] vehicle key request early; waiting for frame 2 ack")
+                    bleLog("[BLE] vehicle key request early; waiting for frame 2 ack")
                 } else {
                     if waitingForVehicleKey {
-                        print("[BLE] vehicle repeated key request; waiting for key response")
+                        bleLog("[BLE] vehicle repeated key request; waiting for key response")
                         lastEvent = "Araç anahtar yanıtı bekleniyor; ilk eşleştirme gereksinimini kontrol edin"
                     } else {
-                        print("[BLE] vehicle requests key after certificate acks")
+                        bleLog("[BLE] vehicle requests key after certificate acks")
                         requestVehicleKey()
                     }
                 }
             } else {
                 initialKeyRequestSeen = true
-                print("[BLE] certificate request buffered until authentication")
+                bleLog("[BLE] certificate request buffered until authentication")
             }
             return
         }
@@ -1384,7 +1419,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
         if data.starts(with: BLEProtocol.certificateAck) {
             lastEvent = "Araç sertifika çerçevesini kabul etti"
-            print("[BLE] certificate frame 1 ack")
+            bleLog("[BLE] certificate frame 1 ack")
             recordDiagnostic("cert_frame1_ack · sertifika çerçevesi 1 onaylandı")
             frameTwoFallbackTask?.cancel()
             frameTwoFallbackTask = nil
@@ -1395,7 +1430,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
         if data == BLEProtocol.certificateFrame2Ack {
             lastEvent = "Araç sertifikayı kabul etti"
-            print("[BLE] certificate frame 2 ack")
+            bleLog("[BLE] certificate frame 2 ack")
             recordDiagnostic("cert_frame2_ack · sertifika çerçevesi 2 onaylandı")
             frameTwoFallbackTask?.cancel()
             frameTwoFallbackTask = nil
@@ -1415,7 +1450,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
                 do {
                     pendingCommandNonce = try BLEProtocol.challenge(data)
                     waitingForCommandNonce = false
-                    print("[BLE] one-time command nonce received")
+                    bleLog("[BLE] one-time command nonce received")
                     recordDiagnostic("Araç tek kullanımlık komut sorusu gönderdi")
                     sendSignedCommand(nonce: pendingCommandNonce!)
                 } catch {
@@ -1516,8 +1551,9 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         waitingForPhoneAck = false
         lastEvent = "Telefon imzası kabul edildi; araç imzası isteniyor"
         var nonce = Data(count: 10)
-        let result = nonce.withUnsafeMutableBytes { buffer in
-            SecRandomCopyBytes(kSecRandomDefault, 10, buffer.baseAddress!)
+        let result = nonce.withUnsafeMutableBytes { buffer -> OSStatus in
+            guard let baseAddress = buffer.baseAddress else { return errSecParam }
+            return SecRandomCopyBytes(kSecRandomDefault, buffer.count, baseAddress)
         }
         guard result == errSecSuccess else {
             disarmTimeout()
@@ -1563,6 +1599,14 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         }
         let b = [UInt8](payload)
         guard b.count >= 16 else { return }
+        // Ham paket keşfi: alanı henüz çözülmemiş byte'lar için değişimi kaydet.
+        // Sayaç (byte 15) her pakette değiştiği için karşılaştırmadan çıkarılır.
+        let rawComparable = Array(b.prefix(15)) + Array(b.dropFirst(16))
+        if rawComparable != lastRawTelemetry {
+            lastRawTelemetry = rawComparable
+            let hex = b.prefix(32).map { String(format: "%02X", $0) }.joined(separator: " ")
+            recordDiagnostic("telemetry_raw · \(b.count) bayt · \(hex) · sayaç=\(b[15])")
+        }
         var lockedValue = Int(b[2])
         if case .hold(let previous) = lockFlickerFilter.decide(
             previousLocked: telemetry?.locked, newLocked: lockedValue,
@@ -1582,7 +1626,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
         let summary = "lock=\(updatedTelemetry.lockText) doors=\(updatedTelemetry.doors) trunk=\(updatedTelemetry.trunkAjar) power=\(updatedTelemetry.powerStateText)"
         if summary != lastLoggedTelemetrySummary {
             lastLoggedTelemetrySummary = summary
-            print("[BLE] verified telemetry \(summary)")
+            bleLog("[BLE] verified telemetry \(summary)")
             recordDiagnostic("İmzalı araç durumu: \(summary)")
         }
         if let target = pendingLockVerification, updatedTelemetry.isLocked == target {
@@ -1600,7 +1644,7 @@ final class BleConnection: NSObject, ObservableObject, CBPeripheralDelegate, @un
             recordDiagnostic("lock_verified · kilit durumu imzalı telemetriyle doğrulandı: \(target ? "kilitli" : "açık")")
             if target {
                 lockConfirmationCount += 1
-                print("[BLE] lock state confirmed by fresh signed telemetry")
+                bleLog("[BLE] lock state confirmed by fresh signed telemetry")
             }
         } else if let intent = unverifiedLockIntent,
                   Date().timeIntervalSince(intent.sentAt) <= LockVerificationPolicy.window,
@@ -1740,7 +1784,7 @@ extension BleConnection: BLETransportDelegate {
     func transportDidRestore(peripheral: CBPeripheral, count: Int, plan: BleRestorePlan) {
         lastPeripheral = peripheral
         lastPeripheralVIN = targetVIN
-        print("[BLE] state restored peripherals=\(count) plan=\(plan.action)")
+        bleLog("[BLE] state restored peripherals=\(count) plan=\(plan.action)")
         switch plan.action {
         case .resumeSession:
             // Kendi `peripheral` kaydımız + delegate kurulur; aksi halde
@@ -1758,7 +1802,7 @@ extension BleConnection: BLETransportDelegate {
     func transportDidDiscover(peripheral: CBPeripheral, name: String, rssi: Int) {
         guard wantsScan || state.isConnecting else { return }
         guard matchesTarget(name) else { return }
-        print("[BLE] found \(name) rssi=\(rssi) id=\(peripheral.identifier)")
+        bleLog("[BLE] found \(name) rssi=\(rssi) id=\(peripheral.identifier)")
         recordDiagnostic("Araç bulundu; RSSI \(rssi) dBm")
         failureSummary = nil
         lastEvent = "Araç bulundu: \(name) (\(rssi))"
@@ -1776,7 +1820,7 @@ extension BleConnection: BLETransportDelegate {
         knownPeripheralStore.save(peripheral.identifier, vin: targetVIN)
         state = .discovering
         lastEvent = "Bağlandı, servisler keşfediliyor"
-        print("[BLE] connected; discovering services")
+        bleLog("[BLE] connected; discovering services")
         recordDiagnostic("BLE bağlantısı kuruldu; servisler keşfediliyor")
         peripheral.discoverServices([serviceUUID, timeServiceUUID])
     }
@@ -1788,7 +1832,7 @@ extension BleConnection: BLETransportDelegate {
             lastPeripheralVIN = ""
         }
         if let error = error as NSError? {
-            print("[BLE] connect failed \(error.domain) code=\(error.code) \(error.localizedDescription)")
+            bleLog("[BLE] connect failed \(error.domain) code=\(error.code) \(error.localizedDescription)")
         }
         if let guidance = pairingGuidance(error) {
             needsRepair = true
@@ -1814,7 +1858,7 @@ extension BleConnection: BLETransportDelegate {
         connectedAt = nil
         sessionRSSISamples = []
         if let error = error as NSError? {
-            print("[BLE] disconnected \(error.domain) code=\(error.code) \(error.localizedDescription)")
+            bleLog("[BLE] disconnected \(error.domain) code=\(error.code) \(error.localizedDescription)")
         }
         recordDiagnostic("BLEDisconnected · \(reason); süre \(Int(elapsed.rounded())) sn, son RSSI \(rssi.map { "\($0) dBm" } ?? "—")")
         noteFailure(BleFailureClassifier.classify(error))

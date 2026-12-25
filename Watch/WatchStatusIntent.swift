@@ -25,5 +25,15 @@ struct ToqdasWatchShortcuts: AppShortcutsProvider {
             phrases: ["\(.applicationName) durumu", "\(.applicationName) aracım nasıl"],
             shortTitle: "Araç durumu",
             systemImageName: "car.fill")
+        AppShortcut(
+            intent: LockCarWatchIntent(),
+            phrases: ["\(.applicationName) arabamı kilitle"],
+            shortTitle: "Kilitle",
+            systemImageName: "lock.fill")
+        AppShortcut(
+            intent: UnlockCarWatchIntent(),
+            phrases: ["\(.applicationName) arabamı aç"],
+            shortTitle: "Aç",
+            systemImageName: "lock.open.fill")
     }
 }

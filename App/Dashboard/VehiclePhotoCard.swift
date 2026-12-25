@@ -102,7 +102,7 @@ struct VehiclePhotoCard: View {
                 } else {
                     VStack(spacing: DSSpace.xs) {
                         Image(systemName: "car.fill")
-                            .font(.system(size: 34))
+                            .font(ToggTheme.text(.display))
                             .foregroundStyle(DSColor.muted)
                         Text("Araç görseli bekleniyor")
                             .font(ToggTheme.text(.caption, weight: .semibold))
@@ -166,13 +166,13 @@ struct VehiclePhotoCard: View {
                 Rectangle()
                     .fill(Color(red: 0.0, green: 0.23, blue: 0.66))
                 Text("TR")
-                    .font(.system(size: 7, weight: .black, design: .rounded))
+                    .font(ToggTheme.text(.micro, weight: .black))
                     .foregroundStyle(.white)
             }
             .frame(width: 20)
 
             Text(plate)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .font(ToggTheme.text(.caption, weight: .bold))
                 .foregroundStyle(Color.black.opacity(0.88))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 4)

@@ -11,6 +11,8 @@ struct WatchSnapshot: Codable {
     let ready: Bool
     let bleState: String
     let updatedAt: TimeInterval
+    /// Telefonun API yanıtını aldığı an; araç telemetrisi `updatedAt` değerinden ayrıdır.
+    let cloudReceivedAt: TimeInterval?
     let telemetryAge: TimeInterval?
     /// Togg bulut telemetrisi. Sunucu döndürmediyse nil; saat 0 göstermez.
     let batteryPercent: Double?
@@ -24,6 +26,8 @@ struct WatchSnapshot: Codable {
     let chargingState: String?
     /// Panodaki yakınlık otomasyonu ayarı; saatte yalnızca durum gösterilir.
     let proximityEnabled: Bool
+    /// Yakın/uzak RSSI kalibrasyonu tamamlandı mı; hassas ölçüm taşımaz.
+    let proximityCalibrated: Bool?
     /// Telefon oturumu sessizce yeniden kuruyorsa saat "yeniden bağlanıyor" der.
     let recovering: Bool?
     /// iPhone'daki son komut sonucunun gösterim metni; 24 saatten eski
@@ -62,9 +66,10 @@ struct WatchSnapshot: Codable {
 
     private enum CodingKeys: String, CodingKey {
         case vin, vehicleName, locked, doorCount, openDoors, trunkAjar, powerState
-        case ready, bleState, updatedAt, telemetryAge
+        case ready, bleState, updatedAt, cloudReceivedAt, telemetryAge
         case batteryPercent, rangeKM, outsideTemperatureC, insideTemperatureC
         case auxiliaryBatteryPercent, odometerKM, chargingState, proximityEnabled
+        case proximityCalibrated
         case recovering, lastCommandText
         case lastSeenText, sessionQualityText
         case chargingActive, chargingTargetPercent, chargingStartedAt
@@ -74,11 +79,13 @@ struct WatchSnapshot: Codable {
 
     init(vin: String, vehicleName: String, locked: Bool?, doorCount: Int, openDoors: Int,
          trunkAjar: Bool?, powerState: Int?, ready: Bool, bleState: String,
-         updatedAt: TimeInterval, telemetryAge: TimeInterval?,
+         updatedAt: TimeInterval, cloudReceivedAt: TimeInterval? = nil,
+         telemetryAge: TimeInterval?,
          batteryPercent: Double?, rangeKM: Double?, outsideTemperatureC: Double?,
          insideTemperatureC: Double? = nil,
          auxiliaryBatteryPercent: Double? = nil, odometerKM: Double? = nil,
          chargingState: String? = nil, proximityEnabled: Bool = false,
+         proximityCalibrated: Bool? = nil,
          recovering: Bool? = nil, lastCommandText: String? = nil,
          lastSeenText: String? = nil, sessionQualityText: String? = nil,
          chargingActive: Bool? = nil, chargingTargetPercent: Int? = nil,
@@ -106,6 +113,7 @@ struct WatchSnapshot: Codable {
         self.ready = ready
         self.bleState = bleState
         self.updatedAt = updatedAt
+        self.cloudReceivedAt = cloudReceivedAt
         self.telemetryAge = telemetryAge
         self.batteryPercent = batteryPercent
         self.rangeKM = rangeKM
@@ -115,6 +123,7 @@ struct WatchSnapshot: Codable {
         self.odometerKM = odometerKM
         self.chargingState = chargingState
         self.proximityEnabled = proximityEnabled
+        self.proximityCalibrated = proximityCalibrated
         self.recovering = recovering
         self.lastCommandText = lastCommandText
         self.lastSeenText = lastSeenText
@@ -135,6 +144,7 @@ struct WatchSnapshot: Codable {
         ready = try c.decodeIfPresent(Bool.self, forKey: .ready) ?? false
         bleState = try c.decodeIfPresent(String.self, forKey: .bleState) ?? ""
         updatedAt = try c.decodeIfPresent(TimeInterval.self, forKey: .updatedAt) ?? 0
+        cloudReceivedAt = try c.decodeIfPresent(TimeInterval.self, forKey: .cloudReceivedAt)
         telemetryAge = try c.decodeIfPresent(TimeInterval.self, forKey: .telemetryAge)
         batteryPercent = try c.decodeIfPresent(Double.self, forKey: .batteryPercent)
         rangeKM = try c.decodeIfPresent(Double.self, forKey: .rangeKM)
@@ -144,6 +154,7 @@ struct WatchSnapshot: Codable {
         odometerKM = try c.decodeIfPresent(Double.self, forKey: .odometerKM)
         chargingState = try c.decodeIfPresent(String.self, forKey: .chargingState)
         proximityEnabled = try c.decodeIfPresent(Bool.self, forKey: .proximityEnabled) ?? false
+        proximityCalibrated = try c.decodeIfPresent(Bool.self, forKey: .proximityCalibrated)
         recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering)
         lastCommandText = try c.decodeIfPresent(String.self, forKey: .lastCommandText)
         lastSeenText = try c.decodeIfPresent(String.self, forKey: .lastSeenText)
@@ -174,13 +185,15 @@ extension WatchSnapshot {
         WatchSnapshot(vin: "", vehicleName: vehicleName, locked: locked,
                       doorCount: doorCount, openDoors: openDoors, trunkAjar: trunkAjar,
                       powerState: powerState, ready: ready, bleState: bleState,
-                      updatedAt: updatedAt, telemetryAge: telemetryAge,
+                      updatedAt: updatedAt, cloudReceivedAt: cloudReceivedAt,
+                      telemetryAge: telemetryAge,
                       batteryPercent: batteryPercent, rangeKM: rangeKM,
                       outsideTemperatureC: outsideTemperatureC,
                       insideTemperatureC: insideTemperatureC,
                       auxiliaryBatteryPercent: auxiliaryBatteryPercent,
                       odometerKM: odometerKM, chargingState: chargingState,
-                      proximityEnabled: proximityEnabled, recovering: recovering,
+                      proximityEnabled: proximityEnabled, proximityCalibrated: proximityCalibrated,
+                      recovering: recovering,
                       lastCommandText: lastCommandText,
                       lastSeenText: lastSeenText,
                       sessionQualityText: sessionQualityText,
@@ -218,6 +231,7 @@ extension WatchSnapshot {
         parts.append(odometerKM.map { String($0) } ?? "n")
         parts.append(chargingState ?? "n")
         parts.append(String(proximityEnabled))
+        parts.append(proximityCalibrated.map { String($0) } ?? "n")
         parts.append(recovering.map { String($0) } ?? "n")
         parts.append(lastCommandText ?? "n")
         parts.append(lastSeenText ?? "n")
@@ -275,6 +289,22 @@ extension WatchSnapshot {
 /// yönetilir. BLE READY/telemetri şartı istemez; açmak hiçbir komut
 /// göndermez, yalnız gelecekteki otomatik kararları etkinleştirir.
 /// Metinler VIN içermez (gizlilik invariant'ı).
+/// Klima hedef sıcaklığı: telefon ve saat aynı aralık ve adımı kullanır.
+/// Cihaz kaydı (2026-12-22): saat 16–28 arası 2'şer adımla, telefon 0,5
+/// adımla seçtiriyordu; telefonda 25 °C seçili iken saatte karşılık yoktu.
+enum ClimateTargetScale {
+    static let minimum = 16
+    static let maximum = 30
+    static let step = 1
+
+    static var values: [Int] { Array(stride(from: minimum, through: maximum, by: step)) }
+
+    /// Değeri tam derece yapıp aralığa sıkıştırır.
+    static func clamped(_ value: Double) -> Double {
+        min(Double(maximum), max(Double(minimum), value.rounded()))
+    }
+}
+
 enum WatchProximityAutomationAction: Equatable {
     case enable, disable
 

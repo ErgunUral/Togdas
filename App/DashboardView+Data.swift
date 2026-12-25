@@ -88,18 +88,23 @@ extension DashboardView {
         do {
             let response = try await model.api.details(for: vehicle)
             let parsed = try VehicleTelemetry(data: Data(response.utf8))
-            #if DEBUG
+            // Yalnız alan adlarını kaydeder; değer, VIN ve token yazılmaz.
             ble.recordDiagnostic("api_keys · details: \(Self.keyNames(response))")
-            #endif
             applyVehicleAppearance(fromVehicleInfo: Data(response.utf8))
             try Task.checkCancellation()
+            let cloudReceivedAt = Date()
             vm.telemetry = parsed
             vm.extras = VehicleExtras(data: Data(response.utf8))
-            vm.updatedAt = parsed.vehicleUpdatedAt ?? Date()
+            vm.updatedAt = parsed.vehicleUpdatedAt ?? cloudReceivedAt
+            vm.cloudReceivedAt = cloudReceivedAt
+            model.cloudReceivedAt = cloudReceivedAt
             // Ham sürüş modu değerini tanıya yaz: ekranda gösterilen metinle
             // araç durumu uyuşmazsa ham `DRIVEMODE_*` değeriyle ayrım yapılır.
             // VIN/anahtar içermez.
             ble.recordDiagnosticIfChanged(key: "driveMode", "vehicleInfo · driveMode=\(parsed.driveMode ?? "yok")")
+            // Güncel sürüş değerleri (VIN/token yok). "Veri gelmiyor" durumunda
+            // sunucunun ne döndüğünü görmek için.
+            ble.recordDiagnosticIfChanged(key: "currentTrip", Self.currentTripSummary(response))
             vm.facingError = nil
             if let odo = parsed.odometerKM {
                 drivingStats.record(odometer: odo, batteryPercent: parsed.batteryPercent)
@@ -107,7 +112,7 @@ extension DashboardView {
             checkTirePressure(parsed.tires)
             checkAuxiliaryBattery(parsed.auxiliaryBatteryPercent)
             checkChargingTarget(parsed)
-            model.noteCloudTelemetry(parsed)
+            model.noteCloudTelemetry(parsed, receivedAt: cloudReceivedAt)
         } catch is CancellationError {
             return
         } catch {
@@ -116,8 +121,31 @@ extension DashboardView {
     }
 }
 
-#if DEBUG
 extension DashboardView {
+    /// Güncel sürüşün ham değerlerini kısa metin olarak döner (değer, VIN yok).
+    static func currentTripSummary(_ json: String) -> String {
+        guard let root = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let info = root["lastTripInfo"] as? [String: Any] else {
+            return "trips · lastTripInfo yok"
+        }
+        return ["currentTrip", "myTrip", "lastChargeTrip"].map { key in
+            tripLine(key, info[key] as? [String: Any])
+        }.joined(separator: " | ")
+    }
+
+    private static func tripLine(_ name: String, _ trip: [String: Any]?) -> String {
+        guard let trip else { return "\(name)=yok" }
+        func text(_ value: Any?) -> String {
+            guard let value, !(value is NSNull) else { return "null" }
+            return "\(value)"
+        }
+        let duration = trip["duration"] as? [String: Any]
+        return "\(name) distance=\(text(trip["distance"])) avgSpeed=\(text(trip["avgSpeed"])) "
+            + "avgConsumptions=\(text(trip["avgConsumptions"])) "
+            + "hours=\(text(duration?["hours"])) minutes=\(text(duration?["minutes"])) "
+            + "updatedOn=\(text(trip["updatedOn"]))"
+    }
+
     /// Yanıtın anahtar adlarını (değer yok) düz liste olarak döner; en çok 80 ad.
     /// Araç bağlantı durumu gibi yeni alanları bulmak için (geliştirme).
     static func keyNames(_ json: String) -> String {
@@ -138,4 +166,3 @@ extension DashboardView {
         return names.joined(separator: ",")
     }
 }
-#endif

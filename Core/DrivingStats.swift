@@ -111,6 +111,27 @@ final class DrivingStatsStore {
     }
 
     /// Belirtilen ayın istatistikleri.
+    /// Yapay zekâ yorumu için son günlerin özeti: yalnızca gün, km ve batarya yüzdesi.
+    struct DailySummary: Equatable, Codable {
+        let date: String
+        let km: Double
+        let startPercent: Double?
+        let endPercent: Double?
+    }
+
+    func dailySummaries(days: Int = 30, now: Date = Date()) -> [DailySummary] {
+        let cutoff = Self.dayString(Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now)
+        return records
+            .filter { $0.date >= cutoff }
+            .sorted { $0.date < $1.date }
+            .map {
+                DailySummary(date: $0.date,
+                             km: max(0, $0.lastOdometer - $0.firstOdometer),
+                             startPercent: $0.firstBatteryPercent,
+                             endPercent: $0.lastBatteryPercent)
+            }
+    }
+
     func monthlyStats(for date: Date = Date(), pricePerKWh: Double = DrivingStats.pricePerKWhTRY) -> DrivingStats {
         let month = Self.monthString(date)
         let monthRecords = records

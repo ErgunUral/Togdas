@@ -151,7 +151,7 @@ struct ChargingStationsView: View {
                     if !mappableStations.isEmpty && nearbyOnly { mapCard }
                     if !isLoading && !visibleStations.isEmpty {
                         Text("\(visibleStations.count) istasyon gösteriliyor · EPDK kayıt verisi")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(ToggTheme.text(.micro, weight: .medium))
                             .foregroundStyle(DSColor.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else if !isLoading, catalog != nil, !(nearbyOnly && location.location == nil) {
@@ -182,19 +182,19 @@ struct ChargingStationsView: View {
             ZStack {
                 Circle().fill(DSColor.accent.opacity(0.2)).frame(width: 40, height: 40)
                 Image(systemName: "bolt.car.fill")
-                    .font(.system(size: 18)).foregroundStyle(DSColor.accent)
+                    .font(ToggTheme.text(.headline)).foregroundStyle(DSColor.accent)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text("EPDK Şarj İstasyonları")
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .font(ToggTheme.text(.lead, weight: .bold)).foregroundStyle(.white)
                 Text("Türkiye kataloğu · anlık doluluk bilgisi içermez")
-                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
             Button { location.request() } label: {
                 Image(systemName: "location.fill")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(ToggTheme.text(.body, weight: .bold))
                     .foregroundStyle(DSColor.accent)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(DSColor.surfaceVariant))
@@ -204,7 +204,7 @@ struct ChargingStationsView: View {
 
             Button { Task { await loadCatalog(forceRefresh: true) } } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(ToggTheme.text(.body, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(DSColor.surfaceVariant))
@@ -222,7 +222,7 @@ struct ChargingStationsView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(DSColor.muted)
                 TextField("İstasyon, marka, işletmeci veya adres", text: $searchText)
-                    .font(.system(size: 12))
+                    .font(ToggTheme.text(.caption))
                     .foregroundStyle(.white)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -255,11 +255,11 @@ struct ChargingStationsView: View {
             }
 
             Toggle("Yalnız halka açık", isOn: $publicOnly)
-                .font(.system(size: 11, weight: .medium))
+                .font(ToggTheme.text(.caption, weight: .medium))
                 .tint(DSColor.accent)
 
             Toggle("Yakınımda · \(Int(radiusKM)) km", isOn: $nearbyOnly)
-                .font(.system(size: 11, weight: .medium))
+                .font(ToggTheme.text(.caption, weight: .medium))
                 .tint(DSColor.accent)
                 .disabled(!nearbyOnly && location.location == nil && !canUseLocation)
         }
@@ -278,7 +278,7 @@ struct ChargingStationsView: View {
                     Text("Eski katalog").foregroundStyle(DSColor.warning)
                 }
             }
-            .font(.system(size: 9, weight: .medium))
+            .font(ToggTheme.text(.micro, weight: .medium))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -288,7 +288,7 @@ struct ChargingStationsView: View {
         if location.status == .denied || location.status == .restricted {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Konum izni kapalı", systemImage: "location.slash.fill")
-                    .font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.white)
                 Text("Yakınlık filtresi için konum izni ver. İzin olmadan tüm katalogda metin araması kullanılabilir.")
                     .font(.caption2).foregroundStyle(DSColor.muted)
                 Button {
@@ -297,7 +297,7 @@ struct ChargingStationsView: View {
                     }
                 } label: {
                     Text("Ayarları aç")
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
+                        .font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(.black)
                         .padding(.horizontal, 12).frame(height: 32)
                         .background(Capsule().fill(DSColor.accent))
                 }
@@ -319,7 +319,7 @@ struct ChargingStationsView: View {
                     ZStack {
                         Circle().fill(DSColor.accent).frame(width: 25, height: 25)
                         Image(systemName: "bolt.fill")
-                            .font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                            .font(ToggTheme.text(.micro, weight: .bold)).foregroundStyle(.black)
                     }
                 }
             }
@@ -334,43 +334,43 @@ struct ChargingStationsView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.station.name)
-                        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .font(ToggTheme.text(.body, weight: .bold)).foregroundStyle(.white)
                         .lineLimit(2)
                     if !item.station.brand.isEmpty {
                         Text(item.station.brand)
-                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(DSColor.accent)
+                            .font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(DSColor.accent)
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 4)
                 if let distance = item.distanceText {
-                    Text(distance).font(.system(size: 11, weight: .bold)).foregroundStyle(DSColor.accent)
+                    Text(distance).font(ToggTheme.text(.caption, weight: .bold)).foregroundStyle(DSColor.accent)
                 }
             }
 
             if !item.station.address.isEmpty {
                 Text(item.station.address)
-                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     .lineLimit(3)
             }
             if !item.station.operatorName.isEmpty {
                 Text("İşletmeci: \(item.station.operatorName)")
-                    .font(.system(size: 9)).foregroundStyle(DSColor.muted.opacity(0.9))
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted.opacity(0.9))
                     .lineLimit(2)
             }
 
             if item.station.connectors.isEmpty {
                 Text("Soket bilgisi bulunmuyor")
-                    .font(.system(size: 10)).foregroundStyle(DSColor.muted)
+                    .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(item.station.connectors.prefix(4)) { connector in
                         Label(connector.displayText, systemImage: "poweroutlet.type.i")
-                            .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+                            .font(ToggTheme.text(.micro, weight: .medium)).foregroundStyle(.white.opacity(0.85))
                     }
                     if item.station.connectors.count > 4 {
                         Text("+\(item.station.connectors.count - 4) soket daha")
-                            .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+                            .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
                     }
                 }
             }
@@ -379,14 +379,14 @@ struct ChargingStationsView: View {
                 Image(systemName: "questionmark.circle")
                 Text("Anlık soket uygunluğu EPDK kataloğunda yer almıyor")
             }
-            .font(.system(size: 9)).foregroundStyle(DSColor.muted)
+            .font(ToggTheme.text(.micro)).foregroundStyle(DSColor.muted)
 
             HStack(spacing: 8) {
                 Button {
                     openInMaps(item, directions: true)
                 } label: {
                     Label("Yol tarifi", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
-                        .font(.system(size: 10, weight: .bold)).foregroundStyle(.black)
+                        .font(ToggTheme.text(.micro, weight: .bold)).foregroundStyle(.black)
                         .frame(maxWidth: .infinity).frame(height: 33)
                         .background(RoundedRectangle(cornerRadius: 9).fill(DSColor.accent))
                 }
@@ -397,7 +397,7 @@ struct ChargingStationsView: View {
                     openInMaps(item, directions: false)
                 } label: {
                     Label("Haritada aç", systemImage: "map")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                        .font(ToggTheme.text(.micro, weight: .semibold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).frame(height: 33)
                         .background(RoundedRectangle(cornerRadius: 9).fill(DSColor.surfaceVariant))
                 }
@@ -420,7 +420,7 @@ struct ChargingStationsView: View {
 
     private func messageCard(_ text: String, color: Color, icon: String) -> some View {
         Label(text, systemImage: icon)
-            .font(.system(size: 10, weight: .medium))
+            .font(ToggTheme.text(.micro, weight: .medium))
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)

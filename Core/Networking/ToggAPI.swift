@@ -149,7 +149,7 @@ final class ToggAPI: ToggAPIClient {
                    !didAuthRetry,
                    request.value(forHTTPHeaderField: "Authorization") != nil {
                     didAuthRetry = true
-                    print("[HTTP] 401; oturum yenileniyor \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
+                    ToqdasLogger.debug("[HTTP] 401; oturum yenileniyor \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
                     let refreshed = try await token(forceRefresh: true)
                     request.setValue("Bearer \(refreshed)", forHTTPHeaderField: "Authorization")
                     continue
@@ -163,7 +163,7 @@ final class ToggAPI: ToggAPIClient {
                     afterAttempt: attempt,
                     retryAfter: statusError.retryAfter
                 )
-                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) HTTP \(statusError.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
+                ToqdasLogger.debug("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) HTTP \(statusError.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             } catch let urlError as URLError {
                 lastError = urlError
@@ -173,7 +173,7 @@ final class ToggAPI: ToggAPIClient {
                     throw urlError
                 }
                 let delay = NetworkRetryPolicy.delay(afterAttempt: attempt)
-                print("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) URLError \(urlError.code.rawValue) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
+                ToqdasLogger.debug("[HTTP] yeniden deneme \(attempt + 2)/\(NetworkRetryPolicy.maxAttempts) URLError \(urlError.code.rawValue) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) bekleme=\(String(format: "%.1f", delay))s")
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             } catch {
                 throw error
@@ -189,10 +189,10 @@ final class ToggAPI: ToggAPIClient {
     private func perform(_ request: URLRequest) async throws -> Data {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw AppError.message("Servis yanıtı geçersiz.") }
-        print("[HTTP] \(http.statusCode) \(request.httpMethod ?? "?") \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
+        ToqdasLogger.debug("[HTTP] \(http.statusCode) \(request.httpMethod ?? "?") \(LogRedaction.redactVIN(in: request.url?.path ?? "?"))")
         guard (200...299).contains(http.statusCode) else {
             // Error bodies can echo account/VIN data; never copy them into device logs.
-            print("[HTTP] \(http.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) yanıt gövdesi gizlendi")
+            ToqdasLogger.debug("[HTTP] \(http.statusCode) \(LogRedaction.redactVIN(in: request.url?.path ?? "?")) yanıt gövdesi gizlendi")
             throw HTTPStatusError(
                 statusCode: http.statusCode,
                 path: request.url?.path ?? "bilinmeyen adres",
@@ -252,10 +252,15 @@ final class ToggAPI: ToggAPIClient {
     }
 
     private func get(_ path: String, query: [URLQueryItem] = [], base: String = "https://tva-api.togg.cloud") async throws -> Data {
-        var components = URLComponents(string: base)!
+        guard var components = URLComponents(string: base) else {
+            throw AppError.message("Servis adresi geçersiz.")
+        }
         components.path = path
         components.queryItems = query.isEmpty ? nil : query
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Servis isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("TR", forHTTPHeaderField: "language")
@@ -300,7 +305,7 @@ final class ToggAPI: ToggAPIClient {
         }
         let headerStatus = http.value(forHTTPHeaderField: "grpc-status")
         let headerMessage = http.value(forHTTPHeaderField: "grpc-message")
-        print("[CLIMATE] status http=\(http.statusCode) grpc-status=\(headerStatus ?? "yok") grpc-message=\(headerMessage ?? "yok")")
+        ToqdasLogger.debug("[CLIMATE] status http=\(http.statusCode) grpc-status=\(headerStatus ?? "yok") grpc-message=\(headerMessage ?? "yok")")
         try grpcCheck(http)
 
         var data = Data()
@@ -314,7 +319,7 @@ final class ToggAPI: ToggAPIClient {
         } catch let error as URLError where error.code == .networkConnectionLost {
             // Sunucu gövdeyi gönderdikten sonra HTTP/2 akışını sıfırlıyor;
             // tam çerçeve elimizdeyse sonucu kullan, veri yoksa hatayı bildir.
-            print("[CLIMATE] status stream reset after \(data.count) bytes")
+            ToqdasLogger.debug("[CLIMATE] status stream reset after \(data.count) bytes")
             guard !data.isEmpty else { throw error }
         }
         guard let frame = try GRPCProto.firstFrame(data) else {
@@ -323,7 +328,7 @@ final class ToggAPI: ToggAPIClient {
         // Ham çerçeve: float32 30.0 = 41 F0 00 00. Değerin gerçekten araçtan
         // geldiğini bayt seviyesinde doğrulamak için loglanır.
         let hex = frame.map { String(format: "%02X", $0) }.joined(separator: " ")
-        print("[CLIMATE] status frame=\(hex)")
+        ToqdasLogger.debug("[CLIMATE] status frame=\(hex)")
         let status = try GRPCProto.decodeClimateStatus(frame)
         return ClimateStatus(active: status.active, temperature: status.temperature)
     }
@@ -488,10 +493,15 @@ final class ToggAPI: ToggAPIClient {
     }
 
     func checkPhoneRelation(publicKey: String, language: String = "TR", platform: String = "ios") async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/UserPhoneRelation/CheckUserPhoneRelation"
         components.queryItems = [URLQueryItem(name: "publicKey", value: publicKey)]
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
@@ -600,10 +610,15 @@ final class ToggAPI: ToggAPIClient {
     }
 
     private func getAllCertificates(phonePublicKey: String) async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/Certificates/GetAllCertificates"
         components.queryItems = [URLQueryItem(name: "phonePublicKey", value: phonePublicKey)]
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(language, forHTTPHeaderField: "language")
@@ -613,9 +628,14 @@ final class ToggAPI: ToggAPIClient {
 
     private func replyToShareSession(sessionID: String, signatureBase64: String,
                                      phonePublicKey: String) async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/ShareProcess/ReplyToSession"
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -652,14 +672,19 @@ final class ToggAPI: ToggAPIClient {
     }
 
     func getCertificate(phonePublicKey: String, vin: String, isOwner: Bool = true) async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/Certificates/GetCertificate"
         components.queryItems = [
             URLQueryItem(name: "phonePublicKey", value: phonePublicKey),
             URLQueryItem(name: "vin", value: vin),
             URLQueryItem(name: "isOwner", value: isOwner ? "true" : "false")
         ]
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(language, forHTTPHeaderField: "language")
@@ -671,10 +696,15 @@ final class ToggAPI: ToggAPIClient {
     func createCertificate(phonePublicKey: String, vin: String,
                            shortCertificateBase64: String? = nil,
                            isOwnerCertificate: Bool = true) async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/Certificates/CreateCertificate"
         components.queryItems = [URLQueryItem(name: "phonePublicKey", value: phonePublicKey)]
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
@@ -690,7 +720,7 @@ final class ToggAPI: ToggAPIClient {
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let data = try await send(request)
-        print("[CERT] create response result=\(Self.resultEnum(in: data) ?? "bilinmiyor")")
+        ToqdasLogger.debug("[CERT] create response result=\(Self.resultEnum(in: data) ?? "bilinmiyor")")
         return data
     }
 
@@ -755,7 +785,7 @@ final class ToggAPI: ToggAPIClient {
         if !overwriteOwner,
            let cached = CertificateCache.loadCertificate(vin: vin, phonePublicKeyHex: phonePublicKeyHex) {
             let lifecycle = CertificateLifecycle(certificateBase64: cached.certificateBase64)
-            print("[CERT] cached certificate used len=\(cached.certificateBase64.count) carKey=\(cached.carPublicKey.isEmpty ? "yok" : "var") status=\(lifecycle?.state.rawValue ?? "bilinmiyor")")
+            ToqdasLogger.debug("[CERT] cached certificate used len=\(cached.certificateBase64.count) carKey=\(cached.carPublicKey.isEmpty ? "yok" : "var") status=\(lifecycle?.state.rawValue ?? "bilinmiyor")")
             if !cached.carPublicKey.isEmpty {
                 guard lifecycle?.needsRefresh == true else {
                     Self.recordProvenance(.reused, vin: vin)
@@ -763,7 +793,7 @@ final class ToggAPI: ToggAPIClient {
                 }
                 // Son 24 saat: yeni sertifika almayı dene. Ağ yoksa hâlâ
                 // geçerli olan önbellek sertifikası kullanılmaya devam eder.
-                print("[CERT] cached certificate needs refresh; requesting new certificate")
+                ToqdasLogger.debug("[CERT] cached certificate needs refresh; requesting new certificate")
                 if let data = try? await getCertificate(phonePublicKey: phonePublicKeyHex, vin: vin),
                    let fresh = try? CertificateRecord.parse(data, vin: vin, excluding: phonePublicKeyHex),
                    !fresh.certificateBase64.isEmpty {
@@ -774,52 +804,52 @@ final class ToggAPI: ToggAPIClient {
                         phonePublicKeyHex: phonePublicKeyHex
                     )
                     let carKey = fresh.carPublicKey.isEmpty ? cached.carPublicKey : fresh.carPublicKey
-                    print("[CERT] certificate refreshed len=\(fresh.certificateBase64.count) carKeyPresent=\(!carKey.isEmpty)")
+                    ToqdasLogger.debug("[CERT] certificate refreshed len=\(fresh.certificateBase64.count) carKeyPresent=\(!carKey.isEmpty)")
                     Self.recordProvenance(.refreshed, vin: vin)
                     return CertificateRecord(certificateBase64: fresh.certificateBase64, carPublicKey: carKey)
                 }
-                print("[CERT] refresh failed; using still-valid cached certificate")
+                ToqdasLogger.debug("[CERT] refresh failed; using still-valid cached certificate")
                 Self.recordProvenance(.reused, vin: vin)
                 return CertificateRecord(certificateBase64: cached.certificateBase64, carPublicKey: cached.carPublicKey)
             }
             // Sertifika var ama araç açık anahtarı yok: el sıkışma araç anahtarı
             // adımında kopar. Sunucudan yalnızca anahtarı tazelemeyi dene.
-            print("[CERT] cache has no vehicle key; refreshing from server")
+            ToqdasLogger.debug("[CERT] cache has no vehicle key; refreshing from server")
             if let data = try? await getCertificate(phonePublicKey: phonePublicKeyHex, vin: vin),
                let fresh = try? CertificateRecord.parse(data, vin: vin, excluding: phonePublicKeyHex),
                !fresh.carPublicKey.isEmpty {
                 CertificateCache.updateCarKey(vin: vin, phonePublicKeyHex: phonePublicKeyHex, carKey: fresh.carPublicKey)
-                print("[CERT] vehicle key refreshed from server")
+                ToqdasLogger.debug("[CERT] vehicle key refreshed from server")
                 Self.recordProvenance(.reused, vin: vin)
                 return CertificateRecord(certificateBase64: cached.certificateBase64, carPublicKey: fresh.carPublicKey)
             }
-            print("[CERT] server returned no vehicle key; using cached certificate only")
+            ToqdasLogger.debug("[CERT] server returned no vehicle key; using cached certificate only")
             Self.recordProvenance(.reused, vin: vin)
             return CertificateRecord(certificateBase64: cached.certificateBase64, carPublicKey: "")
         }
-        print("[CERT] getCertificate başlıyor")
+        ToqdasLogger.debug("[CERT] getCertificate başlıyor")
         do {
             let data = try await getCertificate(phonePublicKey: phonePublicKeyHex, vin: vin)
             if let record = try CertificateRecord.parse(data, vin: vin, excluding: phonePublicKeyHex), !record.certificateBase64.isEmpty {
-                print("[CERT] mevcut sertifika alındı len=\(record.certificateBase64.count)")
+                ToqdasLogger.debug("[CERT] mevcut sertifika alındı len=\(record.certificateBase64.count)")
                 CertificateCache.save(certificateBase64: record.certificateBase64, carPublicKey: record.carPublicKey, vin: vin, phonePublicKeyHex: phonePublicKeyHex)
                 Self.recordProvenance(.issued, vin: vin)
                 return record
             }
-            print("[CERT] yanıtta sertifika yok")
+            ToqdasLogger.debug("[CERT] yanıtta sertifika yok")
         } catch {
-            print("[CERT] getCertificate hatası: \(error.localizedDescription)")
+            ToqdasLogger.debug("[CERT] getCertificate hatası: \(error.localizedDescription)")
         }
         let publicKey = try BLEProtocol.publicKey(Data(hexBytes: phonePublicKeyHex) ?? Data())
         let keyPair = try PhoneKeyStore.keyPair(for: vin)
         // Android akışıyla aynı: telefon anahtarını kaydet, aracı hesaba bağla, sertifika üret.
-        print("[CERT] checkPhoneRelation")
+        ToqdasLogger.debug("[CERT] checkPhoneRelation")
         if let check = try? await checkPhoneRelation(publicKey: phonePublicKeyHex) {
-            print("[CERT] phone relation result=\(Self.resultEnum(in: check) ?? "bilinmiyor")")
+            ToqdasLogger.debug("[CERT] phone relation result=\(Self.resultEnum(in: check) ?? "bilinmiyor")")
         }
-        print("[CERT] claimCar overwrite=\(overwriteOwner)")
+        ToqdasLogger.debug("[CERT] claimCar overwrite=\(overwriteOwner)")
         let claim = try await claimCar(ownerPublicKey: phonePublicKeyHex, vin: vin, overwritePhoneRelation: overwriteOwner)
-        print("[CERT] claim result=\(Self.resultEnum(in: claim) ?? "bilinmiyor")")
+        ToqdasLogger.debug("[CERT] claim result=\(Self.resultEnum(in: claim) ?? "bilinmiyor")")
         let claimResult = Self.resultEnum(in: claim)
         // RelationAlreadyExists, bu telefon anahtarı için ilişkinin zaten kurulu
         // olduğu anlamına gelir; sertifika üretimine devam edilebilir.
@@ -830,7 +860,7 @@ final class ToggAPI: ToggAPIClient {
             // bir sonraki saha olayında plist'ten okunur.
             let shape = ClaimResponseShape.describe(claim)
             ClaimResponseShape.save(shape)
-            print("[CERT][CLAIM] result=\(claimResult) shape=\(shape)")
+            ToqdasLogger.debug("[CERT][CLAIM] result=\(claimResult) shape=\(shape)")
             throw CertificateServiceError.ownerTransferRequired
         }
         if overwriteOwner, let claimResult, transferResults.contains(claimResult) {
@@ -847,15 +877,15 @@ final class ToggAPI: ToggAPIClient {
             start: start,
             end: end
         )
-        print("[CERT] createCertificate")
+        ToqdasLogger.debug("[CERT] createCertificate")
         // Resmî akış: 119 byte gövde + 64 byte ECDSA imzası = 183 byte.
         let signature = try PhoneKeyStore.sign(body, with: keyPair.key)
-        print("[CERT] signed owner certificate bodyBytes=\(body.count) signatureBytes=\(signature.count)")
+        ToqdasLogger.debug("[CERT] signed owner certificate bodyBytes=\(body.count) signatureBytes=\(signature.count)")
         do {
             try BLEProtocol.verify(signature: signature, message: body, trustedKey: try BLEProtocol.publicKey(keyPair.publicKey))
-            print("[CERT] local signature verify OK")
+            ToqdasLogger.debug("[CERT] local signature verify OK")
         } catch {
-            print("[CERT] local signature verify FAILED: \(error)")
+            ToqdasLogger.debug("[CERT] local signature verify FAILED: \(error)")
         }
         let shortCertificate = body + signature
         let data = try await createCertificate(
@@ -870,33 +900,38 @@ final class ToggAPI: ToggAPIClient {
         }
         // Sunucu sertifikayı hemen döndürmezse timeToWaitBeforeFetch kadar
         // bekleyip GetCertificate ile birkaç kez sorgular.
-        print("[CERT] create response has no certificate; polling GetCertificate")
+        ToqdasLogger.debug("[CERT] create response has no certificate; polling GetCertificate")
         for attempt in 0..<10 {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             do {
                 let fetched = try await getCertificate(phonePublicKey: phonePublicKeyHex, vin: vin)
                 if let record = try CertificateRecord.parse(fetched, vin: vin, excluding: phonePublicKeyHex), !record.certificateBase64.isEmpty {
-                    print("[CERT] certificate fetched after create attempt \(attempt + 1) len=\(record.certificateBase64.count)")
+                    ToqdasLogger.debug("[CERT] certificate fetched after create attempt \(attempt + 1) len=\(record.certificateBase64.count)")
                     CertificateCache.save(certificateBase64: record.certificateBase64, carPublicKey: record.carPublicKey, vin: vin, phonePublicKeyHex: phonePublicKeyHex)
                     Self.recordProvenance(.issued, vin: vin)
                     return record
                 }
             } catch {
-                print("[CERT] poll error: \(error.localizedDescription)")
+                ToqdasLogger.debug("[CERT] poll error: \(error.localizedDescription)")
             }
         }
         throw AppError.message("Sertifika servisi sertifika döndürmedi.")
     }
 
     func claimCar(ownerPublicKey: String, vin: String, overwritePhoneRelation: Bool = false) async throws -> Data {
-        var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: smartAccessURL, resolvingAgainstBaseURL: false) else {
+            throw AppError.message("Akıllı erişim servisi adresi geçersiz.")
+        }
         components.path = smartAccessURL.path + "/VehicleOwnerRelation/ClaimCarToUser"
         components.queryItems = [
             URLQueryItem(name: "ownerPublicKey", value: ownerPublicKey),
             URLQueryItem(name: "vin", value: vin),
             URLQueryItem(name: "overwritePhoneRelation", value: overwritePhoneRelation ? "true" : "false")
         ]
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else {
+            throw AppError.message("Akıllı erişim isteği oluşturulamadı.")
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
@@ -957,11 +992,11 @@ struct CertificateRecord {
         #if DEBUG
         let suffix = String(vin.suffix(4))
         if let object = root as? [String: Any] {
-            print("[CERT][DEBUG] vin=…\(suffix) rootKeys=\(object.keys.sorted())")
+            ToqdasLogger.debug("[CERT][DEBUG] vin=…\(suffix) rootKeys=\(object.keys.sorted())")
         } else if let array = root as? [Any] {
-            print("[CERT][DEBUG] vin=…\(suffix) rootArrayCount=\(array.count)")
+            ToqdasLogger.debug("[CERT][DEBUG] vin=…\(suffix) rootArrayCount=\(array.count)")
         } else {
-            print("[CERT][DEBUG] vin=…\(suffix) rootType=\(type(of: root))")
+            ToqdasLogger.debug("[CERT][DEBUG] vin=…\(suffix) rootType=\(type(of: root))")
         }
 
         var certObjectKeys: [String]?
@@ -994,11 +1029,11 @@ struct CertificateRecord {
 
         walk(root, path: "", depth: 0)
         if let certObjectKeys {
-            print("[CERT][DEBUG] certObjectKeys=\(certObjectKeys)")
+            ToqdasLogger.debug("[CERT][DEBUG] certObjectKeys=\(certObjectKeys)")
         } else {
-            print("[CERT][DEBUG] certObjectKeys=bulunamadı")
+            ToqdasLogger.debug("[CERT][DEBUG] certObjectKeys=bulunamadı")
         }
-        print("[CERT][DEBUG] longStringPaths=\(longStringPaths)")
+        ToqdasLogger.debug("[CERT][DEBUG] longStringPaths=\(longStringPaths)")
         #endif
     }
 

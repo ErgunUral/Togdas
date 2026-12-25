@@ -97,6 +97,8 @@ final class ProximityViewModel: ObservableObject {
     @Published var deferredLockTicket: DeferredLockTicket?
     @Published var deferredLockStatus: String?
     @Published var autoUnlockReverifyTask: Task<Void, Never>?
+    /// Grace bitince kilitlemeyi yeniden değerlendiren görev (uzaklaşma grace içindeydi).
+    var graceLockTask: Task<Void, Never>?
     @Published var lastAutoUnlockAt: Date?
     @Published var commandCooldownUntil: Date?
     @Published var commandCooldownTask: Task<Void, Never>?
@@ -299,6 +301,8 @@ final class ProximityViewModel: ObservableObject {
     }
 
     private func handleApproach(isLocked: Bool) {
+        // Kullanıcı geri döndü: bekleyen grace kilitlemesi artık gereksiz.
+        graceLockTask?.cancel(); graceLockTask = nil
         guard locationAllowed?() ?? true else {
             recordEvent(.denied, "ev bölgesi dışında; konum koşulu nedeniyle karar verilmedi")
             status = "Ev bölgesi dışındasın; yakınlık otomasyonu bu konumda çalışmaz."
@@ -371,6 +375,35 @@ final class ProximityViewModel: ObservableObject {
         }
     }
 
+    /// Grace süresi bitince kilit durumunu taze telemetriden yeniden okur.
+    /// Araç bu sürede kendi kilitlediyse hiçbir komut gönderilmez.
+    private func scheduleGraceLockRecheck(after seconds: TimeInterval) {
+        graceLockTask?.cancel()
+        graceLockTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            self.graceLockTask = nil
+            self.runGraceLockRecheck()
+        }
+    }
+
+    private func runGraceLockRecheck() {
+        guard let state = ble.telemetry,
+              Date().timeIntervalSince(state.receivedAt) < PendingApproach.telemetryFreshness,
+              let isLocked = state.isLocked else {
+            status = "Kilit yeniden denenemedi: araçtan taze durum gelmedi."
+            ble.recordDiagnostic("proximity_grace_recheck · taze telemetri yok; kilitleme gönderilmedi")
+            return
+        }
+        if isLocked {
+            status = "Araç kendi kendine kilitlendi."
+            ble.recordDiagnostic("proximity_grace_recheck · araç zaten kilitli")
+            return
+        }
+        ble.recordDiagnostic("proximity_grace_recheck · araç hâlâ açık; kilitleme yeniden değerlendiriliyor")
+        handleDeparture(isLocked: false, doors: state.doors, trunkAjar: state.trunkAjar)
+    }
+
     private func handleDeparture(isLocked: Bool, doors: [Int], trunkAjar: Int) {
         guard locationAllowed?() ?? true else {
             recordEvent(.denied, "ev bölgesi dışında; uzaklaşma için kilitleme yapılmadı")
@@ -386,11 +419,14 @@ final class ProximityViewModel: ObservableObject {
             return
         }
         if !isLocked {
-            if !AutoUnlockReverifyPolicy.allowsAutoLock(
-                elapsedSinceAutoUnlock: lastAutoUnlockAt.map { Date().timeIntervalSince($0) }
-            ) {
-                status = "Açmadan sonra 90 sn içinde uzaklaşma; otomatik kilitleme atlandı."
-                ble.recordDiagnostic("proximity_lock_skipped · auto unlock grace (90 sn)")
+            let sinceAutoUnlock = lastAutoUnlockAt.map { Date().timeIntervalSince($0) }
+            if !AutoUnlockReverifyPolicy.allowsAutoLock(elapsedSinceAutoUnlock: sinceAutoUnlock) {
+                // Atlamak yerine grace bitince yeniden değerlendir: araç kendi kendine
+                // kilitlemediyse kullanıcı hâlâ uzaktaysa kilitleme gönderilir.
+                let wait = AutoUnlockReverifyPolicy.remainingGrace(elapsedSinceAutoUnlock: sinceAutoUnlock)
+                scheduleGraceLockRecheck(after: wait)
+                status = "Açmadan sonra 90 sn içinde uzaklaşma; \(Int(wait.rounded())) sn sonra kilit yeniden denenecek."
+                ble.recordDiagnostic("proximity_lock_deferred · auto unlock grace; \(Int(wait.rounded())) sn sonra yeniden denenecek")
                 return
             }
             if let recent = AutomaticCommandLedger.shared.recent(action: "lock", vin: vehicle.vin, within: 60) {
@@ -420,12 +456,16 @@ final class ProximityViewModel: ObservableObject {
                 status = "Uzaklaşma algılandı; kilitleme komutu gönderildi; camlar kapatılmaya çalışılıyor."
                 ble.recordDiagnostic("Yakınlık otomasyonu kilitleme komutunu başlattı")
             } else {
+                // Kilit komutu başlatılamasa bile uzaklaşma güvenlik davranışı
+                // camları açık bırakmamalı; cam dizisi kilitten bağımsız best-effort
+                // olarak denenir.
+                ble.closeWindowsOnDeparture()
                 recordEvent(.lockFailed, "kilitleme komutu başlatılamadı")
                 pendingAutoLockTask?.cancel(); pendingAutoLockTask = nil
                 awaitingLockConfirmation = false
                 onPostProximityCommandNotice?(.lock, .notStarted)
-                status = "Uzaklaşma algılandı; kilitleme başlatılamadı: \(ble.lastEvent)"
-                ble.recordDiagnostic("Yakınlık otomasyonu kilitleme akışını başlatamadı")
+                status = "Uzaklaşma algılandı; kilitleme başlatılamadı, cam kapatma deneniyor: \(ble.lastEvent)"
+                ble.recordDiagnostic("Yakınlık otomasyonu kilitleme akışını başlatamadı; cam kapatma dizisi ayrıca başlatıldı")
             }
         } else {
             status = "Uzaklaşma algılandı; kapılar zaten kilitli. Camlar kapatılıyor."
@@ -620,11 +660,11 @@ final class ProximityViewModel: ObservableObject {
 
     // MARK: - Fresh cycle
 
-    func requireFreshProximityCycle(reason: String, resetGuard: Bool) {
+    func requireFreshProximityCycle(reason: String, resetGuard: Bool, lockOnBaseline: Bool = false) {
         guard enabled, var gate = gate,
               !gate.isAwaitingFarBaseline,
               gate.presence != .unknown || !rssiSamples.isEmpty else { return }
-        gate.requireFreshCycle()
+        gate.requireFreshCycle(departureOnBaseline: lockOnBaseline)
         self.gate = gate
         pendingApproach = nil
         cancelAutoUnlockReverify(clearGrace: true)

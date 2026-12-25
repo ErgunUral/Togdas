@@ -13,6 +13,8 @@ extension DashboardView {
                 statusHero
                 vehiclePhotoCard
                 VehicleSpeedCard(speedKPH: vm.telemetry?.currentSpeedKPH, updatedAt: vm.updatedAt)
+                TripOverviewCard(currentTrip: vm.extras?.currentTrip, lastChargeTrip: vm.extras?.lastChargeTrip)
+                WindowPositionsCard(positions: vm.extras?.windowPositions ?? [])
             }
             quickActions
             prioritiesSection
@@ -204,6 +206,7 @@ extension DashboardView {
                 ? "arrow.clockwise"
                 : (connectionPhaseText == nil ? "antenna.radiowaves.left.and.right" : "hourglass"),
             primaryDisabled: connectionPhaseText != nil,
+            primaryIconOnly: ble.state.isReady,
             primaryAction: {
                 if ble.state.isReady {
                     Task { await refresh() }
@@ -360,7 +363,7 @@ extension DashboardView {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Image(systemName: showAllControls ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(DSColor.muted)
                 }
                 .padding(DSSpace.sm)
@@ -479,7 +482,7 @@ extension DashboardView {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Image(systemName: showEnergyDetails ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(DSColor.muted)
                 }
                 .padding(DSSpace.sm)
@@ -527,6 +530,7 @@ extension DashboardView {
     var careTab: some View {
         VStack(spacing: blockSpacing) {
             careHero
+            VehicleAPIDetailsCard(extras: vm.extras)
             healthTab
             MaintenanceCard(vin: vehicle.vin, odometer: vm.telemetry?.odometerKM)
             drivingStatsCard
@@ -545,7 +549,7 @@ extension DashboardView {
             status: careStatus,
             metrics: [
                 HeroMetric(label: "12 V", value: auxiliaryPercent.map { "%\(Int($0.rounded()))" } ?? "—",
-                           icon: "car.battery", tint: careAuxiliaryTint),
+                           icon: "battery.75percent", tint: careAuxiliaryTint),
                 HeroMetric(label: "Lastik", value: lowestTirePSI.map { "\(Int($0.rounded())) PSI" } ?? "—",
                            icon: "circle.dashed", tint: careTireTint),
                 HeroMetric(label: "İç sıcaklık", value: vm.telemetry?.insideTemperatureC.map { String(format: "%.1f °C", $0) } ?? "—",
@@ -614,7 +618,7 @@ extension DashboardView {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Image(systemName: showCareDiagnostics ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(ToggTheme.text(.caption, weight: .bold))
                         .foregroundStyle(DSColor.muted)
                 }
                 .padding(DSSpace.sm)
@@ -781,6 +785,13 @@ extension DashboardView {
                             if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-openTab=") }),
                        let value = DashboardTab(rawValue: String(arg.dropFirst("-openTab=".count))) {
                         vm.tab = value
+                    }
+                    if ProcessInfo.processInfo.arguments.contains("-openChargingTab") {
+                        vm.tab = .energy
+                        showEnergyDetails = true
+                    }
+                    if ProcessInfo.processInfo.arguments.contains("-openCommands") {
+                        showCommands = true
                     }
                     if ProcessInfo.processInfo.arguments.contains("-scrollCamControls") {
                         showAllControls = true

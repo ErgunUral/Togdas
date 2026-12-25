@@ -41,19 +41,34 @@ final class ToqdasSettingsTests: ToqdasUITestCase {
 
         dashboard.openMenu().selectLayout("Sıkı")
 
+        // Görünüm sayfası ayrı bir navigation yüzeyi; seçimin ardından
+        // panoya dönmeden alttaki öğeler ekran dışı hiyerarşide kalır.
+        for _ in 0..<2 where !dashboard.menuButton.isHittable {
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            guard back.waitForExistence(timeout: 3) else { break }
+            back.tap()
+        }
+
         // Yoğunluk değişse de ilk ekran aynı blokları gösterir.
         XCTAssertTrue(dashboard.allControls.waitForExistence(timeout: 3),
                       "Sıkı yoğunlukta kontroller kayboldu")
 
         app = relaunch(app)
         dashboard = DashboardScreen(app: app)
-        let menu = dashboard.openMenu()
-        XCTAssertTrue(menu.layout("Sıkı").waitForExistence(timeout: 5))
-        XCTAssertTrue(menu.layout("Sıkı").isSelected,
+        let tight = app.buttons["Sıkı"]
+        if !tight.waitForExistence(timeout: 3) {
+            _ = dashboard.openMenu().layout("Sıkı")
+        }
+        XCTAssertTrue(tight.waitForExistence(timeout: 5),
+                      "Yoğunluk seçenekleri yeniden açılışta görünmedi")
+        XCTAssertTrue(tight.isSelected,
                       "Yoğunluk seçimi yeniden başlatmada korunmadı")
-        menu.selectLayout("Rahat")
-        // Seçim menüyü kapatır; kalıcılığı doğrulamak için yeniden açılır.
-        XCTAssertTrue(DashboardScreen(app: app).openMenu().layout("Rahat").isSelected)
+
+        let relaxed = app.buttons["Rahat"]
+        XCTAssertTrue(relaxed.waitForExistence(timeout: 5))
+        relaxed.tap()
+        XCTAssertTrue(relaxed.isSelected,
+                      "Rahat yoğunluk seçimi uygulanmadı")
     }
 
     func testMenuExposesExactlyOneSelectedThemeAndLayout() {

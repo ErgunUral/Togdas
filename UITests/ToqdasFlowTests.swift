@@ -13,8 +13,15 @@ final class ToqdasFlowTests: ToqdasUITestCase {
                           "\(title) sekmesi yok")
         }
 
+        dashboard.selectTab("Araç")
+        XCTAssertFalse(app.staticTexts["Araç API ayrıntıları"].exists,
+                       "Araç API ayrıntıları Araç sekmesinde görünmemeli")
+
         dashboard.selectTab("Bakım")
-        XCTAssertTrue(dashboard.healthHeading.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Araç API ayrıntıları"].scrollIntoView(app),
+                      "Araç API ayrıntıları Bakım sekmesinde görünmedi")
+        XCTAssertTrue(dashboard.healthHeading.scrollIntoView(app),
+                      "Bakım sağlığı kartı görünmedi")
         XCTAssertEqual(dashboard.tab("Bakım").textValue, "Seçili")
         XCTAssertEqual(dashboard.tab("Araç").textValue, "")
     }

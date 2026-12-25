@@ -5,24 +5,13 @@
 import XCTest
 
 final class ToqdasLayoutTests: ToqdasUITestCase {
-    /// Yoğunluk seçer ve test bitiminde Rahat'a döner (hata olsa bile).
-    private func selectDensity(_ title: String, app: XCUIApplication,
-                               dashboard: DashboardScreen) {
-        dashboard.openMenu().selectLayout(title)
-        addTeardownBlock {
-            guard app.state == .runningForeground else { return }
-            DashboardScreen(app: app).openMenu().selectLayout("Rahat")
-        }
-    }
-
     /// Ana ekran sırası: hızlı kontroller, "Tüm kontroller" düğmesinden önce.
     /// (Ayrıntılı kartlar derinlikte; ilk ekran beş blokla sınırlı.)
     func testVehicleScreenPlacesQuickActionsAboveAllControls() {
         let app = launchFixture(["-uiTestResetLook"])
         let dashboard = DashboardScreen(app: app)
         dashboard.waitForLoad()
-
-        selectDensity("Rahat", app: app, dashboard: dashboard)
+        dashboard.selectTab("Araç")
 
         let quickActions = app.staticTexts["Hızlı kontroller"]
         XCTAssertTrue(quickActions.waitForExistence(timeout: 5), "Hızlı kontroller yok")
@@ -34,23 +23,37 @@ final class ToqdasLayoutTests: ToqdasUITestCase {
                           "Hızlı kontroller 'Tüm kontroller'den önce gelmeli")
     }
 
-    /// Derinlik gerçekten açılıp kapanıyor: cam/güvenlik ve yakınlık kartları
-    /// yalnız "Tüm kontroller" açıkken görünür.
+    /// Cam/güvenlik araç sekmesindeki derinlikte; yakınlık kartı ise
+    /// mimaride taşındığı güncel yüzey olan Ayarlar → Dijital anahtar ve
+    /// otomasyonda görünür.
     func testAllControlsRevealsSecurityAndProximitySections() {
-        let app = launchFixture(["-uiTestResetLook"])
+        let app = launchFixture(["-uiTestResetLook", "-scrollCamControls"])
         let dashboard = DashboardScreen(app: app)
         dashboard.waitForLoad()
+        dashboard.selectTab("Araç")
 
-        XCTAssertTrue(dashboard.openAllControls(), "Tüm kontroller açılmadı")
-        XCTAssertTrue(app.staticTexts["Cam ve Güvenlik"].scrollIntoView(app),
+        let security = app.staticTexts["windows.security"]
+        XCTAssertTrue(security.scrollIntoView(app),
                       "Cam ve güvenlik bölümü derinlikte yok")
-        XCTAssertTrue(dashboard.proximityScenarios.scrollIntoView(app),
-                      "Yakınlık kartı derinlikte yok")
 
-        dashboard.allControls.scrollIntoView(app)
+        XCTAssertTrue(dashboard.allControls.waitForExistence(timeout: 5),
+                      "Tüm kontroller düğmesi yok")
+        for _ in 0..<3 where !dashboard.allControls.isHittable {
+            app.swipeDown()
+        }
+        XCTAssertTrue(dashboard.allControls.isHittable,
+                      "Tüm kontroller düğmesi ekran dışında kaldı")
         dashboard.allControls.tap()
-        XCTAssertTrue(dashboard.proximityScenarios.waitForNonExistence(timeout: 3),
-                      "Tüm kontroller kapanınca kartlar gizlenmedi")
+        XCTAssertTrue(security.waitForNonExistence(timeout: 3),
+                      "Tüm kontroller kapanınca cam/güvenlik gizlenmedi")
+
+        dashboard.openMenu()
+        let automation = app.buttons["settings.automation"]
+        XCTAssertTrue(automation.waitForExistence(timeout: 5),
+                      "Dijital anahtar ve otomasyon ayarı yok")
+        automation.tap()
+        XCTAssertTrue(dashboard.proximityScenarios.waitForExistence(timeout: 5),
+                      "Yakınlık kartı ayarlar yüzeyinde yok")
     }
 
     func testChargingCalculatorUpdatesEnergyAndCost() {

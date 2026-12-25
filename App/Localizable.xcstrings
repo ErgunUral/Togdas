@@ -22,6 +22,15 @@
     "· %@" : {
 
     },
+    "“Merhaba Toggy” de, seni dinliyorum." : {
+
+    },
+    "“Merhaba Toggy” ile konuş (uygulama açıkken)" : {
+
+    },
+    "(position.percent / 100, format: .percent.precision(.fractionLength(1))) açık" : {
+
+    },
     "/ %@" : {
 
     },
@@ -113,6 +122,9 @@
 
     },
     "%@ videosu kaydedildi. Aşağıda izleyip doğru yere konduğunu kontrol et; yanlışsa \"Yer değiştir\"e dokun." : {
+
+    },
+    "%@ yorumu" : {
 
     },
     "%@: %@" : {
@@ -342,6 +354,9 @@
     "AC + DC" : {
 
     },
+    "açık" : {
+
+    },
     "Açık" : {
 
     },
@@ -390,6 +405,12 @@
     "Adımları tamamladım, yeniden dene" : {
 
     },
+    "AI" : {
+
+    },
+    "Akıllı sürüş görünümü" : {
+
+    },
     "Aktif anahtar: %@…" : {
 
     },
@@ -397,6 +418,12 @@
 
     },
     "Anahtar hazır" : {
+
+    },
+    "Anahtar yalnızca bu cihazın Keychain'inde saklanır. %@'a yalnızca günlük km ve batarya yüzdeleri gider." : {
+
+    },
+    "Anahtarı sil" : {
 
     },
     "Analizi yenile" : {
@@ -486,6 +513,9 @@
     "Araç güvenlik uyarısı" : {
 
     },
+    "Araç hakkında soru sorar; son kaydedilen veriyle yanıtlar. Komut göndermez." : {
+
+    },
     "Araç henüz görülmedi" : {
 
     },
@@ -519,6 +549,9 @@
     "Araç seçili değil." : {
 
     },
+    "Araç seçili değil. Toqdas'ı açıp bir araç seçin." : {
+
+    },
     "Araç seçimi" : {
 
     },
@@ -526,6 +559,9 @@
 
     },
     "Araç servisini tara" : {
+
+    },
+    "Araç ve şarj" : {
 
     },
     "Araç verisi yok. Toqdas'ı açıp bir kez yenileyin." : {
@@ -550,6 +586,9 @@
 
     },
     "Araçtan imzalı durum gelmezse \"hazır\" denmez; istek onayı hazır moda geçiş değildir." : {
+
+    },
+    "Asistan" : {
 
     },
     "Astor tarifesini uygula" : {
@@ -661,10 +700,16 @@
     "Bakım km'sine 500 km kalınca uygulama açıkken bildirim gönderilir." : {
 
     },
+    "Başlangıç: %lld:00" : {
+
+    },
     "Baştan dinle" : {
 
     },
     "Batarya kapasitesi" : {
+
+    },
+    "Batarya kapasitesi (kWh)" : {
 
     },
     "Batarya yüzde %lld" : {
@@ -677,6 +722,12 @@
 
     },
     "bilgi yok" : {
+
+    },
+    "Bir soru söylemedin." : {
+
+    },
+    "Bitiş: %lld:00" : {
 
     },
     "Bitti" : {
@@ -764,6 +815,9 @@
     "Bu telemetride sağlanmıyor" : {
 
     },
+    "Bu yolculuk için henüz veri yok" : {
+
+    },
     "Bugün için özetlenecek olay yok." : {
 
     },
@@ -774,6 +828,9 @@
 
     },
     "Bütçe yalnız uyarı amaçlıdır; ödeme veya otomatik kesinti yapılmaz. %80 ve %100 eşiklerinde ayda bir bildirim gönderilir." : {
+
+    },
+    "Cam (position.position.title)" : {
 
     },
     "Cam konumu imzalı telemetride yok: komutun araca ulaştığını görürüz, camın gerçekten kapandığını doğrulayamayız. Tek dokunuş birkaç kısa komut gönderir; cam kademeli kapanır, tam kapanmazsa yeniden dokunun. \"Kilitle\" sonrası camlar otomatik kapatılmaya çalışılır. Açık cam bırakmak yağmur ve hırsızlık riski taşır." : {
@@ -794,6 +851,12 @@
     "Canlı sinyal" : {
 
     },
+    "Canlı sürüşü durdur" : {
+
+    },
+    "Canlı sürüşü göster" : {
+
+    },
     "Canlı veri bekleniyor" : {
 
     },
@@ -807,6 +870,9 @@
 
     },
     "Çıkış yap" : {
+
+    },
+    "Claude düşünüyor…" : {
 
     },
     "Çoklu cihaz ortamında doğru aracı seçmek için 12 saniyelik bir tarama yapılır. Aday seçimi hiçbir araç komutu göndermez; bağlantıyı ayrıca onaylarsın." : {
@@ -848,7 +914,19 @@
     "Dijital anahtarı yeniden eşleştir?" : {
 
     },
+    "Dinleme şu an duraklatıldı." : {
+
+    },
+    "Dinlemeyi bitir" : {
+
+    },
     "Dinlemeyi durdur" : {
+
+    },
+    "Dinleniyor" : {
+
+    },
+    "Dinliyorum… (bitirmek için dokun)" : {
 
     },
     "Dışa aktar" : {
@@ -873,6 +951,12 @@
 
     },
     "Dönemin tüm kayıtları taranamadı; özet yüklenen şarjlardan. Tutar sunucunun seans toplamıdır." : {
+
+    },
+    "Duraklatıldı · %@" : {
+
+    },
+    "Duraklatmayı kaldır" : {
 
     },
     "Durdur" : {
@@ -906,8 +990,21 @@
     "Elektrik birim fiyatı" : {
 
     },
+    "Elle konuşmak için dokun" : {
+
+    },
     "En düşük lastik basıncını ve yavaş kaçak şüphesini söyler. Komut göndermez." : {
 
+    },
+    "En uzun gün: %@ km (%@)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "En uzun gün: %1$@ km (%2$@)"
+          }
+        }
+      }
     },
     "En Yakın Trugo Şarj İstasyonları" : {
 
@@ -984,7 +1081,22 @@
     "Fotoğrafta farlara ve stoplara (en çok 4), aynalara (en çok 2) dokun. Aynı noktaya tekrar dokunmak siler." : {
 
     },
+    "Gece kWh fiyatı (₺)" : {
+
+    },
+    "Gece penceresi" : {
+
+    },
+    "Gece penceresi gece yarısını geçebilir (örn. 22:00–06:00). Gündüz fiyatı, Enerji ayarlarındaki kWh fiyatıdır." : {
+
+    },
+    "Gece tarifesi var" : {
+
+    },
     "Geçerli aday yok. Ad eşleşmesi için aracın yakınında ol; T-SAS servisi yayınlayan cihazlar da aday olarak sayılır." : {
+
+    },
+    "Geçici duraklat" : {
 
     },
     "Geçmiş ve araçlar" : {
@@ -1048,6 +1160,9 @@
     "Hafta" : {
 
     },
+    "Haftalık özet" : {
+
+    },
     "Harcama, dönemin eklenen enerjisi × birim fiyat ile tahmin edilir; servis tutarı varsa kayıt detayında gösterilir." : {
 
     },
@@ -1082,6 +1197,12 @@
 
     },
     "Henüz bakım kaydı yok. Aşağıdan ekleyin." : {
+
+    },
+    "Henüz öğrenilmiş cevap yok. Genel sorulara verilen yanıtlar burada görünür." : {
+
+    },
+    "Henüz soru yok. Sorduğun sorular burada görünür." : {
 
     },
     "Her bağlantı tam bir sertifika el sıkışmasıdır. Evde saatte onlarca bağlantı pil tüketir." : {
@@ -1279,6 +1400,9 @@
     "Konum izni kapalı" : {
 
     },
+    "Konum izni ve ev konumu gerektirir; dışarıdayken otomasyon karar vermez." : {
+
+    },
     "Konum yalnızca cihazda kullanılır. Arka planda komut gönderilmez; bölgeye girince/çıkınca uygulama uyanır ve komut READY + taze telemetri koşuluna tabidir." : {
 
     },
@@ -1286,6 +1410,9 @@
 
     },
     "Konumu yenile" : {
+
+    },
+    "Konuş" : {
 
     },
     "Kopyala" : {
@@ -1318,6 +1445,9 @@
     "My T-SAS adayı; VIN-ad eşleşmesi ve servis UUID'leri yalnızca tanı amaçlıdır." : {
 
     },
+    "Ne sormak istersin?" : {
+
+    },
     "Nelere dikkat etmeli" : {
 
     },
@@ -1330,6 +1460,12 @@
     "Notları yenile" : {
 
     },
+    "Öğrenilen cevaplar (%lld)" : {
+
+    },
+    "Öğrenilenler" : {
+
+    },
     "Ölçüm sürüyor" : {
 
     },
@@ -1337,6 +1473,9 @@
 
     },
     "Ölçümleri sıfırla" : {
+
+    },
+    "Oluşturuldu: %@" : {
 
     },
     "Onay ister" : {
@@ -1357,10 +1496,19 @@
     "Önceki dönem" : {
 
     },
+    "Öneri iste" : {
+
+    },
     "Önizle" : {
 
     },
     "Önizle · ayarla" : {
+
+    },
+    "Örn: 4,20" : {
+
+    },
+    "Örn: yarın 08:00" : {
 
     },
     "Örnek komutlar" : {
@@ -1414,6 +1562,9 @@
     "Paylaşım durumunu sıfırla" : {
 
     },
+    "Pazar 19:00'da özet bildir" : {
+
+    },
     "Pil, menzil ve kilit durumunu salt okunur gösterir; hiçbir komut göndermez." : {
 
     },
@@ -1426,6 +1577,9 @@
     "Rahat" : {
 
     },
+    "Raporu paylaş" : {
+
+    },
     "Reklam ve izleme yok · Ses kaydı saklanmaz" : {
 
     },
@@ -1435,7 +1589,13 @@
     "Saat eşitleme durumu" : {
 
     },
+    "Sağlayıcı" : {
+
+    },
     "Sahip anahtarını iPhone'a taşı" : {
+
+    },
+    "Şarj ayarları" : {
 
     },
     "Şarj ayrıntısı" : {
@@ -1448,6 +1608,9 @@
 
     },
     "Şarj geçmişi" : {
+
+    },
+    "Şarj gücü (kW)" : {
 
     },
     "Şarj harcaması" : {
@@ -1463,6 +1626,9 @@
 
     },
     "Şarj oturumu bekleniyor" : {
+
+    },
+    "Şarj planı" : {
 
     },
     "Şarj sırasında bu kart süre ve tahmini bitişi izler." : {
@@ -1481,6 +1647,12 @@
 
     },
     "Seçili hedef %@°C" : {
+
+    },
+    "Seçili hedef %lld°C" : {
+
+    },
+    "Sen: %@" : {
 
     },
     "Senaryolar" : {
@@ -1519,7 +1691,13 @@
     "Ses cihazda üretilir. Mikrofon açılmaz; ses kaydı veya transkript gönderilmez." : {
 
     },
+    "Ses durumu" : {
+
+    },
     "Ses kaydı saklanmaz. Kilit, bagaj ve cam komutları onay ister; kilit açma Face ID ile doğrulanır. Bagaj ve cam araçta doğrulanmadı (önizleme); klima durumu sesli sorulabilir, komutu panodaki klima kartından verilir." : {
+
+    },
+    "Sesle sor veya komut ver. Kilit, bagaj ve klima komutları onay ister." : {
 
     },
     "Sesli Asistan" : {
@@ -1576,6 +1754,9 @@
     "Son 7 gün: %@" : {
 
     },
+    "Son 7 günün sürüş ve şarj özetini söyler. Enerji ve maliyet tahminidir. Komut göndermez." : {
+
+    },
     "Son 20 komut bu iPhone’da saklanır; anahtar, imza ve ham paket kaydedilmez." : {
 
     },
@@ -1586,6 +1767,9 @@
 
     },
     "Son araç komutu" : {
+
+    },
+    "Son araç verisine göre en ucuz şarj başlangıcını söyler. Komut göndermez." : {
 
     },
     "Son geçişler (arka plan; yalnızca algılama)" : {
@@ -1644,10 +1828,16 @@
     "Son sorgu: %@" : {
 
     },
+    "Son sorular" : {
+
+    },
     "Son tanı olayları" : {
 
     },
     "Son veri" : {
+
+    },
+    "Son yakınlık olayları" : {
 
     },
     "Son yedi gün 12 volt akü trendi" : {
@@ -1663,6 +1853,12 @@
 
     },
     "Sonraki dönem" : {
+
+    },
+    "Soru" : {
+
+    },
+    "Sorunu söyle. Konuşman bitince yanıt verilir." : {
 
     },
     "Start/Stop ve fren işlemlerini siz yaparsınız. Kapatmak, araçta kabul edilmiş yetkiyi geri almaz." : {
@@ -1749,6 +1945,9 @@
     "Tekrar dene" : {
 
     },
+    "Tekrar dinle" : {
+
+    },
     "Telefon anahtarı: %@…" : {
 
     },
@@ -1764,6 +1963,12 @@
     "Togg ID ile giriş yap" : {
 
     },
+    "Toggy" : {
+
+    },
+    "Toggy'nin öğrendiği cevapları görür, silersin" : {
+
+    },
     "Toplulukla karşılaştırma" : {
 
     },
@@ -1771,6 +1976,9 @@
 
     },
     "TOQDAS" : {
+
+    },
+    "Toqdas · Seyahatname" : {
 
     },
     "Toqdas ile aracı kilitler." : {
@@ -1786,6 +1994,9 @@
 
     },
     "TOQDAS KURULUM" : {
+
+    },
+    "Toqdas'a sor" : {
 
     },
     "TR" : {
@@ -1807,6 +2018,9 @@
 
     },
     "Tüm kontroller" : {
+
+    },
+    "Tümünü sil" : {
 
     },
     "Türkiye kataloğu · anlık doluluk bilgisi içermez" : {
@@ -1872,7 +2086,13 @@
     "Vazgeç" : {
 
     },
+    "VehicleInfo API yanıtında cam konumu alanı yok." : {
+
+    },
     "Veri yok" : {
+
+    },
+    "Veri: %@" : {
 
     },
     "Veriler Togg Drive Experience servisinden alınır. Topluluk karşılaştırması, maliyet ve konum alanları yalnız sunucu değer döndürdüğünde gösterilir; eksik değerler tahmin edilmez." : {
@@ -1968,6 +2188,9 @@
     "Yalnızca bu VIN için telefon açık anahtarı ve davet imzası gönderilir. Araç sahipliği değişmez; Trumore araç sahibinin onayı beklenir. Aynı davet otomatik tekrarlanmaz." : {
 
     },
+    "Yalnızca ev bölgesinde çalış" : {
+
+    },
     "Yan cam komutları onay ister; araç cam konumunu BLE ile doğrulamıyor. Panoramik tavan ve sentry bu uygulamada komut olarak sunulmaz." : {
 
     },
@@ -1975,6 +2198,9 @@
 
     },
     "Yan camları kapat" : {
+
+    },
+    "Yanıtı yeniden dinlemek için dokun" : {
 
     },
     "Yarıçap" : {
@@ -1998,13 +2224,25 @@
     "Yol tarifi" : {
 
     },
+    "Yola çıkış saati (isteğe bağlı)" : {
+
+    },
     "Yolculuk ayrıntısı" : {
+
+    },
+    "Yolculuk verisi bekleniyor" : {
 
     },
     "Yolculuk, şarj ve karşılaştırma kayıtları" : {
 
     },
+    "Yorumla" : {
+
+    },
     "Yüklenen %lld kaydı CSV dosyası olarak paylaşır" : {
+
+    },
+    "Yüzdeler yaklaşık; araçta kalibrasyon bekliyor." : {
 
     }
   },

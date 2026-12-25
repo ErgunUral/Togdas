@@ -54,6 +54,7 @@ struct TelemetryAndVoiceParserTests {
               "duration": { "hours": 1, "minutes": 25 }
             }
           },
+          "manufacture": "Togg",
           "model": "T10X",
           "year": "2026",
           "color": "blue",
@@ -70,6 +71,7 @@ struct TelemetryAndVoiceParserTests {
         #expect(extras?.batteryTotalEnergy == 75.2)
         #expect(extras?.tireTemperatures == [28, 29, 30, 31])
         #expect(extras?.softwareVersion == "1.2.3")
+        #expect(extras?.manufacture == "Togg")
     }
 
     @Test func voiceParserNormalizesAndKeepsAmbiguousCommandsSafe() {

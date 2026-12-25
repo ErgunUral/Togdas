@@ -103,7 +103,7 @@ extension DashboardView {
     }
 
         func requireFreshProximityCycle(reason: String, resetGuard: Bool) {
-        proximity.requireFreshProximityCycle(reason: reason, resetGuard: resetGuard)
+        proximity.requireFreshProximityCycle(reason: reason, resetGuard: resetGuard, lockOnBaseline: resetGuard)
     }
 
         func authenticateBLE(overwriteOwner: Bool = false) async {

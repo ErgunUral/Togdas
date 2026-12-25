@@ -125,7 +125,11 @@ enum PhoneKeyStore {
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
         guard status == errSecSuccess, let item else { return (nil, status) }
-        return ((item as! SecKey), status)
+        guard CFGetTypeID(item) == SecKeyGetTypeID() else { return (nil, errSecDecode) }
+        // SecKey, CoreFoundation tarafından CFTypeRef olarak döndürülür.
+        // CF tür kimliği doğrulandığı için bit düzeyinde köprüleme güvenlidir.
+        let key = unsafeDowncast(item, to: SecKey.self)
+        return (key, status)
     }
 
     /// Yeni anahtar yalnızca öğe **gerçekten yoksa** üretilir. Kilitli cihaz

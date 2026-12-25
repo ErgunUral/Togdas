@@ -60,7 +60,7 @@ struct FirstRunSheet: View {
                             .fill(DSColor.accentSoft)
                             .frame(width: 72, height: 72)
                         Image(systemName: pages[page].icon)
-                            .font(.system(size: 30, weight: .semibold))
+                            .font(ToggTheme.text(.display, weight: .semibold))
                             .foregroundStyle(DSColor.accent)
                     }
                     .accessibilityHidden(true)
@@ -70,7 +70,7 @@ struct FirstRunSheet: View {
                         .foregroundStyle(DSColor.accent)
                         .tracking(1.2)
                     Text(pages[page].title)
-                        .font(.system(size: 34, weight: .black))
+                        .font(ToggTheme.text(.display, weight: .black))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(pages[page].message)

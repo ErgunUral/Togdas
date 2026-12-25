@@ -50,7 +50,7 @@ struct BLESetupGuideSheet: View {
                     }
 
                     Text(step.title)
-                        .font(.system(size: 30, weight: .black))
+                        .font(ToggTheme.text(.display, weight: .black))
                         .foregroundStyle(.white)
                     Text(step.narration)
                         .font(ToggTheme.text(.lead))
