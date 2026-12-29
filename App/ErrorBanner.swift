@@ -84,7 +84,7 @@ struct ErrorBanner: View {
 
             if showDetail, let detail = error.technicalDetail {
                 Text(detail)
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.caption2.monospaced())
                     .foregroundStyle(DSColor.muted)
                     .textSelection(.enabled)
             }
