@@ -1,5 +1,5 @@
 import XCTest
-@testable import Toqdas
+@testable import ToqdasCore
 
 final class CurrentTripParsingTests: XCTestCase {
     private func extras(_ json: String) throws -> VehicleExtras {

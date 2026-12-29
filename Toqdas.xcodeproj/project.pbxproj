@@ -577,7 +577,7 @@
 		83778A0930DC243900194853 /* TripOverviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripOverviewCard.swift; sourceTree = "<group>"; };
 		83778A6F30DC369C00194853 /* WindowPositionsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPositionsCard.swift; sourceTree = "<group>"; };
 		83778A7130DC429400194853 /* VehicleAPIDetailsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAPIDetailsCard.swift; sourceTree = "<group>"; };
-		83778A7330DC484000194853 /* ToqdasLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToqdasLogger.swift; sourceTree = "<group>"; };
+		83778A7330DC484000194853 /* ToqdasLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/ToqdasLogger.swift; sourceTree = "<group>"; };
 		83778A7530DC4CE400194853 /* TelemetryFreshness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryFreshness.swift; sourceTree = "<group>"; };
 		83C6AFB630D3240F00AD1036 /* VehicleSpeedCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleSpeedCard.swift; sourceTree = "<group>"; };
 		83E8280830B100E600531D5C /* ToqdasTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ToqdasTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
