@@ -1,5 +1,11 @@
 import XCTest
+// SwiftPM'de Core ayrı bir modül (ToqdasCore); Xcode uygulama hedefinde Core kaynakları
+// doğrudan Toqdas modülüne derlenir ve ToqdasCore diye bir modül yoktur.
+#if canImport(ToqdasCore)
 @testable import ToqdasCore
+#else
+@testable import Toqdas
+#endif
 
 final class CurrentTripParsingTests: XCTestCase {
     private func extras(_ json: String) throws -> VehicleExtras {

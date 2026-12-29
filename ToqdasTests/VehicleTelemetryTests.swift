@@ -71,7 +71,7 @@ struct VehicleTelemetryTests {
         let data = Data(#"""
         {
           "lastTripInfo": {
-            "currentTrip": {
+            "myTrip": {
               "distance": 3299000,
               "avgSpeed": 48,
               "duration": { "hours": 1, "minutes": 25 }

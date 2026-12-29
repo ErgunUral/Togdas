@@ -47,7 +47,7 @@ struct TelemetryAndVoiceParserTests {
             }
           },
           "lastTripInfo": {
-            "currentTrip": {
+            "myTrip": {
               "distance": 103164,
               "avgSpeed": 48,
               "avgConsumptions": 18.4,
