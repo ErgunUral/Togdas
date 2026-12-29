@@ -142,7 +142,6 @@ struct DashboardHeader: View {
                         Text(telemetryStatusText)
                             .font(ToggTheme.text(.micro))
                             .foregroundStyle(DSColor.muted)
-                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: DSSpace.xs)
