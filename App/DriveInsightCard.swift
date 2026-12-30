@@ -65,6 +65,11 @@ struct DriveInsightCard: View {
     }
 
     private var actions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+        // TOQ-007: veri dışarı gittiği için kullanıcı göndermeden önce bilgilendirilir.
+        Text("Yorum için günlük km ve batarya yüzdeleri seçtiğin yapay zekâ servisine (\(provider.title)) gönderilir. VIN ve konum gönderilmez.")
+            .font(.caption2)
+            .foregroundStyle(DSColor.muted)
         HStack(spacing: 8) {
             Button("Yorumla") { Task { await run(Self.overviewPrompt) } }
                 .buttonStyle(.borderedProminent)
@@ -79,6 +84,7 @@ struct DriveInsightCard: View {
             .font(.caption)
         }
         .disabled(busy)
+        }
     }
 
     private var keyEntry: some View {
