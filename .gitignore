@@ -15,3 +15,6 @@ build17/
 buildWatch/
 buildsim/
 buildwatch/
+
+# Derleme çıktısı (TOQ-002)
+build2/

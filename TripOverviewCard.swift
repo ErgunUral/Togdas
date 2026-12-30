@@ -145,9 +145,13 @@ private struct TripSummarySection: View {
             if let trip {
                 TripMetricGrid(trip: trip, tint: tint)
                 if let updatedAt = trip.updatedAt {
-                    Text("Veri: \(updatedAt.formatted(date: .omitted, time: .shortened))")
+                    // TOQ-006: sunucu kaydı 30 dk'dan eskiyse "güncel değil" olarak göster.
+                    let isStale = Date().timeIntervalSince(updatedAt) > 30 * 60
+                    Text(isStale
+                         ? "Veri eski: \(updatedAt.formatted(date: .omitted, time: .shortened)) · güncel değil"
+                         : "Veri: \(updatedAt.formatted(date: .omitted, time: .shortened))")
                         .font(ToggTheme.text(.micro))
-                        .foregroundStyle(DSColor.muted)
+                        .foregroundStyle(isStale ? DSColor.warning : DSColor.muted)
                 }
             } else {
                 Text("Bu yolculuk için henüz veri yok")

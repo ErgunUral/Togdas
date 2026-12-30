@@ -263,6 +263,8 @@ extension DashboardView {
         let key = StorageKeys.auxiliaryNotified(vehicle.vin, severity: assessment.severity == .critical ? "critical" : "warning")
         guard notificationDedupe.shouldNotify(key: key) else { return }
         notificationDedupe.record(key: key)
+        // TOQ-004: hangi değerle hangi bildirimin gittiğini tanı kaydında izlenebilir tut.
+        ble.recordDiagnostic("aux_notice · \(assessment.isCritical ? "kritik" : "zayıf") · %\(assessment.percent)")
 
         NotificationPoster.requestAuthorization(using: notificationPoster)
         // Kritik bandı time-sensitive taşınır: kilitli ekranda ve

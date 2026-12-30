@@ -14,7 +14,11 @@ extension DashboardView {
                 vehiclePhotoCard
                 VehicleSpeedCard(speedKPH: vm.telemetry?.currentSpeedKPH, updatedAt: vm.updatedAt)
                 TripOverviewCard(currentTrip: vm.extras?.currentTrip, lastChargeTrip: vm.extras?.lastChargeTrip)
-                WindowPositionsCard(positions: vm.extras?.windowPositions ?? [])
+                // Cam verisi API'de yoksa kart "veri yok" uyarısıyla kalıcı olarak
+                // görünmesin (TOQ-003); veri gelince aynı kart gösterilir.
+                if let positions = vm.extras?.windowPositions, !positions.isEmpty {
+                    WindowPositionsCard(positions: positions)
+                }
             }
             quickActions
             prioritiesSection
@@ -644,6 +648,7 @@ extension DashboardView {
         VehicleHealthCard(
             auxiliaryBattery: auxiliaryPercent,
             auxiliaryTrend: auxiliaryTrend,
+            auxiliaryMonth: storedAuxiliaryHistory.numericValues(count: 30, today: Date()),
             tires: vm.telemetry?.tires ?? [],
             insideTemperature: vm.telemetry?.insideTemperatureC,
             brakeWarning: vm.telemetry?.brakeWarning,

@@ -9,6 +9,8 @@ struct VehicleHealthCard: View {
     let auxiliaryBattery: Double?
     /// "Son 3 gün (12 V): %72 · %74 · —" satırı; kayıt yoksa nil.
     let auxiliaryTrend: AuxiliaryBatteryTrend?
+    /// Son 30 günün 12 V değerleri, eski → yeni; eksik gün nil. Boşsa aylık grafik gizlenir.
+    var auxiliaryMonth: [Double?] = []
     let tires: [TireReading]
     let insideTemperature: Double?
     let brakeWarning: Bool?
@@ -99,6 +101,10 @@ struct VehicleHealthCard: View {
 
             if let auxiliaryTrend {
                 auxiliaryTrendSection(auxiliaryTrend)
+            }
+
+            if auxiliaryMonth.contains(where: { $0 != nil }) {
+                auxiliaryMonthSection(auxiliaryMonth)
             }
 
             HStack(spacing: 12) {
@@ -281,6 +287,45 @@ struct VehicleHealthCard: View {
         .accessibilityValue(warning == nil ? "bilgi yok" : (active ? "uyarı var" : "uyarı yok"))
     }    /// 12 V trend bölümü: son 7 günün mini barları + yön özeti.
     /// Bilgi yok günler kısa soluk çizgiyle gösterilir; 0 çizilmez.
+    /// Son 30 gün: her gün için bir çubuk; eksik günler gri kısa çizgi.
+    /// Değerler tek tek okunabilir olsun diye en düşük/en yüksek ve kayıtlı gün sayısı yazılır.
+    private func auxiliaryMonthSection(_ values: [Double?]) -> some View {
+        let known = values.compactMap { $0 }
+        let days = values.count
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Son 30 gün (12 V)")
+                .font(ToggTheme.text(.caption, weight: .bold))
+                .foregroundStyle(.white)
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(values.indices, id: \.self) { index in
+                    if let value = values[index] {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(DSColor.accent.opacity(value <= 40 ? 0.5 : 1))
+                            .frame(height: max(3, CGFloat(value) * 0.45))
+                            .accessibilityLabel("\(days - 1 - index) gün önce: %\(Int(value))")
+                    } else {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(DSColor.muted.opacity(0.3))
+                            .frame(height: 3)
+                    }
+                }
+            }
+            .frame(height: 46, alignment: .bottom)
+            HStack {
+                Text("\(days - 1) gün önce")
+                Spacer()
+                Text("bugün")
+            }
+            .font(ToggTheme.text(.micro))
+            .foregroundStyle(DSColor.muted)
+            if let low = known.min(), let high = known.max() {
+                Text("\(known.count) gün kayıtlı · en düşük %\(Int(low)) · en yüksek %\(Int(high))")
+                    .font(ToggTheme.text(.micro))
+                    .foregroundStyle(DSColor.muted)
+            }
+        }
+    }
+
     private func auxiliaryTrendSection(_ trend: AuxiliaryBatteryTrend) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom, spacing: 5) {
