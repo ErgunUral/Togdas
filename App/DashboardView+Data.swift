@@ -81,7 +81,11 @@ extension DashboardView {
     }
 
         func refresh() async {
-        guard !vm.isBusy else { return }
+        guard !vm.isBusy else {
+            // Meşgulken atlanan yenileme: canlı verinin neden gecikebildiğini tanıda görmek için.
+            ble.recordDiagnostic("yenileme atlandı · meşgul")
+            return
+        }
         vm.isBusy = true
         error = nil
         defer { vm.isBusy = false }

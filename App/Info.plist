@@ -38,7 +38,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Yakındaki Togg araç servislerini bulmak için Bluetooth kullanılır.</string>
+	<string>Toqdas, aracın dijital anahtarı ve güncel araç verilerini almak için Bluetooth kullanır.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sesli komutla kilit açmadan önce kimliğini doğrulamak için Face ID kullanılır.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
